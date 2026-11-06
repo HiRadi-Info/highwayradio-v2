@@ -316,8 +316,7 @@ final class FacilityEstimator
 			$out[] = [
 				'code' => (string) $facility['code'],
 				'name' => (string) $facility['name'],
-				'description' => '種類: ' . (string) $facility['type']
-					. ' / キロポスト: ' . ($kpRaw !== '' ? $kpRaw . ' kp' : '不明'),
+				'description' => (string)$facility["type"]." / ".($kpRaw !== "" ? $kpRaw . " kp" : "不明"),
 			];
 		}
 		return $out;
