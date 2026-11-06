@@ -42,3 +42,33 @@
 - prefTile のカメラ/画像/音声アイコン（契約データ拡張後に追加）
 - 未実装ルートへのリンク（/analyze, /my, /api-docs, /config-site, /account/benefits, /app/*, /web/numbering, /discord, /logo/highway）は現状 404。UI 刷新時に整理予定。
 - UI は V1 をそのまま移植（刷新は後フェーズ）。
+---
+
+## フェーズ1.5 追加検証（2026-11-06 / ユーザー指摘対応）
+
+### 追加した機能
+- /detail/{id}: V1同等の「地図」（Leaflet・上り/下りライン・距離表示）、右サイドバー「稼働状況/現地調査更新/予備調査更新/コメント更新」（DB集計のSSR）、「履歴」ボタン、更新履歴ページ /history/{id}（V1 data の SQLite edit.db を読み取り専用で参照し diff 表示）
+- /map 局マーカーpopup にナンバリング画像
+- 都道府県タイルに 現地調査数/写真数/音声数（camera/image/microphone）を追加
+- V1に存在した未実装リンク用の「準備中」ページ10ルート（200）: /analyze, /my, /api-docs, /config-site, /account/benefits, /app/windows, /web/numbering, /discord, /app/ai, /logo/highway
+- 資料ページ遷移のフルリロード解消（docs.css を常時読込に変更、data-turbo-track 廃止）
+- 設定モーダルのバージョン表記: 「Ver 2.0.0-dev+--MAIN_JS」
+- 404/500時のTurboエラーレンダリングによるCSSちらつき（一瞬モーダル）を解消（非2xxはフルロードへフォールバック、prefetch除外付き）
+
+### 検証結果（最終）
+| 検証 | 結果 |
+|---|---|
+| PHP lint（backend/public/scripts/tests/tools） | 91ファイル エラー0 |
+| ルーター単体テスト | 38/38 OK |
+| ビュー 24ケース / 重複id | OK / 0 |
+| リポジトリ実DB検証（履歴・集計含む） | 44/44 OK |
+| ルート数 | 静的25 / 動的末端3 / 名前付き28（/history と準備中10ルート追加） |
+| HTTPスモーク | 12ページ + assets OK（履歴・準備中ページ含む） |
+| E2E（Turbo/先読み/View Transitions/マップ/検索/詳細地図/履歴/準備中/設定バージョン/404フォールバック/ダーク/モバイル） | 62/62 OK |
+| PHP warning/notice（HTTPリクエスト由来） | 0件（ログローテート後に確認） |
+
+### 確認URL例
+- http://127.0.0.1:8080/detail/E14-市川 （地図・サイドバー・履歴ボタン）
+- http://127.0.0.1:8080/history/E14-市川 （更新履歴のdiff）
+- http://127.0.0.1:8080/api-docs （準備中ページ・HTML 200）
+- http://127.0.0.1:8080/search （都道府県タイルの5統計と資料のTurbo遷移）

@@ -48,6 +48,12 @@ node check.mjs          # Turbo/prefetch/View Transitions/検索フレーム/Lea
 - スクリーンショットは docs/screenshots/v2/ に出力。
 - 参考として V1 のスクリーンショットを docs/screenshots/ に置いている（UI 比較用）。
 
+## 実装済みページ
+- / , /about-site , /map , /search , /docs , /docs/{title} , /detail/{id} , /history/{id}
+- /notice , /terms , /privacy , /version , /link , /contact , /sitemap.xml
+- /api/map/stations（JSON）
+- 準備中（200）: /analyze, /my, /api-docs, /config-site, /account/benefits, /app/windows, /web/numbering, /discord, /app/ai, /logo/highway
+
 ## ドキュメント
 - docs/ARCHITECTURE.md — 全体設計
 - docs/CONTRACT.md — 実装契約

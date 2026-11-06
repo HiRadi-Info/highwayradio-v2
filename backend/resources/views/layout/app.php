@@ -20,8 +20,6 @@ $pageTitle = (string) ($title ?? '');
 $meta = is_array($meta ?? null) ? $meta : [];
 $pageSiteName = (string) ($siteName ?? 'ハイウェイラジオ 情報まとめ');
 $pageSiteHost = (string) ($siteHost ?? 'highwayradio.cloudfree.jp');
-$pagePath = (string) ($requestPath ?? current_path());
-$isDocsPage = str_starts_with($pagePath, '/docs');
 $showTitle = (bool) ($show_title ?? true);
 
 $description = (string) ($meta['description'] ?? '日本全国の高速道路で放送されている「ハイウェイラジオ」の情報をまとめているサイトです。');
@@ -40,6 +38,7 @@ $headTitle = $pageTitle !== '' ? $pageSiteName . ' | ' . $pageTitle : $pageSiteN
 		<meta charset="UTF-8">
 		<meta name="viewport" content="width=device-width,initial-scale=1.0">
 		<meta name="site-base" content="<?= e($base) ?>">
+		<meta name="site-version" content="<?= e($version) ?>">
 		<meta name="view-transition" content="same-origin">
 		<link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -61,9 +60,7 @@ $headTitle = $pageTitle !== '' ? $pageSiteName . ' | ' . $pageTitle : $pageSiteN
 		<?php if ($isDark): ?>
 		<link rel="stylesheet" href="<?= e(asset('dark.css')) ?>" id="dark-mode-css" data-turbo-track="reload">
 		<?php endif; ?>
-		<?php if ($isDocsPage): ?>
-		<link rel="stylesheet" href="<?= e(asset('docs.css')) ?>" data-turbo-track="reload">
-		<?php endif; ?>
+		<link rel="stylesheet" href="<?= e(asset('docs.css')) ?>">
 		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&amp;family=IBM+Plex+Sans+JP&amp;family=Noto+Serif+Hentaigana&amp;family=DotGothic16&amp;display=swap" media="print" onload="this.media='all'">
 		<noscript>
 			<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&amp;family=IBM+Plex+Sans+JP&amp;family=Noto+Serif+Hentaigana&amp;family=DotGothic16&amp;display=swap">

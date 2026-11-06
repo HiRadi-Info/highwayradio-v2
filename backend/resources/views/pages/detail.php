@@ -5,7 +5,8 @@ declare(strict_types=1);
  * 放送局詳細（V1 src/router/Detail.php を移植・読み取り専用）
  *
  * フェーズ1では読み取り専用のため、編集 / お気に入り / 現地調査追加 / コメント投稿の UI は出さない。
- * V1 の JS 依存要素（#detail-map など）は含めない。
+ * 地図（#detail-map）は frontend-ui の JS が V1 js/map.js と同じく
+ * data-detail-up / data-detail-down の GeoJSON LineString を読んで描画する。
  *
  * @var array<string,mixed> $station CONTRACT §6.8
  * @var string $google_maps_url
@@ -14,6 +15,9 @@ declare(strict_types=1);
  * @var array<int,array<string,mixed>> $comments
  * @var string $base
  * @var string $status_panel_html 任意（pages が渡す場合のみ。無ければ右カラムを出さない）
+ * @var array{line_up?:mixed,line_down?:mixed,lat?:mixed,lng?:mixed}|null $map 地図データ（任意）
+ * @var string $distance_text 距離表示（信頼済みHTML。<strong> 等を含む。任意）
+ * @var string $history_url 履歴ページURL（任意。空なら履歴ボタンを出さない）
  */
 $station = is_array($station ?? null) ? $station : [];
 $facilities = is_array($facilities ?? null) ? $facilities : [];
@@ -53,6 +57,42 @@ if ($closedAt === '') {
 }
 $moveTo = is_array($station['move_to'] ?? null) ? $station['move_to'] : null;
 
+$mapData = is_array($map ?? null) ? $map : null;
+$distanceText = (string) ($distance_text ?? '');
+if ($distanceText === '' && $mapData !== null) {
+	// pages は $map['distance_text']（信頼済みHTML）で渡す場合がある
+	$distanceText = (string) ($mapData['distance_text'] ?? '');
+}
+$historyUrl = (string) ($history_url ?? '');
+
+/**
+ * ライン座標を GeoJSON LineString に正規化する。
+ * pages 側は [[lng,lat],...] の配列でも GeoJSON でも渡せる。
+ *
+ * @return array{type:string,coordinates:list<array{0:float,1:float}>}|null
+ */
+$toGeoJsonLine = static function (mixed $line): ?array {
+	if (!is_array($line) || $line === []) {
+		return null;
+	}
+	if (isset($line['type'], $line['coordinates']) && is_array($line['coordinates'])) {
+		return ['type' => 'LineString', 'coordinates' => array_values($line['coordinates'])];
+	}
+	$coordinates = [];
+	foreach ($line as $point) {
+		if (is_array($point) && count($point) >= 2) {
+			$coordinates[] = [(float) $point[0], (float) $point[1]];
+		}
+	}
+	return $coordinates === [] ? null : ['type' => 'LineString', 'coordinates' => $coordinates];
+};
+
+$lineUpGeoJson = $mapData !== null ? $toGeoJsonLine($mapData['line_up'] ?? null) : null;
+$lineDownGeoJson = $mapData !== null ? $toGeoJsonLine($mapData['line_down'] ?? null) : null;
+$mapLat = $mapData !== null ? (string) ($mapData['lat'] ?? '') : '';
+$mapLng = $mapData !== null ? (string) ($mapData['lng'] ?? '') : '';
+$hasMap = $mapData !== null;
+
 $mapUrl = $base . '/map';
 $hasSidePanel = $statusPanelHtml !== '';
 ?>
@@ -62,9 +102,12 @@ $hasSidePanel = $statusPanelHtml !== '';
 <?php if ($googleMapsUrl !== ''): ?>
 					<a href="<?= e($googleMapsUrl) ?>" class="btn light" target="_blank" rel="noopener noreferrer">Google マップで開く <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
 <?php endif; ?>
+<?php if ($historyUrl !== ''): ?>
+					<a href="<?= e($historyUrl) ?>" class="btn light"><i class="fa-solid fa-clock-rotate-left"></i> 履歴</a>
+<?php endif; ?>
 					<hr>
 					<div class="detail-grid">
-						<div class="detail-section full-width">
+						<div class="detail-section<?= $hasMap ? '' : ' full-width' ?>">
 							<h2>基本情報</h2>
 <?php if ($moveTo !== null): ?>
 							<div class="alert2 warning"><i class="fa-solid fa-triangle-exclamation"></i> この局は統合されています。統合先: <a href="<?= e($moveTo['url'] ?? '') ?>"><?= e($moveTo['name'] ?? '') ?></a></div>
@@ -127,6 +170,15 @@ $hasSidePanel = $statusPanelHtml !== '';
 							</div>
 <?php endif; ?>
 						</div>
+<?php if ($hasMap): ?>
+						<div class="detail-section">
+							<h2>地図</h2>
+							<p class="detail-map-distance"><?= $distanceText !== '' ? raw_html($distanceText) : '距離データなし' ?></p>
+<?php if ($lineUpGeoJson !== null || $lineDownGeoJson !== null): ?>
+							<div id="detail-map" data-detail-up="<?= e(json_encode($lineUpGeoJson, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) ?>" data-detail-down="<?= e(json_encode($lineDownGeoJson, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) ?>" data-lat="<?= e($mapLat) ?>" data-lng="<?= e($mapLng) ?>"></div>
+<?php endif; ?>
+						</div>
+<?php endif; ?>
 						<div class="detail-section full-width">
 							<h2>現地調査</h2>
 <?php $surveyIndex = 0; ?>

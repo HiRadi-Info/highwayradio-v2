@@ -23,4 +23,17 @@ final class CommentRepository
 		$rows = $stmt->fetchAll();
 		return is_array($rows) ? $rows : [];
 	}
+
+	/**
+	 * 最新コメント（サイドバー「コメント更新」用）。
+	 *
+	 * @return list<array<string,mixed>>
+	 */
+	public static function latest(int $limit = 5): array
+	{
+		$limit = max(1, min(50, $limit));
+		$sql = 'SELECT id, map_id, name, content, updated_at FROM `comment` ORDER BY updated_at DESC LIMIT ' . $limit;
+		$rows = Database::comment()->query($sql)->fetchAll();
+		return is_array($rows) ? $rows : [];
+	}
 }

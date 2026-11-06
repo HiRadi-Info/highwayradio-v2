@@ -445,3 +445,67 @@ V1 の参照ファイル索引:
 - ブロッカー（コア API の不足・データ形の不一致）は即 Lead へ。判断を待たずに進められない場合のみ待機。
 - 1回のターンで大きすぎる作業は分割し、進捗を細かく共有する。
 - 同じファイルを2人で同時編集しない。Task の write_scopes を守る。
+---
+
+## 12. フェーズ1.5 追加変更（2026-11-06 / ユーザー指摘対応）
+
+### 12.1 追加ルート
+| path | name | methods | Controller::method | 備考 |
+|---|---|---|---|---|
+| /history/{id} | history | GET | HistoryController::show | UUID または 道路コード-局名。V1 data/detail/{uuid}/edit.db（SQLite）を読み取り専用で参照 |
+| /analyze | analyze | GET | ComingSoonController::analyze | 200 の「準備中」ページ |
+| /my | my | GET | ComingSoonController::my | 同上 |
+| /api-docs | api-docs | GET | ComingSoonController::apiDocs | 同上（/api プレフィックスと誤認しないよう App の JSON 判定を /api または /api/ のみに修正） |
+| /config-site | config-site | GET | ComingSoonController::configSite | 同上 |
+| /account/benefits | account-benefits | GET | ComingSoonController::accountBenefits | 同上 |
+| /app/windows | app-windows | GET | ComingSoonController::appWindows | 同上 |
+| /web/numbering | web-numbering | GET | ComingSoonController::webNumbering | 同上 |
+| /discord | discord | GET | ComingSoonController::discord | 同上 |
+| /app/ai | app-ai | GET | ComingSoonController::appAi | 同上 |
+| /logo/highway | logo-highway | GET | ComingSoonController::logoHighway | 同上（フッターはモーダル救済のままでも可） |
+
+### 12.2 DetailController の追加データ
+~~~php
+[
+ 'status_panel_html' => string, // StatusPanel::html()（稼働状況＋最新更新のSSR）
+ 'history_url' => string,
+ 'map' => null | [
+   'line_up' => list<array{0:float,1:float}>,   // [lng,lat]
+   'line_down' => list<array{0:float,1:float}>,
+   'center' => null|array{0:float,1:float},     // [lat,lng]
+   'distance_text' => string,
+ ],
+]
+~~~
+
+### 12.3 HistoryController の View データ
+~~~php
+[
+ 'title' => string,
+ 'station' => ['name'=>string,'detail_url'=>string],
+ 'history' => list<[
+   'id'=>int,'type'=>'create'|'edit','type_label'=>string,'time'=>'Y/m/d H:i',
+   'user'=>['name'=>?string,'user_id'=>?string,'hidden'=>bool],
+   'changes'=>list<[
+     'label'=>string,
+     'line_note'=>?string,
+     'old_text'=>string,'new_text'=>string,
+     'lines'=>list<['type'=>'add'|'remove'|'same','text'=>string]>,
+   ]>,
+ ]>,
+]
+~~~
+
+### 12.4 StatusPanel
+- App\Support\StatusPanel::html() はDB集計（全局数・調査済み・現地調査・画像・音声）と最新5件（現地調査更新/予備調査更新/コメント更新）をSSRで埋め込む。V1の "---" プレースホルダは廃止。
+
+### 12.5 prefTile の追加フィールド
+- 'survey_count' => int（現地調査数）, 'img_count' => int（写真数）, 'audio_count' => int（音声数）
+- views の components/pref-tile.php は V1 同様に camera/image/microphone アイコン付きで表示する。
+
+### 12.6 layout / docs.css
+- docs.css は全ページ常時読込（条件読込＋data-turbo-track="reload" を廃止）。資料ページへの/からの Turbo 遷移をフルリロードさせない。
+- head に meta name="site-version" content="$version" を追加し、設定モーダルは「Ver {version}+--MAIN_JS」と表示する。
+
+### 12.7 404/500 のちらつき対策
+- Turbo は非2xx応答で head を丸ごと差し替えるため、CSS再読込中に素のモーダルが見える。main.js の turbo:before-fetch-response で status>=400 のとき preventDefault し window.location.assign(url) でフルロードにフォールバックする。

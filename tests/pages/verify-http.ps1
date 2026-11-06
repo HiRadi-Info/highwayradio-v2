@@ -112,6 +112,46 @@ Assert 'no direct /search/results?pref= link' (-not $searchPage.body.Contains('/
 $prefPage = Get-Http '/search?pref=12'
 Assert 'search?pref=12 renders results' ($prefPage.body.Contains('千葉県') -and $prefPage.body.Contains('市川') -and $prefPage.body.Contains('検索結果'))
 
+# --- task-6: 更新履歴 / 準備中ページ / 詳細ページ拡張 ---
+$historyPage = Get-Http ('/history/' + $encodedIchikawa)
+Assert 'history E14-市川' ($historyPage.code -eq 200 -and $historyPage.body.Contains('市川局 更新履歴') -and $historyPage.body.Contains('diff-field') -and $historyPage.body.Contains('yu-'))
+$historyUuid = Get-Http '/history/019dfd72-89d7-7013-a6c3-63a72bf3da76'
+Assert 'history UUID' ($historyUuid.code -eq 200 -and $historyUuid.body.Contains('市川局 更新履歴'))
+$historyEmpty = Get-Http '/history/019e8391-cc0e-73f8-a46a-976f180edf17'
+Assert 'history empty entries' ($historyEmpty.code -eq 200 -and $historyEmpty.body.Contains('まだ更新履歴がありません'))
+$history404 = Get-Http '/history/00000000-0000-0000-0000-000000000000'
+Assert 'history unknown 404' ($history404.code -eq 404)
+
+$comingSoon = @(
+	@{ path = '/analyze'; feature = '分析' },
+	@{ path = '/my'; feature = '自己紹介' },
+	@{ path = '/api-docs'; feature = 'APIドキュメント' },
+	@{ path = '/config-site'; feature = 'サイトの仕様・仕組み' },
+	@{ path = '/account/benefits'; feature = 'アカウントの利点' },
+	@{ path = '/app/windows'; feature = 'Windows アプリ' },
+	@{ path = '/web/numbering'; feature = 'ナンバリングジェネレーター' },
+	@{ path = '/discord'; feature = 'Discord' },
+	@{ path = '/app/ai'; feature = 'AI' },
+	@{ path = '/logo/highway'; feature = 'ロゴライセンス情報' }
+)
+foreach ($coming in $comingSoon) {
+	$response = Get-Http $coming.path
+	Assert ('coming-soon ' + $coming.path) ($response.code -eq 200 -and $response.body.Contains('準備中') -and $response.body.Contains($coming.feature))
+}
+
+$detail6 = Get-Http ('/detail/' + $encodedIchikawa)
+Assert 'detail status panel real values' ($detail6.body.Contains('<strong class="status-all">70</strong>') -and $detail6.body.Contains('<strong class="status-check">1</strong>') -and $detail6.body.Contains('<strong class="status-survey">2</strong>') -and $detail6.body.Contains('<strong class="status-img">3</strong>') -and $detail6.body.Contains('<strong class="status-audio">0</strong>'))
+Assert 'detail status panel latest tiles' ($detail6.body.Contains('現地調査更新') -and $detail6.body.Contains('latest-tile'))
+Assert 'detail map data attributes' ($detail6.body.Contains('id="detail-map"') -and $detail6.body.Contains('data-detail-up') -and $detail6.body.Contains('data-detail-down'))
+Assert 'detail distance text' ($detail6.body.Contains('上り線') -and $detail6.body.Contains('km'))
+Assert 'detail history link' ($detail6.body.Contains('/history/019dfd72-89d7-7013-a6c3-63a72bf3da76'))
+
+$map6 = Get-Http '/map'
+Assert 'map status panel real values' ($map6.body.Contains('<strong class="status-all">70</strong>') -and $map6.body.Contains('survey-latest') -and $map6.body.Contains('latest-tile'))
+
+$search6 = Get-Http '/search'
+Assert 'pref tile survey counts' ($search6.body.Contains('title="現地調査数"') -and $search6.body.Contains('title="写真数"') -and $search6.body.Contains('title="音声数"'))
+
 $homePage = Get-Http '/'
 Assert 'home topic' ($homePage.body.Contains('今日のトピック'))
 Assert 'home notices' ($homePage.body.Contains('お知らせ'))

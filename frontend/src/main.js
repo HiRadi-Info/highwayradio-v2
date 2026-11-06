@@ -157,6 +157,12 @@ function modalConfirm(title = "", body = "", autoClose = true) {
 	});
 }
 
+/** フッター等で使うバージョン表記（V1 と同じ「Ver x.y.z+--MAIN_JS」形式）。layout の meta から読む。 */
+function siteVersionLabel() {
+	const version = (document.querySelector('meta[name="site-version"]')?.content ?? "").trim();
+	return version !== "" ? `Ver ${version}+--MAIN_JS` : "ハイウェイラジオ 情報まとめ V2";
+}
+
 /** 設定メニュー（ダークモード切替）。cookie を書いて再読み込みし、サーバーに dark.css を出させる。 */
 function openSettingsMenu() {
 	const isDark = getThemeCookie() === "true";
@@ -169,7 +175,7 @@ function openSettingsMenu() {
 			<span>ダークモード</span>
 		</div>
 		<hr>
-		<pre>ハイウェイラジオ 情報まとめ V2</pre>
+		<pre>${escHtml(siteVersionLabel())}</pre>
 	`);
 }
 
@@ -433,6 +439,7 @@ const MAP_OPERATOR_TEXT = {
 };
 
 let mapState = null;
+let detailMapState = null;
 let leafletWaitTimer = null;
 const initializedMapElements = new WeakSet();
 
@@ -545,13 +552,18 @@ function mapStationPopupHtml(station) {
 	const status = Number(station?.status);
 	const statusText = MAP_STATUS_TEXT[String(status)] ?? "不明";
 	const operatorText = MAP_OPERATOR_TEXT[String(station?.operator ?? "")] ?? String(station?.operator ?? "不明");
-	const title = `[${String(station?.road_code ?? "")}] ${String(station?.road_name ?? "")} - ${String(station?.name ?? "")}局`;
+	const roadCode = String(station?.road_code ?? "").trim();
+	const title = `[${roadCode}] ${String(station?.road_name ?? "")} - ${String(station?.name ?? "")}局`;
+	// ナンバリング画像（data/img/numbering/{road_code}.avif）。道路コードは URL エンコードして安全に埋め込む
+	const numberingImg = roadCode !== ""
+		? `<img src="${escHtml(`${base}/data/img/numbering/${encodeURIComponent(roadCode)}.avif`)}" class="img-radius-0 numbering-img" alt="ナンバリング" title="${escHtml(roadCode)}"> `
+		: "";
 	return /* html */ `
 		<div style="text-align:center;">
 			<strong>${escHtml(station?.name)}局</strong>
 			<small class="badge status-${status} badge-sm">${escHtml(statusText)}</small>
 			<p>
-				<small>${escHtml(station?.road_code)} ${escHtml(station?.road_name ?? "")}</small><br>
+				<small>${numberingImg}${escHtml(station?.road_name ?? "")}</small><br>
 				<small>管制: ${escHtml(operatorText)}</small>
 			</p>
 			<a href="${detailPath(station)}" class="btn teal" title="${escHtml(title)}"><i class="fa-solid fa-eye"></i> 詳細を見る</a>
@@ -634,17 +646,26 @@ async function loadMapStations(state) {
 }
 
 function destroyMap() {
-	if (!mapState) return;
-	try {
-		mapState.map.remove();
-	} catch (error) {
-		console.error("[map] Leaflet の破棄に失敗しました", error);
+	if (mapState) {
+		try {
+			mapState.map.remove();
+		} catch (error) {
+			console.error("[map] Leaflet の破棄に失敗しました", error);
+		}
+		mapState = null;
 	}
-	mapState = null;
+	if (detailMapState) {
+		try {
+			detailMapState.map.remove();
+		} catch (error) {
+			console.error("[detail-map] Leaflet の破棄に失敗しました", error);
+		}
+		detailMapState = null;
+	}
 }
 
-/** Leaflet の CDN 読み込みが遅い場合は、最大10秒待ってから初期化する。 */
-function waitForLeaflet(mapEl) {
+/** Leaflet の CDN 読み込みが遅い場合は、最大10秒待ってから initFn を呼ぶ。 */
+function waitForLeaflet(mapEl, initFn) {
 	if (leafletWaitTimer !== null) return;
 	const startedAt = Date.now();
 	leafletWaitTimer = window.setInterval(() => {
@@ -656,7 +677,7 @@ function waitForLeaflet(mapEl) {
 		if (window.L) {
 			window.clearInterval(leafletWaitTimer);
 			leafletWaitTimer = null;
-			initMapPage();
+			initFn();
 			return;
 		}
 		if (Date.now() - startedAt > 10000) {
@@ -677,7 +698,7 @@ function initMapPage() {
 	const mapEl = document.querySelector("#map");
 	if (!mapEl || initializedMapElements.has(mapEl)) return;
 	if (!window.L) {
-		waitForLeaflet(mapEl);
+		waitForLeaflet(mapEl, initMapPage);
 		return;
 	}
 	initializedMapElements.add(mapEl);
@@ -747,6 +768,84 @@ function initMapPage() {
 	}
 	filterTargets.forEach((target) => target.addEventListener("change", onFilterChange));
 
+	pageCleanups.push(() => destroyMap());
+}
+
+/* ============================================================
+   詳細ページの地図（#detail-map）
+   views が data-detail-up / data-detail-down に V1 互換の GeoJSON LineString
+   （{"type":"LineString","coordinates":[[lng,lat],...]}）を出力する。
+   素の配列 [[lng,lat],...] でも動くようにしておく。
+   ============================================================ */
+
+/** data-detail-up/down を [[lat,lng],...] に変換する。解釈できない場合は空配列。 */
+function parseDetailLine(rawValue) {
+	if (!rawValue) return [];
+	let parsed = null;
+	try {
+		parsed = JSON.parse(rawValue);
+	} catch (error) {
+		console.warn("[detail-map] ライン座標の JSON を解析できませんでした", error);
+		return [];
+	}
+	if (Array.isArray(parsed)) {
+		return normalizeMapLine(parsed);
+	}
+	if (parsed && parsed.type === "LineString" && Array.isArray(parsed.coordinates)) {
+		return normalizeMapLine(parsed.coordinates);
+	}
+	return [];
+}
+
+/** /detail の #detail-map を Leaflet で初期化する。上り #0063c6 / 下り #009ec6、座標が無ければ何もしない。 */
+function initDetailMap() {
+	const mapEl = document.getElementById("detail-map");
+	if (!mapEl || initializedMapElements.has(mapEl)) return;
+	if (!window.L) {
+		waitForLeaflet(mapEl, initDetailMap);
+		return;
+	}
+
+	const lineUp = parseDetailLine(mapEl.dataset.detailUp);
+	const lineDown = parseDetailLine(mapEl.dataset.detailDown);
+	const hasUp = lineUp.length >= 2;
+	const hasDown = lineDown.length >= 2;
+	if (!hasUp && !hasDown) return; // 座標が無いときは何もしない
+
+	initializedMapElements.add(mapEl);
+
+	const L = window.L;
+	const fallbackLat = Number.parseFloat(mapEl.dataset.lat ?? "");
+	const fallbackLng = Number.parseFloat(mapEl.dataset.lng ?? "");
+	const hasFallback = Number.isFinite(fallbackLat) && Number.isFinite(fallbackLng);
+	const center = hasFallback ? [fallbackLat, fallbackLng] : [35.652832, 139.839478];
+	const map = L.map("detail-map", { center, zoom: 5 });
+
+	L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+		attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors',
+		subdomains: "abc",
+		maxZoom: 20,
+		maxNativeZoom: 19,
+	}).addTo(map);
+	L.control.scale({ position: "topleft", imperial: false }).addTo(map);
+
+	const bounds = L.latLngBounds([]);
+	if (hasUp) {
+		L.polyline(lineUp, { color: LINE_UP_COLOR, weight: 5 }).bindPopup("上り線").addTo(map);
+		lineUp.forEach((latlng) => bounds.extend(latlng));
+	}
+	if (hasDown) {
+		L.polyline(lineDown, { color: LINE_DOWN_COLOR, weight: 5 }).bindPopup("下り線").addTo(map);
+		lineDown.forEach((latlng) => bounds.extend(latlng));
+	}
+	if (hasFallback) {
+		bounds.extend([fallbackLat, fallbackLng]);
+	}
+	if (bounds.isValid()) {
+		map.fitBounds(bounds, { padding: [20, 20] });
+	}
+
+	detailMapState = { map };
 	pageCleanups.push(() => destroyMap());
 }
 
@@ -945,6 +1044,7 @@ function initPage() {
 	initModal();
 	ensureImageOverlay();
 	initMapPage();
+	initDetailMap();
 	initSearchFrame();
 	initSearchPage();
 }
@@ -952,6 +1052,14 @@ function initPage() {
 /* ============================================================
    グローバルイベント（document レベルなので Turbo 遷移でも1回だけ登録）
    ============================================================ */
+
+// ナンバリング画像が存在しない道路コードでも崩れないよう、読み込み失敗した画像は隠す
+document.addEventListener("error", (event) => {
+	const target = event.target;
+	if (target instanceof HTMLImageElement && target.classList.contains("numbering-img")) {
+		target.style.display = "none";
+	}
+}, true);
 
 document.addEventListener("click", (event) => {
 	const target = event.target;
@@ -1070,6 +1178,47 @@ document.addEventListener("keydown", (event) => {
 /* ============================================================
    Turbo ライフサイクル
    ============================================================ */
+
+/**
+ * エラーページのちらつき対策。
+ * Turbo は 4xx/5xx 応答でも <head> ごと差し替えて描画するため、CSS が一瞬外れて
+ * モーダル等がちらつく。エラー応答は preventDefault してフルロードにフォールバックし、
+ * サーバーが描画したエラーページをそのまま表示する。
+ *
+ * 先読み（prefetch）は hover しただけで発生するため、その応答はフルロード対象外にする
+ * （prefetch のリクエストは X-Sec-Purpose: prefetch ヘッダで判別できる）。
+ */
+const prefetchPendingUrls = new Map();
+
+document.addEventListener("turbo:before-fetch-request", (event) => {
+	const headers = event.detail?.fetchOptions?.headers ?? {};
+	if (headers["X-Sec-Purpose"] !== "prefetch") return;
+	const url = event.detail?.url;
+	const href = typeof url === "string" ? url : url?.href;
+	if (!href) return;
+	prefetchPendingUrls.set(href, Date.now());
+	if (prefetchPendingUrls.size > 5) {
+		const oldest = [...prefetchPendingUrls.entries()].sort((a, b) => a[1] - b[1])[0];
+		if (oldest) prefetchPendingUrls.delete(oldest[0]);
+	}
+});
+
+document.addEventListener("turbo:before-fetch-response", (event) => {
+	const fetchResponse = event.detail?.fetchResponse;
+	if (!fetchResponse) return;
+	const responseUrl = fetchResponse.response?.url ?? "";
+
+	// 先読みの応答はそのまま Turbo に任せる（エラーでもフルロードしない）
+	if (responseUrl !== "" && prefetchPendingUrls.has(responseUrl)) {
+		const requestedAt = prefetchPendingUrls.get(responseUrl);
+		prefetchPendingUrls.delete(responseUrl);
+		if (Date.now() - requestedAt < 15000) return;
+	}
+
+	if (fetchResponse.statusCode < 400) return;
+	event.preventDefault();
+	window.location.assign(responseUrl !== "" ? responseUrl : window.location.href);
+});
 
 document.addEventListener("turbo:load", () => {
 	document.documentElement.dataset.turboReady = "1";

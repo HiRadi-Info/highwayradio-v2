@@ -224,7 +224,8 @@ final class App
 	 */
 	private static function errorResponse(Request $request, string $template, string $title, int $status, array $headers = []): Response
 	{
-		if (str_starts_with($request->path(), '/api')) {
+		$path = $request->path();
+		if ($path === '/api' || str_starts_with($path, '/api/')) {
 			$error = match ($status) {
 				404 => 'not found',
 				405 => 'method not allowed',

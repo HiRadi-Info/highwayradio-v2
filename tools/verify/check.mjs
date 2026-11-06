@@ -104,9 +104,14 @@ try {
 		await page.waitForTimeout(600);
 		const popup = await page.evaluate(() => {
 			const el = document.querySelector('.leaflet-popup');
-			return el ? { text: el.textContent.slice(0, 120), detailLinks: el.querySelectorAll('a[href*="/detail/"]').length } : null;
+			return el ? {
+				text: el.textContent.slice(0, 120),
+				detailLinks: el.querySelectorAll('a[href*="/detail/"]').length,
+				numberingImgs: el.querySelectorAll('img[src*="/data/img/numbering/"]').length,
+			} : null;
 		});
 		check('map: popup opens with detail link', !!popup && popup.detailLinks > 0, popup ? popup.text : 'no popup');
+		check('map: popup has numbering image', !!popup && popup.numberingImgs > 0, popup ? 'imgs=' + popup.numberingImgs : 'no popup');
 	} catch (e) {
 		check('map: popup opens with detail link', false, e.message);
 	}
@@ -165,6 +170,17 @@ try {
 	check('search pref: results rendered in pref pane', prefPageText.includes('千葉県') && prefPageText.includes('市川'));
 	const prefFrameCount = await page.evaluate(() => document.querySelectorAll('turbo-frame#search-results').length);
 	check('search pref: no duplicate turbo-frame id', prefFrameCount <= 1, 'count=' + prefFrameCount);
+	await page.goto(BASE + '/search', { waitUntil: 'load' });
+	const prefStats = await page.evaluate(() => {
+		const tile = document.querySelector('.pref-grid .pref-stats');
+		return {
+			spans: tile ? tile.querySelectorAll('span').length : 0,
+			hasSurvey: !!(tile && tile.querySelector('.fa-camera')),
+			hasImage: !!(tile && tile.querySelector('.fa-image')),
+			hasAudio: !!(tile && tile.querySelector('.fa-microphone')),
+		};
+	});
+	check('search pref: survey/photo/audio counts', prefStats.spans >= 5 && prefStats.hasSurvey && prefStats.hasImage && prefStats.hasAudio, JSON.stringify(prefStats));
 	await shot(page, 'search-pref');
 
 	// ---------- Docs ----------
@@ -187,7 +203,34 @@ try {
 	check('detail: basic info', detailHtml.includes('基本情報'));
 	check('detail: survey section', detailHtml.includes('現地調査'));
 	check('detail: comments section', detailHtml.includes('コメント'));
+	await page.waitForSelector('#detail-map .leaflet-container', { timeout: 20000 }).catch(() => {});
+	await page.waitForFunction(() => document.querySelectorAll('#detail-map path.leaflet-interactive').length > 0, null, { timeout: 15000 }).catch(() => {});
+	const detailEnh = await page.evaluate(() => {
+		const mapEl = document.querySelector('#detail-map');
+		const statusAll = document.querySelector('.right .status-grid .status-all');
+		const sidebarTiles = document.querySelectorAll('.right .latest-tile').length;
+		const historyLink = document.querySelector('a[href^="/history/"]');
+		return {
+			mapLeaflet: !!(mapEl && (mapEl.classList.contains('leaflet-container') || mapEl.querySelector('.leaflet-container'))),
+			mapPaths: mapEl ? mapEl.querySelectorAll('path.leaflet-interactive').length : 0,
+			statusAll: statusAll ? statusAll.textContent.trim() : '',
+			sidebarTiles,
+			historyHref: historyLink ? historyLink.getAttribute('href') : '',
+		};
+	});
+	check('detail: leaflet map rendered', detailEnh.mapLeaflet && detailEnh.mapPaths > 0, 'paths=' + detailEnh.mapPaths);
+	check('detail: status sidebar filled', /^[0-9]+$/.test(detailEnh.statusAll), detailEnh.statusAll);
+	check('detail: sidebar latest updates', detailEnh.sidebarTiles > 0, 'tiles=' + detailEnh.sidebarTiles);
+	check('detail: history link exists', detailEnh.historyHref.startsWith('/history/'), detailEnh.historyHref);
 	await shot(page, 'detail');
+	if (detailEnh.historyHref) {
+		const historyResp = await page.goto(BASE + detailEnh.historyHref, { waitUntil: 'load' });
+		await waitTurbo(page);
+		check('history: status 200', !!historyResp && historyResp.status() === 200, String(historyResp && historyResp.status()));
+		const historyHtml = await page.content();
+		check('history: page rendered', historyHtml.includes('更新履歴') || historyHtml.includes('まだ更新履歴'));
+		await shot(page, 'history');
+	}
 
 	// ---------- 404 / 405 / redirect ----------
 	const notFound = await page.goto(BASE + '/nonexistent-page-xyz', { waitUntil: 'load' });
@@ -200,6 +243,48 @@ try {
 	const apiResp = await context.request.fetch(BASE + '/api/map/stations');
 	const apiJson = await apiResp.json().catch(() => null);
 	check('api: map stations JSON', apiResp.status() === 200 && !!apiJson && apiJson.status === true && Array.isArray(apiJson.data) && apiJson.data.length === 70, 'count=' + (apiJson && apiJson.data ? apiJson.data.length : 'n/a'));
+
+	// ---------- Coming soon pages (200) ----------
+	for (const [href, marker] of [['/analyze', '準備中'], ['/app/windows', '準備中'], ['/api-docs', '準備中'], ['/account/benefits', '準備中'], ['/logo/highway', '準備中']]) {
+		const resp = await page.goto(BASE + href, { waitUntil: 'load' });
+		const html = await page.content();
+		check('coming-soon ' + href + ': 200 HTML', !!resp && resp.status() === 200 && html.includes(marker), String(resp && resp.status()));
+	}
+	const apiDocsType = (await context.request.fetch(BASE + '/api-docs')).headers()['content-type'] || '';
+	check('coming-soon /api-docs: HTML not JSON', apiDocsType.includes('text/html'), apiDocsType);
+
+	// ---------- Docs Turbo navigation (no full reload) ----------
+	await page.goto(BASE + '/', { waitUntil: 'load' });
+	await waitTurbo(page);
+	await page.evaluate(() => { window.__hwrMarker = 'alive'; });
+	await page.locator('nav.navbar a[href="/docs"]').first().click();
+	await page.waitForFunction(() => location.pathname === '/docs', null, { timeout: 15000 }).catch(() => {});
+	check('docs: Turbo navigation (no reload)', await page.evaluate(() => window.__hwrMarker === 'alive'));
+	await page.locator('nav.navbar a[href="/"]').first().click();
+	await page.waitForFunction(() => location.pathname === '/', null, { timeout: 15000 }).catch(() => {});
+	check('docs: return via Turbo (no reload)', await page.evaluate(() => window.__hwrMarker === 'alive'));
+
+	// ---------- Settings version ----------
+	await page.waitForTimeout(500);
+	await page.locator('[data-btn="settingMenu"]').first().click();
+	await page.waitForTimeout(500);
+	const settingsBody = await page.evaluate(() => document.querySelector('.modal-body')?.textContent || '');
+	check('settings: version string', settingsBody.includes('Ver 2.0.0-dev+--MAIN_JS'), settingsBody.trim().slice(0, 120));
+	await page.keyboard.press('Escape');
+
+	// ---------- 404 fallback without flash ----------
+	await page.goto(BASE + '/', { waitUntil: 'load' });
+	await waitTurbo(page);
+	await page.evaluate(() => { window.__hwrMarker = 'alive'; });
+	try { await page.evaluate(() => window.Turbo.visit('/nonexistent-page-xyz')); } catch (e) { /* full navigation may abort context */ }
+	await page.waitForTimeout(2500);
+	const notFoundState = await page.evaluate(() => ({
+		url: location.pathname,
+		title: document.title,
+		modalOpacity: document.querySelector('.modal') ? getComputedStyle(document.querySelector('.modal')).opacity : null,
+	})).catch(() => null);
+	check('404 fallback: page shown after full load', !!notFoundState && notFoundState.url === '/nonexistent-page-xyz' && notFoundState.title.includes('404'), JSON.stringify(notFoundState));
+	check('404 fallback: modal hidden', !!notFoundState && notFoundState.modalOpacity === '0', notFoundState ? String(notFoundState.modalOpacity) : 'n/a');
 
 	// ---------- Dark mode ----------
 	await context.addCookies([{ name: 'isDark', value: 'true', url: BASE }]);

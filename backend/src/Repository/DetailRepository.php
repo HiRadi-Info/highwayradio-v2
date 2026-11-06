@@ -116,4 +116,51 @@ final class DetailRepository
 		}
 		return $result;
 	}
+
+	/**
+	 * 調査済み局数（現地調査が1件以上ある局数）。
+	 */
+	public static function surveyedStationCount(): int
+	{
+		return (int) Database::detail()->query('SELECT COUNT(DISTINCT map) FROM detail')->fetchColumn();
+	}
+
+	/**
+	 * 現地調査の総件数。
+	 */
+	public static function surveyCount(): int
+	{
+		return (int) Database::detail()->query('SELECT COUNT(*) FROM detail')->fetchColumn();
+	}
+
+	/**
+	 * 登録画像の総数。
+	 */
+	public static function imageCount(): int
+	{
+		$sql = "SELECT COALESCE(SUM(JSON_LENGTH(img, '$')), 0) FROM detail WHERE img IS NOT NULL";
+		return (int) Database::detail()->query($sql)->fetchColumn();
+	}
+
+	/**
+	 * 登録音声の総数。
+	 */
+	public static function audioCount(): int
+	{
+		$sql = "SELECT COALESCE(SUM(JSON_LENGTH(audio, '$')), 0) FROM detail WHERE audio IS NOT NULL";
+		return (int) Database::detail()->query($sql)->fetchColumn();
+	}
+
+	/**
+	 * 更新が新しい現地調査（サイドバー「現地調査更新」用）。
+	 *
+	 * @return list<array<string,mixed>>
+	 */
+	public static function latestSurveys(int $limit = 5): array
+	{
+		$limit = max(1, min(50, $limit));
+		$sql = 'SELECT id, map, date, memo, updated_at FROM detail ORDER BY updated_at DESC LIMIT ' . $limit;
+		$rows = Database::detail()->query($sql)->fetchAll();
+		return is_array($rows) ? $rows : [];
+	}
 }

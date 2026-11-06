@@ -11,10 +11,12 @@ require_once dirname(__DIR__, 2) . '/backend/src/bootstrap.php';
 use App\Repository\CommentRepository;
 use App\Repository\DetailRepository;
 use App\Repository\DocsRepository;
+use App\Repository\EditHistoryRepository;
 use App\Repository\NoticeRepository;
 use App\Repository\StationRepository;
 use App\Repository\UserRepository;
 use App\Support\DocsRenderer;
+use App\Support\EditHistory;
 use App\Support\FacilityEstimator;
 use App\Support\GeoLine;
 use App\Support\UserPrivacy;
@@ -150,6 +152,67 @@ check('FacilityEstimator(市川)', function (): string {
 	$facilities = FacilityEstimator::estimate((string) $row['kp1'], (string) $row['kp2'], (string) $row['road_name']);
 	return 'count=' . count($facilities) . ' first=' . json_encode($facilities[0] ?? null, JSON_UNESCAPED_UNICODE);
 });
+
+// --- task-6: サイドバー用集計・履歴・詳細解決 ---
+check('StationRepository::countAll', fn (): int => StationRepository::countAll());
+check('StationRepository::latestUpdated', fn (): int => count(StationRepository::latestUpdated(5)));
+
+check('StationRepository::findByDetailId(E14-市川)', function (): string {
+	$row = StationRepository::findByDetailId('E14-市川');
+	return $row === null ? 'null' : $row['name'];
+});
+check('StationRepository::findByDetailId(UUID)', function (): string {
+	$row = StationRepository::findByDetailId('019dfd72-89d7-7013-a6c3-63a72bf3da76');
+	return $row === null ? 'null' : $row['name'];
+});
+check('StationRepository::findByDetailId(不明)', fn (): string => StationRepository::findByDetailId('XXXX-不明') === null ? 'null' : 'found');
+
+check('StationRepository::findSummariesByIds', function (): string {
+	$rows = StationRepository::findSummariesByIds(['019dfd72-89d7-7013-a6c3-63a72bf3da76', 'xxx']);
+	return json_encode($rows, JSON_UNESCAPED_UNICODE);
+});
+
+check('DetailRepository counts', function (): string {
+	return 'surveyed=' . DetailRepository::surveyedStationCount()
+		. ' survey=' . DetailRepository::surveyCount()
+		. ' img=' . DetailRepository::imageCount()
+		. ' audio=' . DetailRepository::audioCount();
+});
+check('DetailRepository::latestSurveys', fn (): int => count(DetailRepository::latestSurveys(5)));
+check('CommentRepository::latest', fn (): int => count(CommentRepository::latest(5)));
+
+check('EditHistoryRepository::forMap(市川)', function (): string {
+	$rows = EditHistoryRepository::forMap('019dfd72-89d7-7013-a6c3-63a72bf3da76');
+	return 'rows=' . count($rows) . ' type=' . ($rows[0]['type'] ?? '') . ' changes=' . count($rows[0]['changes'] ?? []);
+});
+check('EditHistoryRepository::forMap(履歴なし)', fn (): int => count(EditHistoryRepository::forMap('019e8391-cc0e-73f8-a46a-976f180edf17')));
+check('EditHistoryRepository::forMap(edit.dbなし)', fn (): int => count(EditHistoryRepository::forMap('00000000-0000-0000-0000-000000000000')));
+check('EditHistoryRepository::forMap(不正ID)', fn (): int => count(EditHistoryRepository::forMap('../map')));
+
+check('EditHistory::formatValue', function (): string {
+	return EditHistory::formatValue('status', 0) . ' / ' . EditHistory::formatValue('pref', 12)
+		. ' / ' . EditHistory::formatValue('operator', 'e-nexco-4') . ' / ' . EditHistory::formatValue('name', null);
+});
+check('EditHistory::diffLines', function (): string {
+	$lines = EditHistory::diffLines("aa\nbb", "aa\ncc");
+	return json_encode(array_column($lines, 'type'));
+});
+check('EditHistory::compactDiffLines', function (): string {
+	$lines = [];
+	for ($i = 0; $i < 10; $i++) {
+		$lines[] = ['type' => 'same', 'text' => 'line' . $i];
+	}
+	$lines[] = ['type' => 'add', 'text' => 'new'];
+	return 'in=' . count($lines) . ' out=' . count(EditHistory::compactDiffLines($lines));
+});
+check('EditHistory::presentChanges', function (): string {
+	$changes = EditHistory::presentChanges([
+		['field' => 'description', 'old' => "a\nb", 'new' => "a\nc"],
+		['field' => 'line_up', 'old' => null, 'new' => 'x', 'changed' => true],
+	]);
+	return json_encode($changes, JSON_UNESCAPED_UNICODE);
+});
+check('EditHistory::time', fn (): string => EditHistory::time('2026-08-15 23:10:00'));
 
 echo "\n--- OK: {$ok} / NG: {$ng} ---\n";
 exit($ng === 0 ? 0 : 1);

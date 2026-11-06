@@ -156,6 +156,9 @@ $prefTile = [
 	'name' => '北海道',
 	'station_count' => 5,
 	'surveyed_count' => 2,
+	'survey_count' => 3,
+	'img_count' => 7,
+	'audio_count' => 1,
 	'rate' => 40,
 	'heat' => 2,
 	'message' => '調査は進行中です',
@@ -279,8 +282,10 @@ renderCase('home', 'pages/home', '/', [
 	'<!DOCTYPE html>',
 	'<h1>Top</h1>',
 	'<meta name="site-base" content="">',
+	'<meta name="site-version" content="2.0.0-dev">',
 	'<meta name="view-transition" content="same-origin">',
 	'<title>ハイウェイラジオ 情報まとめ | Top</title>',
+	'<link rel="stylesheet" href="' . asset('docs.css') . '">',
 	asset('style.css'),
 	asset('app.js'),
 	'class="active" aria-label="Top"',
@@ -293,6 +298,7 @@ renderCase('home', 'pages/home', '/', [
 ], [
 	'id="loading"',
 	'class="page-fade"',
+	asset('docs.css') . '" data-turbo-track',
 ]);
 
 renderCase('about-site', 'pages/about-site', '/about-site', [
@@ -333,6 +339,9 @@ renderCase('search', 'pages/search', '/search', [
 	'id="prefGrid"',
 	'class="tile pref-heat"',
 	'調査率 40%',
+	'title="現地調査数"><i class="fa-solid fa-camera"></i> 3',
+	'title="写真数"><i class="fa-solid fa-image"></i> 7',
+	'title="音声数"><i class="fa-solid fa-microphone"></i> 1',
 	'検索キーワードを入力してください。',
 	'id="searchPaneFree"',
 	'id="prefTileTemplate"',
@@ -408,6 +417,15 @@ renderCase('detail', 'pages/detail', '/detail/E38-%E7%94%B1%E4%BB%81', [
 	'title' => '由仁局',
 	'station' => $detailStation,
 	'google_maps_url' => 'https://www.google.com/maps/dir/42.899299,141.846947/42.897778,141.873207/',
+	'status_panel_html' => $statusPanelHtml,
+	'map' => [
+		'line_up' => [[141.846947, 42.899299], [141.873207, 42.897778]],
+		'line_down' => [[141.846946, 42.899259], [141.873225, 42.897748]],
+		'lat' => 42.895607,
+		'lng' => 141.861831,
+		'distance_text' => '<strong>上り線</strong>: 2.27 km / <strong>下り線</strong>: 2.27 km',
+	],
+	'history_url' => '/history/019e997a-1b49-799e-9c5d-938bd9f1b65c',
 	'facilities' => [
 		['code' => '101', 'name' => '追分町IC', 'description' => '種類: IC / キロポスト: 26.8 kp'],
 	],
@@ -429,12 +447,122 @@ renderCase('detail', 'pages/detail', '/detail/E38-%E7%94%B1%E4%BB%81', [
 	'class="survey-audio"',
 	'テストコメントです。',
 	'Google マップで開く',
-], [
+	'class="main-side-container"',
+	'class="status-grid"',
+	'href="/history/019e997a-1b49-799e-9c5d-938bd9f1b65c"',
+	'<h2>地図</h2>',
+	'<strong>上り線</strong>: 2.27 km',
 	'id="detail-map"',
+	'data-detail-up="',
+	'LineString',
+	'data-lat="42.895607"',
+	'data-lng="141.861831"',
+], [
 	'お気に入り',
 	'現地調査を追加',
 	'comment-form',
 ]);
+
+// map が null のときは地図セクションを出さず、基本情報を全幅にする
+renderCase('detail-no-map', 'pages/detail', '/detail/E38-%E7%94%B1%E4%BB%81', [
+	'title' => '由仁局',
+	'station' => $detailStation,
+	'google_maps_url' => '',
+	'facilities' => [],
+	'surveys' => [],
+	'comments' => [],
+], [
+	'<div class="detail-section full-width">',
+	'<h2>基本情報</h2>',
+], [
+	'id="detail-map"',
+	'<h2>地図</h2>',
+	'class="main-side-container"',
+]);
+
+$historyEntries = [
+	[
+		'id' => 'h-1',
+		'type' => 'edit',
+		'type_label' => '編集',
+		'time' => '2026/08/06 19:08',
+		'user_name' => '𛃤ー / yu-',
+		'changes' => [
+			[
+				'label' => '説明',
+				'lines' => [
+					['type' => 'same', 'text' => '2023年3月～6月に第5に更新された場所です。'],
+					['type' => 'add', 'text' => '新しい説明'],
+					['type' => 'remove', 'text' => '古い説明'],
+				],
+				'line_note' => null,
+			],
+			[
+				'label' => 'ライン（上り）',
+				'lines' => [],
+				'line_note' => 'ラインが変更されました（内容は省略）',
+			],
+		],
+	],
+	[
+		'id' => 'h-2',
+		'type' => 'create',
+		'type_label' => '作成',
+		'time' => '2026/08/01 10:00',
+		'user_name' => '',
+		'changes' => [],
+	],
+];
+
+renderCase('history', 'pages/history', '/history/019e997a-1b49-799e-9c5d-938bd9f1b65c', [
+	'title' => '由仁局 更新履歴',
+	'detail_url' => '/detail/E38-%E7%94%B1%E4%BB%81',
+	'entries' => $historyEntries,
+], [
+	'<h1>由仁局 更新履歴</h1>',
+	'href="/detail/E38-%E7%94%B1%E4%BB%81"',
+	'詳細画面へ',
+	'class="history-container"',
+	'class="history-content active"',
+	'id="history-h-1"',
+	'class="badge status-0"',
+	'class="badge data--1"',
+	'非公開ユーザー',
+	'2026/08/06 19:08',
+	'class="diff-field"',
+	'<h4>説明</h4>',
+	'class="diff-line add"',
+	'class="diff-line remove"',
+	'class="diff-line same"',
+	'class="diff-line info"',
+	'ラインが変更されました（内容は省略）',
+	'変更内容はありません。',
+], [
+	'まだ更新履歴がありません。',
+	'history-tabs',
+]);
+
+renderCase('history-empty', 'pages/history', '/history/019e997a-1b49-799e-9c5d-938bd9f1b65c', [
+	'title' => '由仁局 更新履歴',
+	'detail_url' => '/detail/E38-%E7%94%B1%E4%BB%81',
+	'entries' => [],
+], [
+	'まだ更新履歴がありません。',
+], [
+	'class="history-container"',
+]);
+
+renderCase('coming-soon', 'pages/coming-soon', '/analyze', [
+	'title' => '分析',
+	'feature' => '分析',
+	'back_url' => '/',
+], [
+	'<h1>分析</h1>',
+	'class="alert2 info"',
+	'分析 は V2 で準備中です。現在のV1版の機能は順次V2へ移行予定です。',
+	'href="/"',
+	'戻る',
+], []);
 
 renderCase('notice', 'pages/notice', '/notice', [
 	'title' => 'お知らせ',

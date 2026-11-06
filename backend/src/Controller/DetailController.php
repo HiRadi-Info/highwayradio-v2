@@ -15,8 +15,10 @@ use App\Routing\Route;
 use App\Routing\RouteNotFoundException;
 use App\Support\Dates;
 use App\Support\FacilityEstimator;
+use App\Support\GeoDistance;
 use App\Support\GeoLine;
 use App\Support\StationPresenter;
+use App\Support\StatusPanel;
 use App\Support\UserPrivacy;
 use App\View\View;
 
@@ -26,14 +28,13 @@ use App\View\View;
  */
 final class DetailController
 {
-	private const UUID_PATTERN = '~^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$~i';
 	private const FILE_PATTERN = '~^[0-9A-Za-z._-]+$~';
 	private const YOUTUBE_PATTERN = '~^[A-Za-z0-9_-]{5,40}$~';
 
 	#[Route('/detail/{id}', name: 'detail', methods: ['GET'])]
 	public function show(Request $request, string $id): Response
 	{
-		$station = $this->findStation($id);
+		$station = StationRepository::findByDetailId($id);
 		if ($station === null) {
 			throw new RouteNotFoundException('放送局が見つかりません: ' . $id);
 		}
@@ -58,6 +59,18 @@ final class DetailController
 		}
 
 		$prefCode = $station['pref'] !== null ? (int) $station['pref'] : null;
+
+		$mapData = null;
+		if ($lineUp !== [] || $lineDown !== []) {
+			$center = GeoDistance::center($lineUp, $lineDown);
+			$mapData = [
+				'line_up' => $lineUp,
+				'line_down' => $lineDown,
+				'lat' => $center !== null ? $center[0] : null,
+				'lng' => $center !== null ? $center[1] : null,
+				'distance_text' => GeoDistance::distanceText($lineUp, $lineDown),
+			];
+		}
 
 		return View::render('pages/detail', [
 			'title' => (string) $station['name'] . '局',
@@ -85,6 +98,9 @@ final class DetailController
 				'like_count' => (int) ($station['like_count'] ?? 0),
 				'move_to' => $moveTo,
 			],
+			'status_panel_html' => StatusPanel::html(),
+			'history_url' => url('history', ['id' => $stationId]),
+			'map' => $mapData,
 			'google_maps_url' => self::googleMapsUrl($lineUp, $lineDown),
 			'facilities' => FacilityEstimator::estimate(
 				$station['kp1'] !== null ? (string) $station['kp1'] : null,
@@ -94,37 +110,6 @@ final class DetailController
 			'surveys' => $this->buildSurveys($stationId),
 			'comments' => $this->buildComments($stationId),
 		]);
-	}
-
-	/**
-	 * 道路コード-局名 または UUID から1局を解決する。
-	 *
-	 * @return array<string,mixed>|null
-	 */
-	private function findStation(string $id): ?array
-	{
-		$id = trim($id);
-		if ($id === '') {
-			return null;
-		}
-		if (preg_match(self::UUID_PATTERN, $id) === 1) {
-			return StationRepository::findById($id);
-		}
-
-		// "E14-市川" のように道路コードにハイフンを含む場合があるため、全分割位置を試す
-		$offset = 0;
-		while (($position = strpos($id, '-', $offset)) !== false) {
-			$roadCode = substr($id, 0, $position);
-			$name = substr($id, $position + 1);
-			if ($roadCode !== '' && $name !== '') {
-				$station = StationRepository::findByRoadCodeAndName($roadCode, $name);
-				if ($station !== null) {
-					return $station;
-				}
-			}
-			$offset = $position + 1;
-		}
-		return null;
 	}
 
 	/**

@@ -286,4 +286,83 @@ final class StationRepository
 
 		return $stats;
 	}
+
+	/**
+	 * 局の総数（稼働状況パネル用）。
+	 */
+	public static function countAll(): int
+	{
+		return (int) Database::map()->query('SELECT COUNT(*) FROM map')->fetchColumn();
+	}
+
+	/**
+	 * 更新が新しい局（予備調査更新パネル用）。
+	 *
+	 * @return list<array<string,mixed>>
+	 */
+	public static function latestUpdated(int $limit = 5): array
+	{
+		$limit = max(1, min(50, $limit));
+		$sql = 'SELECT id, name, road_code, road_name, updated_at FROM map ORDER BY updated_at DESC LIMIT ' . $limit;
+		$rows = Database::map()->query($sql)->fetchAll();
+		return is_array($rows) ? $rows : [];
+	}
+
+	/**
+	 * 複数局の概要（名前・道路コード）をまとめて取得する。
+	 *
+	 * @param list<string> $ids
+	 * @return array<string,array{id:string,name:string,road_code:string,road_name:string}>
+	 */
+	public static function findSummariesByIds(array $ids): array
+	{
+		$ids = array_values(array_unique(array_filter(array_map('strval', $ids), static fn (string $id): bool => $id !== '')));
+		if ($ids === []) {
+			return [];
+		}
+		$placeholders = implode(',', array_fill(0, count($ids), '?'));
+		$stmt = Database::map()->prepare('SELECT id, name, road_code, road_name FROM map WHERE id IN (' . $placeholders . ')');
+		$stmt->execute($ids);
+		$result = [];
+		foreach ($stmt->fetchAll() as $row) {
+			$result[(string) $row['id']] = [
+				'id' => (string) $row['id'],
+				'name' => (string) $row['name'],
+				'road_code' => (string) ($row['road_code'] ?? ''),
+				'road_name' => (string) ($row['road_name'] ?? ''),
+			];
+		}
+		return $result;
+	}
+
+	/**
+	 * 詳細ページの URL 用 ID（UUID または 道路コード-局名）から1局を解決する。
+	 *
+	 * @return array<string,mixed>|null
+	 */
+	public static function findByDetailId(string $id): ?array
+	{
+		$id = trim($id);
+		if ($id === '') {
+			return null;
+		}
+		if (preg_match('~^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$~i', $id) === 1) {
+			return self::findById($id);
+		}
+
+		// 道路コードにハイフンを含む場合があるため、全分割位置を試す
+		$offset = 0;
+		while (($position = strpos($id, '-', $offset)) !== false) {
+			$roadCode = substr($id, 0, $position);
+			$name = substr($id, $position + 1);
+			if ($roadCode !== '' && $name !== '') {
+				$station = self::findByRoadCodeAndName($roadCode, $name);
+				if ($station !== null) {
+					return $station;
+				}
+			}
+			$offset = $position + 1;
+		}
+		return null;
+	}
 }
