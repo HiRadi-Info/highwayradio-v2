@@ -1,0 +1,289 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Repository;
+
+use App\Data\PrefData;
+use App\Database\Database;
+use PDO;
+
+/**
+ * map テーブルの読み取り専用リポジトリ。
+ * SQL はすべてプリペアドステートメントで実行する（書き込みは行わない）。
+ */
+final class StationRepository
+{
+	/**
+	 * 今日のトピック局（V1 getTopicStation 相当）。
+	 *
+	 * @return array<string,mixed>|null
+	 */
+	public static function topicStation(): ?array
+	{
+		$seed = (int) date('Ymd');
+		$sql = 'SELECT id, name, road_name, road_code, pref, status, operator, description FROM map'
+			. ' ORDER BY RAND(' . $seed . ') LIMIT 1';
+		$row = Database::map()->query($sql)->fetch();
+		return is_array($row) ? $row : null;
+	}
+
+	/**
+	 * 詳細ページ用の1局を取得する（geometry は GeoJSON 文字列）。
+	 *
+	 * @return array<string,mixed>|null
+	 */
+	public static function findById(string $id): ?array
+	{
+		return self::findDetail('id = ?', [$id]);
+	}
+
+	/**
+	 * @return array<string,mixed>|null
+	 */
+	public static function findByRoadCodeAndName(string $roadCode, string $name): ?array
+	{
+		return self::findDetail('road_code = ? AND name = ?', [$roadCode, $name]);
+	}
+
+	/**
+	 * @param list<scalar> $params
+	 * @return array<string,mixed>|null
+	 */
+	private static function findDetail(string $where, array $params): ?array
+	{
+		$sql = 'SELECT id, name, description, operator, road_code, road_name, pref, kp1, kp2, ic1, ic2, cable, move_id,'
+			. ' data_status, status, `like` AS like_count, updated_at, updated_at_map, started_at, closed_at,'
+			. ' ST_AsGeoJSON(line_up) AS line_up_geojson, ST_AsGeoJSON(line_down) AS line_down_geojson'
+			. ' FROM map WHERE ' . $where . ' LIMIT 1';
+		$stmt = Database::map()->prepare($sql);
+		$stmt->execute($params);
+		$row = $stmt->fetch();
+		return is_array($row) ? $row : null;
+	}
+
+	/**
+	 * 移管先（move_id）の局を取得する。
+	 *
+	 * @return array<string,mixed>|null
+	 */
+	public static function findMoveTarget(string $id): ?array
+	{
+		$stmt = Database::map()->prepare('SELECT id, name, road_code FROM map WHERE id = ? LIMIT 1');
+		$stmt->execute([$id]);
+		$row = $stmt->fetch();
+		return is_array($row) ? $row : null;
+	}
+
+	/**
+	 * /api/map/stations 用の全件（GeoJSON 付き）。
+	 *
+	 * @return list<array<string,mixed>>
+	 */
+	public static function allForMap(): array
+	{
+		$sql = 'SELECT id, name, road_code, road_name, operator, status, pref, description, updated_at,'
+			. ' ST_AsGeoJSON(line_up) AS line_up_geojson, ST_AsGeoJSON(line_down) AS line_down_geojson'
+			. ' FROM map ORDER BY road_code, name';
+		$rows = Database::map()->query($sql)->fetchAll();
+		return is_array($rows) ? $rows : [];
+	}
+
+	/**
+	 * サイトマップ用の一覧。
+	 *
+	 * @return list<array<string,mixed>>
+	 */
+	public static function allForSitemap(): array
+	{
+		$rows = Database::map()->query('SELECT id, name, road_code, updated_at FROM map ORDER BY updated_at DESC')->fetchAll();
+		return is_array($rows) ? $rows : [];
+	}
+
+	/**
+	 * 検索（V1 searchStations 相当）。名前・道路・ナンバリング・説明などを対象にする。
+	 *
+	 * @return array{total:int,page:int,page_count:int,rows:list<array<string,mixed>>}
+	 */
+	public static function search(string $q, ?int $pref, int $page, int $perPage = 20): array
+	{
+		$perPage = max(1, $perPage);
+		$page = max(1, $page);
+		$where = [];
+		$params = [];
+		$plainKeywords = [];
+
+		if ($pref !== null && $pref >= 1 && $pref <= 47) {
+			$where[] = 'pref = ?';
+			$params[] = $pref;
+		}
+
+		$q = trim($q);
+		if ($q !== '') {
+			$searchColumns = ['name', 'road_name', 'road_code', 'operator', 'kp1', 'kp2', 'ic1', 'ic2', 'pref', 'generation', 'generation2', 'generation_2', 'generation2_2', 'description'];
+			$columnAliases = [
+				'pref' => 'pref',
+				'gen' => 'generation',
+				'gen2' => 'generation2',
+				'gen_2' => 'generation_2',
+				'gen2_2' => 'generation2_2',
+				'status' => 'status',
+				'op' => 'operator',
+				'road' => 'road_name',
+				'code' => 'road_code',
+				'kp' => 'kp1',
+				'kp1' => 'kp1',
+				'kp2' => 'kp2',
+				'ic' => 'ic1',
+				'ic1' => 'ic1',
+				'ic2' => 'ic2',
+			];
+
+			$keywords = preg_split('~[ \x{3000}]+~u', $q, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+			$keywordGroups = [];
+
+			foreach ($keywords as $keyword) {
+				if (preg_match('~^([a-zA-Z0-9_]+):(.+)$~', $keyword, $match) === 1) {
+					$alias = strtolower($match[1]);
+					$value = $match[2];
+					if (!isset($columnAliases[$alias])) {
+						continue;
+					}
+					$column = $columnAliases[$alias];
+					if ($column === 'pref') {
+						if (is_numeric($value) && PrefData::name((int) $value) !== null) {
+							$keywordGroups[] = 'pref = ?';
+							$params[] = (int) $value;
+						} else {
+							$matchedIds = [];
+							foreach (PrefData::all() as $id => $name) {
+								if (mb_stripos($name, $value) !== false) {
+									$matchedIds[] = $id;
+								}
+							}
+							if ($matchedIds !== []) {
+								$keywordGroups[] = 'pref IN (' . implode(',', array_fill(0, count($matchedIds), '?')) . ')';
+								foreach ($matchedIds as $id) {
+									$params[] = $id;
+								}
+							} else {
+								$likes = [];
+								foreach ($searchColumns as $columnName) {
+									$likes[] = $columnName . ' LIKE ?';
+									$params[] = '%' . $keyword . '%';
+								}
+								$keywordGroups[] = '(' . implode(' OR ', $likes) . ')';
+							}
+						}
+					} else {
+						$keywordGroups[] = $column . ' LIKE ?';
+						$params[] = '%' . $value . '%';
+					}
+				} else {
+					$plainKeywords[] = $keyword;
+					$likes = [];
+					foreach ($searchColumns as $columnName) {
+						$likes[] = $columnName . ' LIKE ?';
+						$params[] = '%' . $keyword . '%';
+					}
+					$keywordGroups[] = '(' . implode(' OR ', $likes) . ')';
+				}
+			}
+
+			if ($keywordGroups !== []) {
+				$where[] = '(' . implode(' AND ', $keywordGroups) . ')';
+			}
+		}
+
+		$pdo = Database::map();
+
+		$countSql = 'SELECT COUNT(*) FROM map';
+		if ($where !== []) {
+			$countSql .= ' WHERE ' . implode(' AND ', $where);
+		}
+		$stmt = $pdo->prepare($countSql);
+		$stmt->execute($params);
+		$total = (int) $stmt->fetchColumn();
+
+		$pageCount = max(1, (int) ceil($total / $perPage));
+		$page = min($page, $pageCount);
+		$offset = ($page - 1) * $perPage;
+
+		$orderBy = [];
+		$orderParams = [];
+		if ($plainKeywords !== []) {
+			$primary = $plainKeywords[0];
+			$orderBy[] = 'CASE WHEN name = ? THEN 0 WHEN name LIKE ? THEN 1 WHEN name LIKE ? THEN 2 ELSE 3 END ASC';
+			$orderParams[] = $primary;
+			$orderParams[] = $primary . '%';
+			$orderParams[] = '%' . $primary . '%';
+		}
+		$orderBy[] = 'road_code';
+		$orderBy[] = 'name';
+
+		$sql = 'SELECT id, name, road_name, road_code, pref, status, operator FROM map';
+		if ($where !== []) {
+			$sql .= ' WHERE ' . implode(' AND ', $where);
+		}
+		$sql .= ' ORDER BY ' . implode(', ', $orderBy) . ' LIMIT ' . $perPage . ' OFFSET ' . $offset;
+
+		$stmt = $pdo->prepare($sql);
+		$stmt->execute(array_merge($params, $orderParams));
+		$rows = $stmt->fetchAll();
+
+		return [
+			'total' => $total,
+			'page' => $page,
+			'page_count' => $pageCount,
+			'rows' => is_array($rows) ? $rows : [],
+		];
+	}
+
+	/**
+	 * 都道府県ごとの調査状況（prefSurveyStatus の入力）。
+	 * map と detail は別DBなので PHP 側で集計する。
+	 *
+	 * @return array<int,array{total:int,checked:int,survey:int,img:int,audio:int,last_update:?string}>
+	 */
+	public static function prefStats(): array
+	{
+		$mapRows = Database::map()->query('SELECT id, pref, updated_at FROM map')->fetchAll();
+		$prefById = [];
+		$stats = [];
+		foreach ($mapRows as $row) {
+			if ($row['pref'] === null) {
+				continue;
+			}
+			$pref = (int) $row['pref'];
+			if (!isset($stats[$pref])) {
+				$stats[$pref] = ['total' => 0, 'checked' => 0, 'survey' => 0, 'img' => 0, 'audio' => 0, 'last_update' => null];
+			}
+			$stats[$pref]['total']++;
+			$prefById[(string) $row['id']] = $pref;
+			$updated = (string) ($row['updated_at'] ?? '');
+			if ($updated !== '' && ($stats[$pref]['last_update'] === null || $updated > $stats[$pref]['last_update'])) {
+				$stats[$pref]['last_update'] = $updated;
+			}
+		}
+
+		$detailSql = "SELECT map, COUNT(*) AS survey, COALESCE(SUM(JSON_LENGTH(img, '$')), 0) AS img_count,"
+			. " COALESCE(SUM(JSON_LENGTH(audio, '$')), 0) AS audio_count, MAX(updated_at) AS last_update"
+			. ' FROM detail GROUP BY map';
+		$detailRows = Database::detail()->query($detailSql)->fetchAll();
+		foreach ($detailRows as $row) {
+			$pref = $prefById[(string) $row['map']] ?? null;
+			if ($pref === null || !isset($stats[$pref])) {
+				continue;
+			}
+			$stats[$pref]['checked']++;
+			$stats[$pref]['survey'] += (int) $row['survey'];
+			$stats[$pref]['img'] += (int) $row['img_count'];
+			$stats[$pref]['audio'] += (int) $row['audio_count'];
+			$updated = (string) ($row['last_update'] ?? '');
+			if ($updated !== '' && ($stats[$pref]['last_update'] === null || $updated > $stats[$pref]['last_update'])) {
+				$stats[$pref]['last_update'] = $updated;
+			}
+		}
+
+		return $stats;
+	}
+}

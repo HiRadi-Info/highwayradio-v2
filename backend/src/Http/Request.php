@@ -109,7 +109,7 @@ final class Request
 	public function path(): string
 	{
 		$path = $this->rawPath;
-		if ($this->basePath !== '' && str_starts_with($path, $this->basePath)) {
+		if ($this->basePath !== '' && ($path === $this->basePath || str_starts_with($path, $this->basePath . '/'))) {
 			$path = substr($path, strlen($this->basePath));
 		}
 		if ($path === '' || $path[0] !== '/') {

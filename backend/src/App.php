@@ -235,7 +235,7 @@ final class App
 		}
 
 		try {
-			$response = View::render($template, ['title' => $title, 'show_title' => $status !== 404]);
+			$response = View::render($template, ['title' => $title, 'show_title' => true]);
 			$response = $response->withStatus($status);
 		} catch (\Throwable $e) {
 			self::logThrowable($e);

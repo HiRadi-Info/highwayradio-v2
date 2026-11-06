@@ -1,0 +1,53 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Support;
+
+use App\Repository\NoticeRepository;
+
+/**
+ * お知らせ行を noticeItem（docs/CONTRACT.md §6.0）へ変換する。
+ */
+final class NoticePresenter
+{
+	/** @var array<string,string> */
+	private const TYPE_LABELS = [
+		'notice' => 'お知らせ',
+		'maintenance' => 'メンテナンス',
+		'issue' => 'データ問題',
+		'alert' => '緊急連絡',
+	];
+
+	/**
+	 * @param list<array<string,mixed>> $rows
+	 * @return list<array<string,mixed>>
+	 */
+	public static function items(array $rows): array
+	{
+		$items = [];
+		$noticeUrl = url('notice');
+		foreach ($rows as $row) {
+			$items[] = [
+				'id' => (string) ($row['id'] ?? ''),
+				'title' => (string) ($row['title'] ?? ''),
+				'type_label' => self::TYPE_LABELS[(string) ($row['type'] ?? '')] ?? 'お知らせ',
+				'date' => Dates::format($row['updated_at'] ?? null),
+				'url' => $noticeUrl,
+			];
+		}
+		return $items;
+	}
+
+	public static function typeLabel(string $type): string
+	{
+		return self::TYPE_LABELS[$type] ?? 'お知らせ';
+	}
+
+	/**
+	 * お知らせ本文の表示用 HTML（信頼済み HTML）。
+	 */
+	public static function bodyHtml(string $content): string
+	{
+		return nl2br(e($content), false);
+	}
+}

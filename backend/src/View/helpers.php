@@ -90,6 +90,18 @@ if (!function_exists('img_cdn_url')) {
 	}
 }
 
+if (!function_exists('partial')) {
+	/**
+	 * レイアウト無しの部分テンプレートを文字列で返す（テンプレート用）。
+	 *
+	 * @param array<string,mixed> $data
+	 */
+	function partial(string $template, array $data = []): string
+	{
+		return \App\View\View::partial($template, $data);
+	}
+}
+
 if (!function_exists('current_path')) {
 	function current_path(): string
 	{

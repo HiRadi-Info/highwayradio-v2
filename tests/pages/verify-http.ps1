@@ -1,0 +1,129 @@
+﻿# pages 担当: HTTP スモーク検証（8082 などの開発サーバー向け）
+# 使い方: powershell -ExecutionPolicy Bypass -File tests/pages/verify-http.ps1 [-BaseUrl http://127.0.0.1:8082]
+param(
+	[string]$BaseUrl = 'http://127.0.0.1:8082'
+)
+
+$ErrorActionPreference = 'Stop'
+$script:ok = 0
+$script:ng = 0
+
+function Get-Http([string]$path) {
+	$url = $BaseUrl + $path
+	try {
+		$response = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 15
+		$contentType = ''
+		if ($null -ne $response.Headers['Content-Type']) {
+			$contentType = [string]($response.Headers['Content-Type'])
+		}
+		return @{ code = [int]$response.StatusCode; body = [string]$response.Content; contentType = $contentType }
+	} catch {
+		$response = $_.Exception.Response
+		if ($null -ne $response) {
+			return @{ code = [int]$response.StatusCode; body = ''; contentType = '' }
+		}
+		throw
+	}
+}
+
+function Assert([string]$label, [bool]$condition, [string]$detail = '') {
+	if ($condition) {
+		$script:ok++
+		$suffix = ''
+		if ($detail -ne '') { $suffix = ' (' + $detail + ')' }
+		Write-Output ('[OK] ' + $label + $suffix)
+	} else {
+		$script:ng++
+		$suffix = ''
+		if ($detail -ne '') { $suffix = ' (' + $detail + ')' }
+		Write-Output ('[NG] ' + $label + $suffix)
+	}
+}
+
+$encodedDocTitle = [uri]::EscapeDataString('ハイウェイラジオとは')
+$encodedIchikawa = [uri]::EscapeDataString('E14-市川')
+$encodedHasuda = [uri]::EscapeDataString('E4-蓮田')
+$encodedQuery = [uri]::EscapeDataString('市川')
+
+$routes = @(
+	@{ path = '/'; code = 200 },
+	@{ path = '/about-site'; code = 200 },
+	@{ path = '/map'; code = 200 },
+	@{ path = '/search'; code = 200 },
+	@{ path = '/search/results'; code = 200 },
+	@{ path = '/search/results?pref=12&mode=pref'; code = 200 },
+	@{ path = ('/search/results?q=' + $encodedQuery); code = 200 },
+	@{ path = '/docs'; code = 200 },
+	@{ path = ('/docs/' + $encodedDocTitle); code = 200 },
+	@{ path = ('/detail/' + $encodedIchikawa); code = 200 },
+	@{ path = '/detail/019dfd72-89d7-7013-a6c3-63a72bf3da76'; code = 200 },
+	@{ path = '/notice'; code = 200 },
+	@{ path = '/terms'; code = 200 },
+	@{ path = '/privacy'; code = 200 },
+	@{ path = '/version'; code = 200 },
+	@{ path = '/link'; code = 200 },
+	@{ path = '/contact'; code = 200 },
+	@{ path = '/api/map/stations'; code = 200 },
+	@{ path = '/sitemap.xml'; code = 200 },
+	@{ path = '/nonexistent'; code = 404 }
+)
+
+foreach ($route in $routes) {
+	$response = Get-Http $route.path
+	Assert ('status ' + $route.path) ($response.code -eq $route.code) ('got ' + $response.code + ' / want ' + $route.code)
+}
+
+# /about は 301（curl でリダイレクトを追わずに確認）
+$redirectCode = (& curl.exe -s -o NUL -w '%{http_code}' --max-redirs 0 ($BaseUrl + '/about')).Trim()
+Assert '/about 301 redirect' ($redirectCode -eq '301') ('got ' + $redirectCode)
+
+# API の中身
+$apiResponse = Get-Http '/api/map/stations'
+$json = $apiResponse.body | ConvertFrom-Json
+Assert 'api status=true' ($json.status -eq $true)
+Assert 'api 70 stations' ($json.data.Count -eq 70) ('count=' + $json.data.Count)
+$withLines = @($json.data | Where-Object { $_.line_up.Count -gt 0 -or $_.line_down.Count -gt 0 })
+Assert 'api has line coordinates' ($withLines.Count -gt 0) ('with lines=' + $withLines.Count)
+$firstPoint = $json.data[0].line_down[0]
+Assert 'api line point is [lng,lat]' ($null -ne $firstPoint -and $firstPoint.Count -eq 2)
+Assert 'api content-type json' ($apiResponse.contentType -match 'application/json')
+
+# ページの中身（実データ）
+$detail = Get-Http ('/detail/' + $encodedIchikawa)
+foreach ($needle in @('市川', '京葉道路', '岩槻道路管制', '運用中', '本データ', '2026/03/14', '710ebf9d4c34.webp', '京葉市川IC', '通過施設')) {
+	Assert ('detail contains ' + $needle) ($detail.body.Contains($needle))
+}
+
+$comments = Get-Http ('/detail/' + $encodedHasuda)
+Assert 'detail comments (蓮田)' ($comments.body.Contains('あああああ') -and $comments.body.Contains('は？ww'))
+
+$docs = Get-Http ('/docs/' + $encodedDocTitle)
+Assert 'docs renders markdown' ($docs.body.Contains('<h2'))
+Assert 'docs renders toc' ($docs.body.Contains('目次') -and $docs.body.Contains('class="toc"'))
+
+$search = Get-Http '/search/results?pref=12&mode=pref'
+Assert 'search results pref=12' ($search.body.Contains('市川') -and $search.body.Contains('千葉'))
+Assert 'search results has station tiles' ($search.body.Contains('tile'))
+
+# 都道府県タイルは SSR ページ /search?pref=CODE へ遷移する（Turbo Frame 直リンク禁止）
+$searchPage = Get-Http '/search'
+Assert 'pref tile links to /search?pref=12' ($searchPage.body.Contains('href="/search?pref=12"'))
+Assert 'no direct /search/results?pref= link' (-not $searchPage.body.Contains('/search/results?pref='))
+$prefPage = Get-Http '/search?pref=12'
+Assert 'search?pref=12 renders results' ($prefPage.body.Contains('千葉県') -and $prefPage.body.Contains('市川') -and $prefPage.body.Contains('検索結果'))
+
+$homePage = Get-Http '/'
+Assert 'home topic' ($homePage.body.Contains('今日のトピック'))
+Assert 'home notices' ($homePage.body.Contains('お知らせ'))
+
+$mapPage = Get-Http '/map'
+Assert 'map filter markup' ($mapPage.body.Contains('id="map"') -and $mapPage.body.Contains('mapFilterStatus') -and $mapPage.body.Contains('mapFilterOperator'))
+
+$sitemap = Get-Http '/sitemap.xml'
+Assert 'sitemap xml' ($sitemap.body.Contains('<urlset') -and ([regex]::Matches($sitemap.body, '<url>')).Count -ge 70)
+Assert 'sitemap content-type' ($sitemap.contentType -match 'application/xml')
+
+Write-Output ''
+Write-Output ('--- HTTP OK: ' + $script:ok + ' / NG: ' + $script:ng + ' ---')
+if ($script:ng -gt 0) { exit 1 }
+exit 0

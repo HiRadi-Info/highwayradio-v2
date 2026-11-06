@@ -21,7 +21,7 @@ cd frontend; npm install; npm run build; cd ..
 php backend/bin/route-cache.php
 
 # 開発サーバー（http://127.0.0.1:8080）
-powershell -File scripts/dev.ps1
+pwsh -File scripts/dev.ps1
 ~~~
 
 ## 本番配備（Apache）
@@ -33,8 +33,22 @@ powershell -File scripts/dev.ps1
 ~~~powershell
 php tests/run.php
 php backend/bin/bench-router.php
-powershell -File scripts/smoke.ps1
+pwsh -File scripts/smoke.ps1
 ~~~
 
 ## 環境変数
 .env.example を .env にコピーして設定する。DB は V1 と共用の読み取り専用、DATA_DIR は V1 の data を参照する。
+## E2E 検証（既存 Edge を利用）
+~~~powershell
+# 事前: 開発サーバー（8080）起動とフロントビルド
+cd tools/verify
+npm install
+node check.mjs          # Turbo/prefetch/View Transitions/検索フレーム/Leaflet/ダークモード/モバイルを検証
+~~~
+- スクリーンショットは docs/screenshots/v2/ に出力。
+- 参考として V1 のスクリーンショットを docs/screenshots/ に置いている（UI 比較用）。
+
+## ドキュメント
+- docs/ARCHITECTURE.md — 全体設計
+- docs/CONTRACT.md — 実装契約
+- docs/PERFORMANCE.md — ルーティング性能（旧方式比 8.45x 等）

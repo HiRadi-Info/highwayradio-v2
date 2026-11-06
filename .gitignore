@@ -1,12 +1,17 @@
 # dependencies
 /backend/vendor/
 /frontend/node_modules/
+/tools/verify/node_modules/
 
 # build output
 /public/assets/
 
 # environment
 /.env
+
+# generated test artifacts
+/tests/views/out/
+/tools/verify/node_modules/
 
 # runtime
 /storage/cache/*.php

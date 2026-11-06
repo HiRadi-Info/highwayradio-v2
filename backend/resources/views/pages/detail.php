@@ -1,0 +1,220 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * 放送局詳細（V1 src/router/Detail.php を移植・読み取り専用）
+ *
+ * フェーズ1では読み取り専用のため、編集 / お気に入り / 現地調査追加 / コメント投稿の UI は出さない。
+ * V1 の JS 依存要素（#detail-map など）は含めない。
+ *
+ * @var array<string,mixed> $station CONTRACT §6.8
+ * @var string $google_maps_url
+ * @var array<int,array<string,mixed>> $facilities
+ * @var array<int,array<string,mixed>> $surveys
+ * @var array<int,array<string,mixed>> $comments
+ * @var string $base
+ * @var string $status_panel_html 任意（pages が渡す場合のみ。無ければ右カラムを出さない）
+ */
+$station = is_array($station ?? null) ? $station : [];
+$facilities = is_array($facilities ?? null) ? $facilities : [];
+$surveys = is_array($surveys ?? null) ? $surveys : [];
+$comments = is_array($comments ?? null) ? $comments : [];
+$googleMapsUrl = (string) ($google_maps_url ?? '');
+$statusPanelHtml = (string) ($status_panel_html ?? '');
+
+$stationId = (string) ($station['id'] ?? '');
+$stationName = (string) ($station['name'] ?? '');
+$roadName = (string) ($station['road_name'] ?? '');
+$numberingUrl = (string) ($station['numbering_url'] ?? '');
+$operatorHtml = (string) ($station['operator_html'] ?? '');
+$statusInt = (int) ($station['status'] ?? 0);
+$statusText = (string) ($station['status_text'] ?? '不明');
+$dataStatusInt = (int) ($station['data_status'] ?? 0);
+$dataStatusText = (string) ($station['data_status_text'] ?? '');
+$descriptionHtml = (string) ($station['description_html'] ?? '');
+$kp1 = (string) ($station['kp1'] ?? '');
+$kp2 = (string) ($station['kp2'] ?? '');
+$ic1 = (string) ($station['ic1'] ?? '');
+$ic2 = (string) ($station['ic2'] ?? '');
+$cableText = (string) ($station['cable_text'] ?? '');
+$prefName = (string) ($station['pref_name'] ?? '');
+$updatedAt = (string) ($station['updated_at'] ?? '');
+$startedAt = (string) ($station['started_at'] ?? '');
+$closedAt = (string) ($station['closed_at'] ?? '');
+// V1 と同じく未設定時の表示を補う
+if ($updatedAt === '') {
+	$updatedAt = '—';
+}
+if ($startedAt === '') {
+	$startedAt = '不明';
+}
+if ($closedAt === '') {
+	$closedAt = '—';
+}
+$moveTo = is_array($station['move_to'] ?? null) ? $station['move_to'] : null;
+
+$mapUrl = $base . '/map';
+$hasSidePanel = $statusPanelHtml !== '';
+?>
+			<div<?= $hasSidePanel ? ' class="main-side-container"' : '' ?>>
+				<div class="left">
+					<a href="<?= e($mapUrl) ?>" class="btn"><i class="fa-solid fa-arrow-left"></i> 戻る</a>
+<?php if ($googleMapsUrl !== ''): ?>
+					<a href="<?= e($googleMapsUrl) ?>" class="btn light" target="_blank" rel="noopener noreferrer">Google マップで開く <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+<?php endif; ?>
+					<hr>
+					<div class="detail-grid">
+						<div class="detail-section full-width">
+							<h2>基本情報</h2>
+<?php if ($moveTo !== null): ?>
+							<div class="alert2 warning"><i class="fa-solid fa-triangle-exclamation"></i> この局は統合されています。統合先: <a href="<?= e($moveTo['url'] ?? '') ?>"><?= e($moveTo['name'] ?? '') ?></a></div>
+<?php endif; ?>
+							<span class="badge status-<?= e($statusInt) ?>"><?= e($statusText) ?></span>
+<?php if ($dataStatusText !== ''): ?>
+							<span class="badge data-<?= e($dataStatusInt) ?>"><?= e($dataStatusText) ?></span>
+<?php endif; ?>
+							<table>
+								<tr>
+									<th>管理会社</th>
+									<td><?= raw_html($operatorHtml) ?></td>
+								</tr>
+								<tr>
+									<th>道路名</th>
+									<td><?php if ($numberingUrl !== ''): ?><img src="<?= e($numberingUrl) ?>" class="img-radius-0" alt="ナンバリング"> <?php endif; ?><?= e($roadName) ?></td>
+								</tr>
+								<tr>
+									<th>都道府県</th>
+									<td><?= e($prefName) ?></td>
+								</tr>
+								<tr>
+									<th>漏洩同軸ケーブル</th>
+									<td><?= e($cableText) ?></td>
+								</tr>
+								<tr>
+									<th>キロポスト</th>
+									<td><?= e($kp1) ?>kp ～ <?= e($kp2) ?>kp</td>
+								</tr>
+								<tr>
+									<th>施設</th>
+									<td><?= e($ic1) === '' ? '—' : e($ic1) ?> ～ <?= e($ic2) === '' ? '—' : e($ic2) ?></td>
+								</tr>
+								<tr>
+									<th>放送開始年</th>
+									<td><?= e($startedAt) ?></td>
+								</tr>
+								<tr>
+									<th>放送終了年</th>
+									<td><?= e($closedAt) ?></td>
+								</tr>
+								<tr>
+									<th>最終更新日</th>
+									<td><?= e($updatedAt) ?></td>
+								</tr>
+							</table>
+							<h2>説明</h2>
+							<p><?= raw_html($descriptionHtml) ?></p>
+							<h2>通過施設 <span class="badge data--1">β</span></h2>
+<?php if ($facilities === []): ?>
+							<div class="alert2 info"><i class="fa-solid fa-circle-info"></i> 表示するものがありません。施設情報がこの道路にはないか、範囲外の可能性があります。</div>
+<?php else: ?>
+							<div class="tile-container facilities">
+<?php foreach ($facilities as $facility): ?>
+								<div class="tile">
+									<h3><span class="ic-number"><?= e($facility['code'] ?? '') ?></span> <?= e($facility['name'] ?? '') ?></h3>
+									<p><?= e($facility['description'] ?? '') ?></p>
+								</div>
+<?php endforeach; ?>
+							</div>
+<?php endif; ?>
+						</div>
+						<div class="detail-section full-width">
+							<h2>現地調査</h2>
+<?php $surveyIndex = 0; ?>
+<?php if ($surveys !== []): ?>
+							<div class="survey-tabs">
+<?php foreach ($surveys as $survey): ?>
+<?php $surveyActive = $surveyIndex === 0 ? ' active' : ''; $surveyDateKey = (string) ($survey['date'] ?? 'unknown'); ?>
+								<span class="survey-tab<?= $surveyActive ?>" data-date="<?= e($surveyDateKey) ?>"><?= e($survey['date_label'] ?? $surveyDateKey) ?></span>
+<?php $surveyIndex++; ?>
+<?php endforeach; ?>
+							</div>
+<?php $surveyIndex = 0; ?>
+<?php foreach ($surveys as $survey): ?>
+<?php
+	$surveyActive = $surveyIndex === 0 ? ' active' : '';
+	$surveyDateKey = (string) ($survey['date'] ?? 'unknown');
+	$surveyDateLabel = (string) ($survey['date_label'] ?? $surveyDateKey);
+	$surveyItems = is_array($survey['items'] ?? null) ? $survey['items'] : [];
+?>
+							<div class="survey-content<?= $surveyActive ?>" id="survey-<?= e($surveyDateKey) ?>">
+								<div class="tile-container">
+<?php foreach ($surveyItems as $surveyItem): ?>
+									<div>
+										<h3 class="survey-date-hidden"><?= e($surveyDateLabel) ?></h3>
+<?php
+	$surveyUser = is_array($surveyItem['user'] ?? null) ? $surveyItem['user'] : [];
+	$surveyUserName = (string) ($surveyUser['name'] ?? '');
+	$surveyUserAvatar = (string) ($surveyUser['avatar_url'] ?? '');
+	$surveyUserUrl = (string) ($surveyUser['url'] ?? '');
+	$surveyImages = is_array($surveyItem['images'] ?? null) ? $surveyItem['images'] : [];
+	$surveyAudio = is_array($surveyItem['audio'] ?? null) ? $surveyItem['audio'] : [];
+	$surveyYoutubeIds = is_array($surveyItem['youtube_ids'] ?? null) ? $surveyItem['youtube_ids'] : [];
+	$surveyMemo = (string) ($surveyItem['memo'] ?? '');
+?>
+<?php if ($surveyUserName !== '' || $surveyUserAvatar !== ''): ?>
+										<blockquote>
+<?php if ($surveyUserUrl !== ''): ?>
+											<a href="<?= e($surveyUserUrl) ?>"><?php if ($surveyUserAvatar !== ''): ?><img src="<?= e($surveyUserAvatar) ?>" class="user-icon-small" alt="<?= e($surveyUserName) ?>" loading="lazy"><?php endif; ?> <?= e($surveyUserName) ?></a>
+<?php else: ?>
+											<span class="auto-img"><?php if ($surveyUserAvatar !== ''): ?><img src="<?= e($surveyUserAvatar) ?>" class="user-icon-small" alt="<?= e($surveyUserName) ?>" loading="lazy"><?php endif; ?> <?= e($surveyUserName) ?></span>
+<?php endif; ?>
+											さんによる現地調査です。
+										</blockquote>
+<?php endif; ?>
+										<h4>画像</h4>
+<?php foreach ($surveyImages as $imageIndex => $imageFile): ?>
+										<img src="<?= e(img_cdn_url($stationId, (string) $imageFile)) ?>" height="300" data-img="click-large" data-desc="<?= e((string) ($imageIndex + 1)) ?>枚目の現地画像 (<?= e($surveyDateLabel) ?>)" alt="<?= e((string) ($imageIndex + 1)) ?>枚目の現地画像 (<?= e($surveyDateLabel) ?>)" loading="lazy">
+<?php endforeach; ?>
+										<h4>音声</h4>
+<?php foreach ($surveyAudio as $audioFile): ?>
+										<audio controls preload src="<?= e(img_cdn_url($stationId, (string) $audioFile)) ?>" class="survey-audio"></audio>
+<?php endforeach; ?>
+										<h4>メモ</h4>
+										<p><?= nl2br(e($surveyMemo)) ?></p>
+										<h4>YouTube</h4>
+<?php foreach ($surveyYoutubeIds as $youtubeId): ?>
+										<iframe src="https://www.youtube-nocookie.com/embed/<?= e((string) $youtubeId) ?>" class="iframe-youtube" title="YouTube" loading="lazy"></iframe>
+<?php endforeach; ?>
+									</div>
+<?php endforeach; ?>
+								</div>
+							</div>
+<?php $surveyIndex++; ?>
+<?php endforeach; ?>
+<?php endif; ?>
+						</div>
+						<div class="detail-section full-width">
+							<h2>コメント</h2>
+<?php if ($comments === []): ?>
+							<div class="alert2 info"><i class="fa-solid fa-circle-info"></i> まだコメントはありません。</div>
+<?php else: ?>
+							<div class="comment-list">
+<?php foreach ($comments as $comment): ?>
+								<div class="tile">
+									<h3><?= e($comment['name'] ?? '') ?></h3>
+									<p><?= raw_html((string) ($comment['content_html'] ?? '')) ?></p>
+									<hr>
+									<p class="text-gray"><?= e($comment['date'] ?? '') ?></p>
+								</div>
+<?php endforeach; ?>
+							</div>
+<?php endif; ?>
+						</div>
+					</div>
+				</div>
+<?php if ($hasSidePanel): ?>
+				<div class="right">
+<?= raw_html($statusPanelHtml) ?>
+				</div>
+<?php endif; ?>
+			</div>

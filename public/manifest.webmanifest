@@ -1,0 +1,31 @@
+{
+	"name": "ハイウェイラジオ 情報まとめ",
+	"short_name": "ハイラジ情まとめ",
+	"description": "日本全国の高速道路で放送されているハイウェイラジオの情報まとめサイト",
+	"display": "standalone",
+	"display_override": ["tabbed"],
+	"tab_strip": {
+		"home_tab": {
+			"scope_patterns": [
+				{
+					"pathname": "/"
+				}
+			]
+		},
+		"new_tab_button": {
+			"url": "/"
+		}
+	},
+	"background_color": "#006432",
+	"theme_color": "#006432",
+	"start_url": "/",
+	"scope": "/",
+	"icons": [
+		{
+			"src": "/favicon.avif",
+			"sizes": "230x230",
+			"type": "image/avif",
+			"purpose": "any maskable"
+		}
+	]
+}

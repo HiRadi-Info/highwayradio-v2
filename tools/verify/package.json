@@ -1,0 +1,10 @@
+{
+	"name": "highwayradio-v2-verify",
+	"private": true,
+	"version": "1.0.0",
+	"type": "module",
+	"description": "E2E verification for HighwayRadio V2 (uses installed Edge via playwright-core)",
+	"dependencies": {
+		"playwright-core": "^1.49.0"
+	}
+}

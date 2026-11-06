@@ -36,8 +36,8 @@ foreach ($check in $checks) {
 
 # トップページから参照される /assets/ の配信確認
 try {
-	$home = Invoke-WebRequest -Uri ($BaseUrl + "/") -UseBasicParsing -TimeoutSec 30
-	$assetMatches = [regex]::Matches([string] $home.Content, '(?:src|href)="(/assets/[^"]+)"')
+	$homeResponse = Invoke-WebRequest -Uri ($BaseUrl + "/") -UseBasicParsing -TimeoutSec 30
+	$assetMatches = [regex]::Matches([string] $homeResponse.Content, '(?:src|href)="(/assets/[^"]+)"')
 	$seen = @{}
 	foreach ($match in $assetMatches) {
 		$assetPath = $match.Groups[1].Value

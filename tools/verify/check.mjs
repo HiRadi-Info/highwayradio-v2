@@ -1,0 +1,265 @@
+import { chromium } from 'playwright-core';
+import { mkdir } from 'node:fs/promises';
+import path from 'node:path';
+
+const BASE = process.env.HWR_BASE || 'http://127.0.0.1:8080';
+const EDGE = process.env.HWR_EDGE || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+const ROOT = path.resolve(process.cwd(), '..', '..');
+const OUT = path.join(ROOT, 'docs', 'screenshots', 'v2');
+
+const results = [];
+let failed = 0;
+
+function check(name, ok, detail) {
+	results.push({ name, ok, detail: detail || '' });
+	if (!ok) { failed++; }
+	console.log((ok ? 'OK   ' : 'FAIL ') + name + (detail ? ' — ' + detail : ''));
+}
+
+async function shot(page, name) {
+	try {
+		await page.screenshot({ path: path.join(OUT, 'v2-' + name + '.png'), fullPage: false });
+	} catch (e) {
+		console.log('screenshot failed: ' + name + ' ' + e.message);
+	}
+}
+
+async function waitTurbo(page) {
+	await page.waitForFunction(() => document.documentElement.dataset.turboReady === '1', null, { timeout: 15000 }).catch(() => {});
+}
+
+const browser = await chromium.launch({ executablePath: EDGE, headless: true });
+const context = await browser.newContext({ viewport: { width: 1400, height: 1100 }, locale: 'ja-JP' });
+const page = await context.newPage();
+const pageErrors = [];
+const consoleErrors = [];
+page.on('pageerror', (err) => pageErrors.push(err.message));
+page.on('console', (msg) => { if (msg.type() === 'error') { consoleErrors.push(msg.text()); } });
+const requests = [];
+page.on('request', (req) => requests.push({ url: req.url(), type: req.resourceType() }));
+const failedResponses = [];
+page.on('response', (resp) => { if (resp.status() >= 400) { failedResponses.push({ url: resp.url(), status: resp.status() }); } });
+
+try {
+	await mkdir(OUT, { recursive: true });
+
+	// ---------- Home ----------
+	const homeResp = await page.goto(BASE + '/', { waitUntil: 'load' });
+	await waitTurbo(page);
+	check('home: status 200', !!homeResp && homeResp.status() === 200, String(homeResp && homeResp.status()));
+	check('home: turbo ready', await page.evaluate(() => document.documentElement.dataset.turboReady === '1'));
+	check('home: meta view-transition', await page.evaluate(() => {
+		const meta = document.querySelector('meta[name="view-transition"]');
+		return !!meta && meta.getAttribute('content') === 'same-origin';
+	}));
+	check('home: header/footer', await page.evaluate(() => !!document.querySelector('.page > header') && !!document.querySelector('.page > footer')));
+	check('home: topic rendered', (await page.content()).includes('今日のトピック'));
+	check('home: ViewTransition API available', await page.evaluate(() => typeof document.startViewTransition === 'function'));
+	check('home: css applied (header bg)', await page.evaluate(() => {
+		const header = document.querySelector('header');
+		if (!header) { return false; }
+		const bg = getComputedStyle(header).backgroundColor;
+		return bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent';
+	}));
+	await shot(page, 'home');
+
+	// ---------- Turbo Drive + prefetch + View Transitions ----------
+	await page.evaluate(() => {
+		window.__hwrNoReload = 'alive';
+		window.__hwrVtUsed = false;
+		const original = document.startViewTransition ? document.startViewTransition.bind(document) : null;
+		if (original) {
+			document.startViewTransition = (cb) => { window.__hwrVtUsed = true; return original(cb); };
+		}
+	});
+	const beforeHover = requests.length;
+	const mapLink = page.locator('nav.navbar a[href$="/map"]').first();
+	await mapLink.hover();
+	await page.waitForTimeout(1500);
+	const prefetched = requests.slice(beforeHover).some((r) => {
+		const u = r.url.split('?')[0];
+		return u.endsWith('/map') && (r.type === 'fetch' || r.type === 'xhr' || r.type === 'document');
+	});
+	check('turbo: prefetch request on hover', prefetched);
+	await mapLink.click();
+	await page.waitForFunction(() => location.pathname === '/map', null, { timeout: 20000 }).catch(() => {});
+	check('turbo: navigation without full reload', await page.evaluate(() => window.__hwrNoReload === 'alive'));
+	check('turbo: View Transition used on navigation', await page.evaluate(() => window.__hwrVtUsed === true));
+	await page.waitForSelector('.leaflet-container', { timeout: 25000 }).catch(() => {});
+	await page.waitForFunction(() => document.querySelectorAll('path.leaflet-interactive').length > 0, null, { timeout: 25000 }).catch(() => {});
+
+	// ---------- Map ----------
+	const mapState = await page.evaluate(() => {
+		return {
+			container: !!document.querySelector('.leaflet-container'),
+			pathCount: document.querySelectorAll('path.leaflet-interactive').length,
+			tileCount: document.querySelectorAll('img.leaflet-tile').length,
+		};
+	});
+	check('map: leaflet container', mapState.container);
+	check('map: station polylines drawn', mapState.pathCount > 0, 'paths=' + mapState.pathCount);
+	check('map: tile layer loaded', mapState.tileCount > 0, 'tiles=' + mapState.tileCount);
+	try {
+		await page.locator('.station-icon').first().click({ force: true, timeout: 8000 });
+		await page.waitForTimeout(600);
+		const popup = await page.evaluate(() => {
+			const el = document.querySelector('.leaflet-popup');
+			return el ? { text: el.textContent.slice(0, 120), detailLinks: el.querySelectorAll('a[href*="/detail/"]').length } : null;
+		});
+		check('map: popup opens with detail link', !!popup && popup.detailLinks > 0, popup ? popup.text : 'no popup');
+	} catch (e) {
+		check('map: popup opens with detail link', false, e.message);
+	}
+	const beforeFilter = await page.evaluate(() => document.querySelectorAll('path.leaflet-interactive').length);
+	await page.evaluate(() => {
+		document.querySelectorAll('#mapFilterStatus input[type=checkbox]').forEach((cb) => {
+			if (cb.value === '0') { cb.checked = false; cb.dispatchEvent(new Event('change', { bubbles: true })); }
+		});
+	});
+	await page.waitForTimeout(1500);
+	const afterFilter = await page.evaluate(() => document.querySelectorAll('path.leaflet-interactive').length);
+	check('map: filter changes layers', afterFilter !== beforeFilter, 'before=' + beforeFilter + ' after=' + afterFilter);
+	await shot(page, 'map');
+
+	// ---------- Search (Turbo Frame) ----------
+	await page.goto(BASE + '/search', { waitUntil: 'load' });
+	await waitTurbo(page);
+	check('search: turbo-frame present', await page.evaluate(() => !!document.querySelector('turbo-frame#search-results')));
+	await page.evaluate(() => { const h = document.querySelector('header'); if (h) { h.dataset.hwrProbe = 'alive'; } });
+	await page.locator('[data-search-pane="free"]').first().click();
+	await page.waitForTimeout(500);
+	const input = page.locator('#searchInput');
+	const inputVisible = await input.isVisible().catch(() => false);
+	check('search: free-mode input visible', inputVisible);
+	if (inputVisible) { await page.evaluate(() => { const h = document.querySelector('header'); if (h) { h.dataset.hwrProbe = 'alive'; } }); }
+	if (await input.isVisible()) {
+		await input.fill('市川');
+		const submit = page.locator('#searchForm button[type=submit], #searchForm button.btn.blue').first();
+		await submit.click();
+		await page.waitForFunction(() => {
+			const frame = document.querySelector('turbo-frame#search-results');
+			return !!frame && frame.textContent.includes('市川');
+		}, null, { timeout: 20000 }).catch(() => {});
+		const frameText = await page.evaluate(() => {
+			const frame = document.querySelector('turbo-frame#search-results');
+			return frame ? frame.textContent : '';
+		});
+		check('search: frame updated with results', frameText.includes('市川'));
+		check('search: frame update keeps header', await page.evaluate(() => {
+			const h = document.querySelector('header');
+			return !!h && h.dataset.hwrProbe === 'alive';
+		}));
+	}
+	await shot(page, 'search');
+
+	// ---------- Search pref SSR (都道府県タイル → /search?pref=12) ----------
+	await page.goto(BASE + '/search', { waitUntil: 'load' });
+	await waitTurbo(page);
+	const prefHref = await page.evaluate(() => {
+		const tile = document.querySelector('.pref-grid a.tile');
+		return tile ? tile.getAttribute('href') : '';
+	});
+	check('search pref: tile links to /search?pref=', !!prefHref && prefHref.startsWith('/search?pref='), prefHref);
+	await page.goto(BASE + '/search?pref=12', { waitUntil: 'load' });
+	const prefPageText = await page.content();
+	check('search pref: results rendered in pref pane', prefPageText.includes('千葉県') && prefPageText.includes('市川'));
+	const prefFrameCount = await page.evaluate(() => document.querySelectorAll('turbo-frame#search-results').length);
+	check('search pref: no duplicate turbo-frame id', prefFrameCount <= 1, 'count=' + prefFrameCount);
+	await shot(page, 'search-pref');
+
+	// ---------- Docs ----------
+	const docsResp = await page.goto(BASE + '/docs', { waitUntil: 'load' });
+	check('docs: status 200', !!docsResp && docsResp.status() === 200, String(docsResp && docsResp.status()));
+	check('docs: cards', await page.evaluate(() => document.querySelectorAll('.docs-cards a, .docs-card').length > 0));
+	await shot(page, 'docs');
+	const docUrl = BASE + '/docs/' + encodeURIComponent('ハイウェイラジオとは');
+	const docResp = await page.goto(docUrl, { waitUntil: 'load' });
+	check('docs show: status 200', !!docResp && docResp.status() === 200, String(docResp && docResp.status()));
+	const docHtml = await page.content();
+	check('docs show: article rendered', docHtml.includes('ハイウェイラジオとは') && docHtml.includes('<h2'));
+	check('docs show: docs.css loaded', await page.evaluate(() => !!document.querySelector('link[href*="docs-"]')));
+	await shot(page, 'docs-show');
+
+	// ---------- Detail ----------
+	const detailResp = await page.goto(BASE + '/detail/' + encodeURIComponent('E14-市川'), { waitUntil: 'load' });
+	check('detail: status 200', !!detailResp && detailResp.status() === 200, String(detailResp && detailResp.status()));
+	const detailHtml = await page.content();
+	check('detail: basic info', detailHtml.includes('基本情報'));
+	check('detail: survey section', detailHtml.includes('現地調査'));
+	check('detail: comments section', detailHtml.includes('コメント'));
+	await shot(page, 'detail');
+
+	// ---------- 404 / 405 / redirect ----------
+	const notFound = await page.goto(BASE + '/nonexistent-page-xyz', { waitUntil: 'load' });
+	check('404: status 404', !!notFound && notFound.status() === 404, String(notFound && notFound.status()));
+	check('404: layout rendered', (await page.content()).includes('404 Not Found'));
+	await shot(page, '404');
+	const postResp = await context.request.fetch(BASE + '/map', { method: 'POST' });
+	check('405: POST /map returns 405', postResp.status() === 405, String(postResp.status()));
+	check('405: Allow header', (postResp.headers()['allow'] || '').includes('GET'));
+	const apiResp = await context.request.fetch(BASE + '/api/map/stations');
+	const apiJson = await apiResp.json().catch(() => null);
+	check('api: map stations JSON', apiResp.status() === 200 && !!apiJson && apiJson.status === true && Array.isArray(apiJson.data) && apiJson.data.length === 70, 'count=' + (apiJson && apiJson.data ? apiJson.data.length : 'n/a'));
+
+	// ---------- Dark mode ----------
+	await context.addCookies([{ name: 'isDark', value: 'true', url: BASE }]);
+	await page.goto(BASE + '/', { waitUntil: 'load' });
+	check('dark: dark.css linked', await page.evaluate(() => {
+		const link = document.querySelector('link#dark-mode-css');
+		return !!link && link.getAttribute('data-turbo-track') === 'reload';
+	}));
+	const darkBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+	check('dark: body background dark', darkBg !== 'rgb(255, 255, 255)' && darkBg !== 'rgba(0, 0, 0, 0)', darkBg);
+	await shot(page, 'home-dark');
+
+	// ---------- Mobile ----------
+	const mobileContext = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ja-JP' });
+	const mobilePage = await mobileContext.newPage();
+	await mobilePage.goto(BASE + '/', { waitUntil: 'load' });
+	await mobilePage.waitForTimeout(1200);
+	const hamburger = await mobilePage.evaluate(() => {
+		const el = document.querySelector('.hamburger');
+		if (!el) { return false; }
+		return getComputedStyle(el).display !== 'none';
+	});
+	check('mobile: hamburger visible', hamburger);
+	await mobilePage.screenshot({ path: path.join(OUT, 'v2-home-mobile.png') });
+	await mobileContext.close();
+
+	// ---------- Assets ----------
+	const assetUrls = await page.evaluate(() => {
+		return Array.from(document.querySelectorAll('link[rel=stylesheet], script[src]'))
+			.map((el) => el.href || el.src)
+			.filter((u) => u.includes('/assets/'));
+	});
+	check('assets: css/js referenced', assetUrls.length >= 2, String(assetUrls.length));
+	let assetFailures = 0;
+	for (const url of assetUrls) {
+		const r = await context.request.fetch(url);
+		if (r.status() !== 200) { assetFailures++; }
+	}
+	check('assets: all referenced assets 200', assetFailures === 0, 'failed=' + assetFailures);
+
+	const localFailures = failedResponses.filter((f) => {
+		if (!f.url.startsWith(BASE)) { return false; }
+		if (f.url.includes('/nonexistent-page-xyz')) { return false; }
+		return f.status >= 400;
+	});
+	check('no local 4xx/5xx responses', localFailures.length === 0, localFailures.slice(0, 4).map((f) => f.status + ' ' + f.url).join(' | '));
+	const externalFailures = failedResponses.filter((f) => !f.url.startsWith(BASE));
+	if (externalFailures.length > 0) {
+		console.log('external resource failures (' + externalFailures.length + '): ' + externalFailures.slice(0, 3).map((f) => f.status + ' ' + f.url).join(' | '));
+	}
+	check('no JS page errors', pageErrors.length === 0, pageErrors.slice(0, 3).join(' | '));
+	if (consoleErrors.length > 0) {
+		console.log('console errors (' + consoleErrors.length + '): ' + consoleErrors.slice(0, 5).join(' | '));
+	}
+} catch (e) {
+	check('verify script completed', false, e.stack || e.message);
+} finally {
+	await browser.close();
+}
+
+console.log('');
+console.log('RESULT: ' + (results.length - failed) + ' / ' + results.length + ' checks OK');
+process.exit(failed > 0 ? 1 : 0);

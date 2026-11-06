@@ -10,10 +10,15 @@ declare(strict_types=1);
  * このファイルの出力をそのまま返す（Turbo が frame を抽出して差し替える）。
  *
  * @var array<string,mixed>|null $results
+ * @var bool $with_frame false のとき <turbo-frame> を含めず中身だけを出力する
+ *                    （pages/search.php の pref ペインで使う）
  */
 $results = is_array($results ?? null) ? $results : null;
+$withFrame = (bool) ($with_frame ?? true);
 ?>
+<?php if ($withFrame): ?>
 <turbo-frame id="search-results">
+<?php endif; ?>
 <?php if ($results === null): ?>
 	<p>検索キーワードを入力してください。</p>
 <?php else: ?>
@@ -49,7 +54,7 @@ $results = is_array($results ?? null) ? $results : null;
 	</div>
 	<div id="searchStationList" class="pref-station-list">
 <?php foreach ($resultItems as $item): ?>
-<?= \App\View\View::partial('components/station-tile', ['station' => $item]) ?>
+<?= partial('components/station-tile', ['station' => $item]) ?>
 <?php endforeach; ?>
 	</div>
 	<div id="searchPaginationBottom" class="pagination">
@@ -63,4 +68,6 @@ $results = is_array($results ?? null) ? $results : null;
 	</div>
 <?php endif; ?>
 <?php endif; ?>
+<?php if ($withFrame): ?>
 </turbo-frame>
+<?php endif; ?>

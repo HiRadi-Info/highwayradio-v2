@@ -78,16 +78,16 @@ $headTitle = $pageTitle !== '' ? $pageSiteName . ' | ' . $pageTitle : $pageSiteN
 	<body>
 		<noscript class="alert error" style="transform: translateX(-50%) translateY(0); opacity: 1;">当サイトでは[JavaScript]を使用しています。ブラウザの設定から[JavaScript]をONにしてください。</noscript>
 		<div class="page">
-			<?= AppViewView::partial('partials/header') ?>
+			<?= partial('partials/header') ?>
 			<main>
 				<?php if ($showTitle && $pageTitle !== ''): ?>
 				<h1><?= e($pageTitle) ?></h1>
 				<?php endif; ?>
 				<?= $content ?>
 			</main>
-			<?= AppViewView::partial('partials/footer') ?>
+			<?= partial('partials/footer') ?>
 		</div>
-		<?= AppViewView::partial('partials/modal') ?>
+		<?= partial('partials/modal') ?>
 		<button id="back-to-top" class="back-to-top fade-target" aria-label="トップへ戻る"><i class="fa-solid fa-chevron-up"></i></button>
 	</body>
 </html>

@@ -1,0 +1,567 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * ビューのサンプルレンダリング検証（views 担当）
+ *
+ * 使い方: php tests/views/render.php
+ * - サンプルデータで pages / components / errors を View::render / View::partial する
+ * - tests/views/out/*.html に出力する（Lead が目視確認する用）
+ * - 期待文字列の有無と、レンダリング中の PHP warning/notice を検証する
+ */
+
+require dirname(__DIR__, 2) . '/backend/src/bootstrap.php';
+
+use App\App;
+use App\Asset\AssetManager;
+use App\Config;
+use App\Http\Request;
+use App\Routing\Router;
+use App\View\View;
+
+$outDir = __DIR__ . '/out';
+if (!is_dir($outDir) && !mkdir($outDir, 0777, true) && !is_dir($outDir)) {
+	fwrite(STDERR, "出力ディレクトリを作成できません: {$outDir}\n");
+	exit(1);
+}
+
+/* ---------- コアの初期化（App::run() 相当を CLI 用に再現） ---------- */
+
+$named = [];
+foreach ([
+	'home' => '/',
+	'about-site' => '/about-site',
+	'map' => '/map',
+	'search' => '/search',
+	'search.results' => '/search/results',
+	'docs' => '/docs',
+	'docs.show' => '/docs/{title}',
+	'detail' => '/detail/{id}',
+	'notice' => '/notice',
+	'terms' => '/terms',
+	'privacy' => '/privacy',
+	'version' => '/version',
+	'link' => '/link',
+	'contact' => '/contact',
+] as $routeName => $routePath) {
+	$named[$routeName] = ['path' => $routePath];
+}
+$router = new Router(['static' => [], 'trie' => ['h' => null, 's' => [], 'p' => null], 'named' => $named], '');
+
+$appRef = new ReflectionClass(App::class);
+foreach (['router' => $router, 'request' => Request::create('GET', '/'), 'basePath' => ''] as $propertyName => $propertyValue) {
+	$appRef->getProperty($propertyName)->setValue(null, $propertyValue);
+}
+
+View::init(HWR_BACKEND . '/resources/views');
+View::share([
+	'base' => '',
+	'isDark' => false,
+	'version' => '2.0.0-dev',
+	'siteName' => 'ハイウェイラジオ 情報まとめ',
+	'siteHost' => '127.0.0.1',
+	'requestPath' => '/',
+	'query' => [],
+]);
+AssetManager::init(
+	(string) Config::get('paths.asset_manifest', ''),
+	(array) Config::get('assets.aliases', []),
+	'',
+);
+
+/* ---------- warning/notice の収集 ---------- */
+
+$phpIssues = [];
+set_error_handler(static function (int $severity, string $message, string $file, int $line) use (&$phpIssues): bool {
+	$phpIssues[] = $message . ' @ ' . $file . ':' . $line;
+	return true;
+});
+
+$failures = [];
+$cases = 0;
+
+/**
+ * 1ページをレンダリングして検証する。
+ *
+ * @param array<string,mixed> $data
+ * @param list<string> $mustContain
+ * @param list<string> $mustNotContain
+ */
+function renderCase(string $label, string $template, string $path, array $data, array $mustContain, array $mustNotContain = []): void
+{
+	global $failures, $cases, $phpIssues, $outDir;
+
+	$cases++;
+	$phpIssues = [];
+
+	(new ReflectionClass(App::class))->getProperty('request')->setValue(null, Request::create('GET', $path));
+	View::share(['requestPath' => $path]);
+
+	try {
+		if (!View::exists($template)) {
+			throw new RuntimeException('テンプレートがありません: ' . $template);
+		}
+		$html = View::render($template, $data)->body();
+	} catch (Throwable $e) {
+		$failures[] = "[{$label}] 例外: " . $e->getMessage();
+		return;
+	}
+
+	file_put_contents($outDir . '/' . $label . '.html', $html);
+
+	foreach ($mustContain as $needle) {
+		if (!str_contains($html, $needle)) {
+			$failures[] = "[{$label}] 期待する文字列がありません: " . $needle;
+		}
+	}
+	foreach ($mustNotContain as $needle) {
+		if ($needle !== '' && str_contains($html, $needle)) {
+			$failures[] = "[{$label}] 出てはいけない文字列があります: " . $needle;
+		}
+	}
+	foreach ($phpIssues as $issue) {
+		$failures[] = "[{$label}] PHP warning/notice: " . $issue;
+	}
+}
+
+/* ---------- サンプルデータ（CONTRACT §6） ---------- */
+
+$stationTile = [
+	'id' => '019e997a-1b49-799e-9c5d-938bd9f1b65c',
+	'name' => '由仁',
+	'url' => '/detail/E38-%E7%94%B1%E4%BB%81',
+	'thumbnail_url' => '',
+	'numbering_url' => '/data/img/numbering/E38.avif',
+	'road_name' => '道東自動車道',
+	'operator_html' => '<span class="auto-img"><img src="/data/img/E_NEXCO_2.avif" alt="管理会社" class="img-radius-0"></span> 北海道道路管制',
+	'operator' => 'e-nexco-1',
+	'status' => 0,
+	'status_text' => '運用中',
+	'survey_count' => 2,
+	'img_count' => 5,
+	'audio_count' => 1,
+	'pref_name' => '北海道',
+];
+
+$noticeItem = [
+	'id' => 'n-1',
+	'title' => 'メンテナンスのお知らせ',
+	'type_label' => 'メンテナンス',
+	'date' => '2026/11/01',
+	'url' => '/notice',
+];
+
+$prefTile = [
+	'code' => 1,
+	'name' => '北海道',
+	'station_count' => 5,
+	'surveyed_count' => 2,
+	'rate' => 40,
+	'heat' => 2,
+	'message' => '調査は進行中です',
+	'message_type' => 'neutral',
+	'url' => '/search?pref=1',
+];
+
+$docsCard = [
+	'id' => 'doc-1',
+	'title' => 'ハイウェイラジオとは',
+	'url' => '/docs/%E3%83%8F%E3%82%A4%E3%82%A6%E3%82%A7%E3%82%A4%E3%83%A9%E3%82%B8%E3%82%AA%E3%81%A8%E3%81%AF',
+	'excerpt' => 'ハイウェイラジオは、各NEXCOが管理する高速道路の一部区間において、交通情報を常時放送するシステムです。',
+	'thumbnail_url' => '',
+	'updated_at' => '2026-10-09',
+	'tags' => ['基礎知識', '歴史'],
+	'author_name' => '𛃤ー / yu-',
+	'like_count' => 3,
+];
+
+$resultsShape = [
+	'q' => '東名',
+	'pref_name' => null,
+	'total' => 25,
+	'page' => 2,
+	'per_page' => 20,
+	'items' => [$stationTile],
+	'pagination' => [
+		'prev' => '/search/results?q=%E6%9D%B1%E5%90%8D&page=1',
+		'next' => '/search/results?q=%E6%9D%B1%E5%90%8D&page=3',
+		'page_count' => 2,
+	],
+];
+
+$statusPanelHtml = <<<'HTML'
+<h2>稼働状況</h2>
+<small>推定値です。実際とずれている可能性があります。</small>
+<div class="status-grid">
+	<span>全局数</span>
+	<strong class="status-all">70</strong>
+</div>
+HTML;
+
+$docDetail = [
+	'id' => 'doc-1',
+	'title' => 'ハイウェイラジオとは',
+	'html' => '<h2>概要</h2><p>ハイウェイラジオは、各NEXCOが管理する高速道路の一部区間において、交通情報を常時放送するシステムです。</p>',
+	'toc_html' => '<details style="max-width: 500px"><summary>目次</summary><ul class="toc"><li><a href="#toc-1">概要</a></li></ul></details>',
+	'tags' => ['基礎知識', '歴史'],
+	'updated_at' => '2026-10-09',
+	'author_name' => '𛃤ー / yu-',
+	'like_count' => 3,
+	'thumbnail_url' => '',
+	'url' => '/docs/%E3%83%8F%E3%82%A4%E3%82%A6%E3%82%A7%E3%82%A4%E3%83%A9%E3%82%B8%E3%82%AA%E3%81%A8%E3%81%AF',
+];
+
+$surveys = [
+	[
+		'date' => '2026-08-06',
+		'date_label' => '2026/08/06',
+		'items' => [
+			[
+				'user' => [
+					'name' => '𛃤ー / yu-',
+					'avatar_url' => '/data/img/no-image.avif',
+					'url' => '/user/yu-',
+				],
+				'images' => ['sample-1.avif', 'sample-2.avif'],
+				'audio' => ['sample-1.mp3'],
+				'youtube_ids' => ['abcdefghijk'],
+				'memo' => "1行目のメモです。\n2行目のメモです。",
+			],
+		],
+	],
+	[
+		'date' => '2026-07-01',
+		'date_label' => '2026/07/01',
+		'items' => [
+			[
+				'user' => ['name' => 'テストユーザー', 'avatar_url' => '', 'url' => null],
+				'images' => [],
+				'audio' => [],
+				'youtube_ids' => [],
+				'memo' => '',
+			],
+		],
+	],
+];
+
+$detailStation = [
+	'id' => '019e997a-1b49-799e-9c5d-938bd9f1b65c',
+	'name' => '由仁',
+	'road_code' => 'E38',
+	'road_name' => '道東自動車道',
+	'numbering_url' => '/data/img/numbering/E38.avif',
+	'operator_html' => '<span class="auto-img"><img src="/data/img/E_NEXCO_2.avif" alt="管理会社" class="img-radius-0"></span> 北海道道路管制',
+	'status' => 0,
+	'status_text' => '運用中',
+	'data_status' => 0,
+	'data_status_text' => '本データ',
+	'description_html' => 'テスト用の説明です。<br>2行目',
+	'kp1' => '26.8',
+	'kp2' => '24.5',
+	'ic1' => '追分町IC',
+	'ic2' => '夕張メロン',
+	'cable_text' => '不明',
+	'pref_name' => '北海道',
+	'updated_at' => '2026/08/06',
+	'started_at' => '不明',
+	'closed_at' => '—',
+	'like_count' => 2,
+	'move_to' => null,
+];
+
+/* ---------- ケース ---------- */
+
+renderCase('home', 'pages/home', '/', [
+	'title' => 'Top',
+	'topic' => $stationTile,
+	'notices' => [$noticeItem],
+], [
+	'<!DOCTYPE html>',
+	'<h1>Top</h1>',
+	'<meta name="site-base" content="">',
+	'<meta name="view-transition" content="same-origin">',
+	'<title>ハイウェイラジオ 情報まとめ | Top</title>',
+	asset('style.css'),
+	asset('app.js'),
+	'class="active" aria-label="Top"',
+	'今日のトピック！',
+	'class="badge status-0"',
+	'notice-item',
+	'情報板',
+	'id="back-to-top"',
+	'id="modal-terms"',
+], [
+	'id="loading"',
+	'class="page-fade"',
+]);
+
+renderCase('about-site', 'pages/about-site', '/about-site', [
+	'title' => 'このサイトについて',
+], [
+	'<h1>このサイトについて</h1>',
+	'できること',
+	'非公式',
+], []);
+
+renderCase('map', 'pages/map', '/map', [
+	'title' => '放送マップ',
+	'status_panel_html' => $statusPanelHtml,
+], [
+	'<h1>放送マップ</h1>',
+	'id="map"',
+	'id="mapFilterStatus"',
+	'id="mapFilterOperator"',
+	'class="map-filter-count"',
+	'data-btn="map-desc"',
+	'class="status-grid"',
+	'NEXCO東日本',
+], []);
+
+renderCase('search', 'pages/search', '/search', [
+	'title' => '検索',
+	'status_panel_html' => $statusPanelHtml,
+	'prefs' => [$prefTile, array_merge($prefTile, ['code' => 2, 'name' => '青森県', 'url' => '/search?pref=2'])],
+	'q' => '',
+	'pref' => null,
+	'mode' => 'pref',
+	'results' => null,
+], [
+	'<h1>検索</h1>',
+	'action="/search/results"',
+	'data-turbo-frame="search-results"',
+	'<turbo-frame id="search-results">',
+	'id="prefGrid"',
+	'class="tile pref-heat"',
+	'調査率 40%',
+	'検索キーワードを入力してください。',
+	'id="searchPaneFree"',
+	'id="prefTileTemplate"',
+], []);
+
+renderCase('search-results', 'pages/search', '/search', [
+	'title' => '検索',
+	'status_panel_html' => '',
+	'prefs' => [$prefTile],
+	'q' => '東名',
+	'pref' => null,
+	'mode' => 'free',
+	'results' => $resultsShape,
+], [
+	'id="searchQuery">東名</span>',
+	'25件見つかりました',
+	'q=%E6%9D%B1%E5%90%8D&amp;page=1',
+	'q=%E6%9D%B1%E5%90%8D&amp;page=3',
+	'2 / 2 ページ（全 25件）',
+	'id="searchStationList"',
+], [
+	'検索キーワードを入力してください。',
+]);
+
+// pref モードの SSR 結果（pref ペイン内に frame 無しで表示される）
+renderCase('search-pref-results', 'pages/search', '/search?pref=12&mode=pref', [
+	'title' => '検索',
+	'status_panel_html' => '',
+	'prefs' => [$prefTile],
+	'q' => '',
+	'pref' => 12,
+	'mode' => 'pref',
+	'results' => array_merge($resultsShape, ['q' => '', 'pref_name' => '千葉県', 'total' => 1, 'page' => 1, 'pagination' => ['prev' => null, 'next' => null, 'page_count' => 1]]),
+], [
+	'id="searchPanePref"',
+	'href="/search"',
+	'都道府県: <strong>千葉県</strong>',
+	'id="searchStationList"',
+], [
+	'id="prefGrid"',
+]);
+
+renderCase('docs-index', 'pages/docs/index', '/docs', [
+	'title' => '資料',
+	'docs' => [$docsCard],
+	'tags' => ['基礎知識', '歴史'],
+	'query' => ['q' => '', 'tag' => '', 'sort' => 'updated'],
+], [
+	'<h1>資料</h1>',
+	asset('docs.css'),
+	'class="docs-search"',
+	'class="docs-card"',
+	'#基礎知識',
+	'ハイウェイラジオとは',
+	'1件 の資料',
+], []);
+
+renderCase('docs-show', 'pages/docs/show', '/docs/%E3%83%8F%E3%82%A4%E3%82%A6%E3%82%A7%E3%82%A4%E3%83%A9%E3%82%B8%E3%82%AA%E3%81%A8%E3%81%AF', [
+	'title' => 'ハイウェイラジオとは',
+	'doc' => $docDetail,
+	'related' => [$docsCard],
+], [
+	asset('docs.css'),
+	'<h1>ハイウェイラジオとは</h1>',
+	'<summary>目次</summary>',
+	'class="docs-body"',
+	'<h2>概要</h2>',
+	'関連資料',
+	'資料一覧',
+], []);
+
+renderCase('detail', 'pages/detail', '/detail/E38-%E7%94%B1%E4%BB%81', [
+	'title' => '由仁局',
+	'station' => $detailStation,
+	'google_maps_url' => 'https://www.google.com/maps/dir/42.899299,141.846947/42.897778,141.873207/',
+	'facilities' => [
+		['code' => '101', 'name' => '追分町IC', 'description' => '種類: IC / キロポスト: 26.8 kp'],
+	],
+	'surveys' => $surveys,
+	'comments' => [
+		['name' => '名無し', 'date' => '2026/08/07', 'content_html' => 'テストコメントです。'],
+	],
+], [
+	'<h1>由仁局</h1>',
+	'class="badge status-0"',
+	'class="badge data-0"',
+	'道東自動車道',
+	'26.8kp ～ 24.5kp',
+	'追分町IC',
+	'class="survey-tab active"',
+	'id="survey-2026-08-06"',
+	'class="iframe-youtube"',
+	'https://img.highwayradio.f5.si/019e997a-1b49-799e-9c5d-938bd9f1b65c/sample-1.avif',
+	'class="survey-audio"',
+	'テストコメントです。',
+	'Google マップで開く',
+], [
+	'id="detail-map"',
+	'お気に入り',
+	'現地調査を追加',
+	'comment-form',
+]);
+
+renderCase('notice', 'pages/notice', '/notice', [
+	'title' => 'お知らせ',
+	'notices' => [
+		['id' => 'n-1', 'title' => 'メンテナンスのお知らせ', 'type_label' => 'メンテナンス', 'date' => '2026/11/01', 'html' => '<p>11/2 2:00-4:00 にメンテナンスを行います。</p>'],
+	],
+], [
+	'<h1>お知らせ</h1>',
+	'class="notice-display"',
+	'メンテナンスのお知らせ',
+	'11/2 2:00-4:00',
+], []);
+
+renderCase('legal', 'pages/static/legal', '/terms', [
+	'title' => '利用規約',
+	'html' => '<h2>利用規約</h2><p>本サイトを利用する際の規約です。</p>',
+], [
+	'<h1>利用規約</h1>',
+	'<h2>利用規約</h2>',
+	'本サイトを利用する際の規約です。',
+], []);
+
+renderCase('link', 'pages/static/link', '/link', [
+	'title' => '相互リンク',
+], [
+	'<h1>相互リンク</h1>',
+	'道路標識めぐりの旅',
+	'交通信号',
+	'当サイトのリンクについて',
+	'/data/img/link/AMS-Signal.jpg',
+], []);
+
+renderCase('contact', 'pages/static/contact', '/contact', [
+	'title' => 'お問い合わせ',
+], [
+	'<h1>お問い合わせ</h1>',
+	'class="contact-form"',
+	'id="content"',
+], []);
+
+renderCase('error404', 'errors/404', '/nonexistent', [
+	'title' => '404 Not Found',
+	'show_title' => false,
+], [
+	'data/img/info/break.svg',
+	'ページをどこ探しても見つかりません。',
+], [
+	'<h1>404 Not Found</h1>',
+]);
+
+renderCase('error403', 'errors/403', '/forbidden', [
+	'title' => '403 Forbidden',
+	'show_title' => false,
+], [
+	'data/img/info/closed.svg',
+	'通行止',
+], []);
+
+renderCase('error405', 'errors/405', '/map', [
+	'title' => '405 Method Not Allowed',
+	'show_title' => true,
+], [
+	'<h1>405 Method Not Allowed</h1>',
+	'リクエスト方法（メソッド）は使用できません',
+], []);
+
+renderCase('error500', 'errors/500', '/', [
+	'title' => '500 Internal Server Error',
+	'show_title' => true,
+], [
+	'<h1>500 Internal Server Error</h1>',
+	'重大なエラーが発生しました',
+], []);
+
+// ダークテーマ時は dark.css が data-turbo-track="reload" 付きで出る
+renderCase('dark-theme', 'errors/500', '/', [
+	'title' => '500 Internal Server Error',
+	'isDark' => true,
+], [
+	asset('dark.css'),
+	'data-turbo-track="reload"',
+], []);
+
+// with_frame=false なら frame を含めず中身だけ
+$innerHtml = View::partial('components/search-results', ['results' => $resultsShape, 'with_frame' => false]);
+$cases++;
+file_put_contents($outDir . '/partial-search-results-inner.html', $innerHtml);
+if (str_contains($innerHtml, '<turbo-frame')) {
+	$failures[] = '[partial-search-results-inner] with_frame=false なのに turbo-frame が含まれています';
+}
+if (!str_contains($innerHtml, 'id="searchStationList"')) {
+	$failures[] = '[partial-search-results-inner] 検索結果の中身がありません';
+}
+
+// 検索結果コンポーネント単体（Turbo Frame 応答）
+$partialHtml = View::partial('components/search-results', ['results' => $resultsShape]);
+$cases++;
+file_put_contents($outDir . '/partial-search-results.html', $partialHtml);
+foreach (['<turbo-frame id="search-results">', '</turbo-frame>', 'id="searchStationList"'] as $needle) {
+	if (!str_contains($partialHtml, $needle)) {
+		$failures[] = '[partial-search-results] 期待する文字列がありません: ' . $needle;
+	}
+}
+if (str_contains($partialHtml, '<!DOCTYPE html>')) {
+	$failures[] = '[partial-search-results] レイアウトが含まれています';
+}
+foreach ($phpIssues as $issue) {
+	$failures[] = '[partial-search-results] PHP warning/notice: ' . $issue;
+}
+
+/* ---------- 結果 ---------- */
+
+if ($phpIssues !== []) {
+	foreach ($phpIssues as $issue) {
+		$failures[] = '[after] PHP warning/notice: ' . $issue;
+	}
+}
+
+echo "== ビューのレンダリング検証 ==\n";
+echo 'ケース数: ' . $cases . "\n";
+echo '出力先: ' . $outDir . "\n";
+if ($failures === []) {
+	echo "結果: OK（すべて成功）\n";
+	exit(0);
+}
+echo "結果: NG（" . count($failures) . "件）\n";
+foreach ($failures as $failure) {
+	echo ' - ' . $failure . "\n";
+}
+exit(1);

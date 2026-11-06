@@ -1,0 +1,1117 @@
+/**
+ * highwayradio-v2 frontend entry point
+ *
+ * V1 の js/main.js / js/map.js / js/img-overlay.js のうち、フェーズ1で必要な操作だけを
+ * Hotwire Turbo 8 向けに再実装したもの。V1 の CSS クラス名・id・data 属性は変えない。
+ *
+ * - Turbo Drive は import 時に自動で start() される（@hotwired/turbo の dist 末尾で start() を呼ぶ）
+ * - 初期化は DOMContentLoaded と turbo:load の両方から呼び、<body> 要素の同一性で二重初期化を防ぐ
+ * - turbo:before-cache でページ固有の状態（Leaflet / モーダル / 検索デバウンス）を後始末する
+ */
+import * as Turbo from "@hotwired/turbo";
+
+// プログレスバーは既定 500ms 後。V2 では 200ms に短縮する。
+if (Turbo?.config?.drive) {
+	Turbo.config.drive.progressBarDelay = 200;
+}
+
+/* ============================================================
+   ユーティリティ
+   ============================================================ */
+
+const base = document.querySelector('meta[name="site-base"]')?.content ?? "";
+
+/** V1 と同じ HTML エスケープ。JS 内で HTML を組み立てるときは必ず通す。 */
+function escHtml(value) {
+	return String(value ?? "")
+		.replace(/&/g, "&amp;")
+		.replace(/</g, "&lt;")
+		.replace(/>/g, "&gt;")
+		.replace(/"/g, "&quot;")
+		.replace(/'/g, "&#39;");
+}
+
+/** BASE 込みの API URL。 */
+function apiUrl(path) {
+	return `${base}${path}`;
+}
+
+/** 詳細ページ URL（/detail/<道路コード>-<局名>）。道路コードが無い局は UUID にフォールバックする。 */
+function detailPath(station) {
+	const roadCode = String(station?.road_code ?? "").trim();
+	return roadCode !== ""
+		? `${base}/detail/${encodeURIComponent(roadCode)}-${encodeURIComponent(station?.name ?? "")}`
+		: `${base}/detail/${encodeURIComponent(station?.id ?? "")}`;
+}
+
+/** テーマ cookie（V1 と同じ isDark=true/false）。サーバーが dark.css を出し分ける。 */
+function getThemeCookie() {
+	const match = document.cookie.match(/(?:^|;\s*)isDark=([^;]+)/);
+	return match ? match[1] : null;
+}
+
+function setThemeCookie(isDark) {
+	const value = isDark ? "true" : "false";
+	const maxAge = 365 * 24 * 60 * 60;
+	document.cookie = `isDark=${value}; path=/; max-age=${maxAge}; SameSite=Lax`;
+}
+
+/* ============================================================
+   アラート・モーダル（V1 js/main.js の showAlert / modalControl 相当）
+   ============================================================ */
+
+function showAlert(message, type = "error", bottom = false, always = false) {
+	const existingAlert = document.querySelector(".alert");
+	if (existingAlert) existingAlert.remove();
+
+	const alert = document.createElement("div");
+	alert.className = `alert ${type} ${bottom ? "bottom" : ""}`;
+	alert.innerHTML = message;
+
+	if (always) {
+		const closeBtn = document.createElement("span");
+		closeBtn.innerHTML = "✕";
+		closeBtn.style.cssText = "margin-left:12px;cursor:pointer;font-weight:bold;opacity:.7;";
+		closeBtn.onclick = () => {
+			alert.style.transform = bottom ? "translateX(-50%) translateY(100px)" : "translateX(-50%) translateY(-100px)";
+			alert.style.opacity = "0";
+			window.setTimeout(() => alert.remove(), 300);
+		};
+		alert.appendChild(closeBtn);
+	}
+
+	document.body.appendChild(alert);
+
+	window.setTimeout(() => {
+		alert.classList.add("show");
+		alert.style.transform = "translateX(-50%) translateY(0)";
+		alert.style.opacity = "1";
+	}, 50);
+
+	if (!always) {
+		window.setTimeout(() => {
+			alert.style.transform = bottom ? "translateX(-50%) translateY(100px)" : "translateX(-50%) translateY(-100px)";
+			alert.style.opacity = "0";
+			window.setTimeout(() => alert.remove(), 300);
+		}, 3000);
+	}
+}
+
+/** モーダルのトグル input（V1 と同じ input#modal-terms 方式）。 */
+function modalToggleElement() {
+	return document.querySelector("#modal-terms, .modal-toggle");
+}
+
+/**
+ * モーダルを開閉する（V1 modalControl）。
+ * V1 と同じく input.modal-toggle の checked と CSS の兄弟セレクタで表示を制御する。
+ */
+function modalControl(show, title = "", body = "", loading = false, closable = true) {
+	const toggle = modalToggleElement();
+	if (!toggle) return;
+	toggle.checked = !!show;
+	if (!show) return;
+
+	if (document.fullscreenElement) {
+		document.exitFullscreen().catch(() => {});
+	}
+
+	const modal = document.querySelector(".modal");
+	if (!modal) return;
+
+	const titleEl = modal.querySelector(".modal-title");
+	if (titleEl) titleEl.textContent = title;
+	const bodyEl = modal.querySelector(".modal-body");
+	if (bodyEl) bodyEl.innerHTML = body;
+
+	// closable=false のときは×ボタン・背景クリックで閉じない（進行中モーダル）
+	modal.classList.toggle("modal-locked", !closable);
+
+	const loadingEl = modal.querySelector('[data-loading="modal-header"]');
+	if (loadingEl) loadingEl.style.display = loading ? "" : "none";
+}
+
+/** OK / キャンセルの確認モーダル（V1 modalConfirm 相当）。 */
+function modalConfirm(title = "", body = "", autoClose = true) {
+	if (document.fullscreenElement) {
+		document.exitFullscreen().catch(() => {});
+	}
+	return new Promise((resolve) => {
+		modalControl(true, title, `
+			<div style="text-align:center;">
+				${body}
+				<hr>
+				<button class="btn light" data-modal="1">OK</button>
+				<button class="btn blue" data-modal="0">キャンセル</button>
+			</div>
+		`);
+
+		document.querySelector('[data-modal="1"]')?.addEventListener("click", () => {
+			if (autoClose) modalControl(false);
+			resolve(true);
+		});
+		document.querySelector('[data-modal="0"]')?.addEventListener("click", () => {
+			if (autoClose) modalControl(false);
+			resolve(false);
+		});
+	});
+}
+
+/** 設定メニュー（ダークモード切替）。cookie を書いて再読み込みし、サーバーに dark.css を出させる。 */
+function openSettingsMenu() {
+	const isDark = getThemeCookie() === "true";
+	modalControl(true, "設定", /* html */ `
+		<div class="toggle-container">
+			<label class="toggle">
+				<input type="checkbox" class="darkmode-checkbox" ${isDark ? "checked" : ""}>
+				<span class="slider"></span>
+			</label>
+			<span>ダークモード</span>
+		</div>
+		<hr>
+		<pre>ハイウェイラジオ 情報まとめ V2</pre>
+	`);
+}
+
+/** アカウントメニュー（フェーズ1では準備中表示のみ）。 */
+function openAccountMenu() {
+	modalControl(true, "アカウントメニュー", /* html */ `
+		<div class="alert2 info"><i class="fa-solid fa-circle-info"></i> アカウント機能は V2 準備中です。</div>
+		<p style="text-align:center;">ログイン・新規登録・通知・投稿などの機能はフェーズ2で実装予定です。</p>
+	`);
+}
+
+/** 検索: 色・アイコンの説明（views の <template id="searchIconHelpTemplate"> を使う）。 */
+function openSearchIconHelp() {
+	const template = document.getElementById("searchIconHelpTemplate");
+	modalControl(true, "色・アイコンの説明", template ? template.innerHTML : /* html */ `
+		<p>説明を読み込めませんでした。</p>
+	`);
+}
+
+/** 検索: 指定検索のやり方（V1 js/main.js の modal 内容を移植）。 */
+function openMatchSearchHelp() {
+	modalControl(true, "指定検索のやり方", /* html */ `
+		<p>キーワードの前に <strong>カラム名:</strong> をつけると、ピンポイントで検索できます。</p>
+		<table>
+			<thead>
+				<tr><th>入力例</th><th>検索内容</th></tr>
+			</thead>
+			<tbody>
+				<tr><td><code>pref:東京</code></td><td>東京都の放送局を検索</td></tr>
+				<tr><td><code>pref:13</code></td><td>都道府県ID（13=東京）で検索</td></tr>
+				<tr><td><code>status:0</code></td><td>運用中の局のみ検索</td></tr>
+				<tr><td><code>op:e-nexco-1</code></td><td>NEXCO東日本 北海道の局を検索</td></tr>
+				<tr><td><code>road:東名</code></td><td>道路名に「東名」を含む局を検索</td></tr>
+				<tr><td><code>code:E1</code></td><td>ナンバリング「E1」の局を検索</td></tr>
+				<tr><td><code>kp1:80</code></td><td>キロポスト「80」付近の局を検索</td></tr>
+				<tr><td><code>ic1:横浜</code></td><td>IC名に「横浜」を含む局を検索</td></tr>
+			</tbody>
+		</table>
+		<hr>
+		<small>
+			※ カラム名と値の間は <strong>半角コロン (:)</strong> で区切ってください。<br>
+			※ 通常のキーワード検索と組み合わせることもできます（例: <code>pref:東京 東名</code>）。
+		</small>
+	`);
+}
+
+/** マップ: 地図について（V1 js/main.js の modal 内容を移植）。 */
+function openMapDescription() {
+	modalControl(true, "地図について", /* html */ `
+		<h3>絞り込み</h3>
+		<p>「絞り込み」のチェックボックスで、<strong>局の状態</strong>（運用中・廃止など）と<strong>管制</strong>（管理会社）ごとに表示する局を絞り込めます。</p>
+		<h3>ポップアップ</h3>
+		<ul>
+			<li>局名</li>
+			<li>状態（運用中・廃止など）</li>
+			<li>道路名とナンバリング</li>
+			<li>管制（管理会社）</li>
+			<li>詳細ページへのリンク</li>
+		</ul>
+		<h3>ピン</h3>
+		<img src="${base}/data/img/map/other.svg" alt="現地調査なし" height="60">
+		<p>現地調査がなく、予備調査しかない局のことを表します。</p>
+		<img src="${base}/data/img/map/survey.svg" alt="現地調査あり" height="60">
+		<p>現地調査がある局のことを表します。</p>
+		<img src="${base}/data/img/map/gone.svg" alt="廃止済み" height="60">
+		<p>廃止されたことを表します。</p>
+		<img src="${base}/data/img/map/unify.svg" alt="統合済み" height="60">
+		<p>廃止され、統合されたことを表します。</p>
+		<img src="${base}/data/img/map/ready.svg" alt="準備中" height="60">
+		<p>まだ放送されていなく、準備中を表します。</p>
+		<hr>
+		<small>※ ラインがないとピンは表示されません。</small>
+	`);
+}
+
+/** フッター: 各高速道路会社のロゴについて（V1 と同じくページ内容をモーダルに読み込む）。 */
+async function openNexcoLicense() {
+	modalControl(true, "各高速道路会社に関するロゴについて", /* html */ `
+		<div class="alert2 info"><span><img src="${base}/data/img/loading.svg"> 読み込み中...</span></div>
+	`, true);
+	try {
+		const response = await fetch(`${base}/logo/highway`, { cache: "no-store" });
+		if (!response.ok) throw new Error(`HTTP ${response.status}`);
+		const html = await response.text();
+		const doc = new DOMParser().parseFromString(html, "text/html");
+		const main = doc.querySelector("main");
+		if (!main) throw new Error("main not found");
+		const h1 = main.querySelector("h1");
+		if (h1) h1.remove();
+		modalControl(true, "各高速道路会社に関するロゴについて", main.innerHTML);
+	} catch (error) {
+		console.error(error);
+		modalControl(true, "各高速道路会社に関するロゴについて", /* html */ `
+			<div class="alert2 warning"><i class="fa-solid fa-circle-info"></i> ライセンス情報は V2 準備中です。</div>
+		`);
+	}
+}
+
+/* ============================================================
+   画像拡大オーバーレイ（V1 js/img-overlay.js の Turbo 対応版）
+   ============================================================ */
+
+function ensureImageOverlay() {
+	let overlay = document.querySelector(".img-overlay");
+	if (overlay) return overlay;
+
+	overlay = document.createElement("div");
+	overlay.className = "img-overlay";
+	overlay.innerHTML = /* html */ `
+		<div class="nav-arrow prev" data-direction="prev"></div>
+		<div class="nav-arrow next" data-direction="next"></div>
+		<img class="img-overlay-img" alt="">
+		<small></small>
+	`;
+	document.body.appendChild(overlay);
+
+	const overlayImg = overlay.querySelector(".img-overlay-img");
+	let touchStartX = 0;
+	let touchCurrentX = 0;
+	let isDragging = false;
+
+	overlay.addEventListener("touchstart", (event) => {
+		if (!overlay.classList.contains("show") || !event.touches[0]) return;
+		touchStartX = event.touches[0].clientX;
+		touchCurrentX = touchStartX;
+		isDragging = true;
+		overlayImg.style.transition = "none";
+	});
+
+	overlay.addEventListener("touchmove", (event) => {
+		if (!isDragging || !overlay.classList.contains("show") || !event.touches[0]) return;
+		event.preventDefault();
+		touchCurrentX = event.touches[0].clientX;
+		const diffX = Math.max(Math.min(touchCurrentX - touchStartX, 200), -200);
+		overlayImg.style.transform = `translateX(${diffX}px) rotate(${diffX * 0.05}deg)`;
+	}, { passive: false });
+
+	overlay.addEventListener("touchend", () => {
+		if (!isDragging || !overlay.classList.contains("show")) return;
+		const diffX = touchStartX - touchCurrentX;
+		overlayImg.style.transition = "transform 0.3s ease, opacity 0.3s ease";
+		if (Math.abs(diffX) > 50) {
+			slideImageOverlay(diffX > 0 ? "next" : "prev");
+		} else {
+			overlayImg.style.transform = "";
+			overlayImg.style.opacity = "";
+		}
+		isDragging = false;
+	});
+
+	return overlay;
+}
+
+/** 現在 DOM にある拡大対象画像（Turbo 遷移後も最新を取得する）。 */
+function overlayTargetImages() {
+	return Array.from(document.querySelectorAll('[data-img="click-large"]'));
+}
+
+/** キャプションは「ファイル名 - 説明」。説明が無ければファイル名だけ。 */
+function overlayCaption(node) {
+	const fileName = String(node?.src ?? "").split("/").pop() || "";
+	const desc = String(node?.dataset?.desc || node?.alt || "").trim();
+	return desc === "" ? fileName : `${fileName} - ${desc}`;
+}
+
+function openImageOverlay(node) {
+	const overlay = ensureImageOverlay();
+	const images = overlayTargetImages();
+	const index = images.indexOf(node);
+	overlay.dataset.currentIndex = String(index >= 0 ? index : 0);
+	overlay.dataset.totalImages = String(images.length);
+	overlay.dataset.single = String(images.length === 1);
+
+	const overlayImg = overlay.querySelector(".img-overlay-img");
+	overlayImg.src = node.src;
+	overlayImg.alt = "拡大画像";
+	overlayImg.style.transform = "";
+	overlayImg.style.opacity = "";
+
+	const caption = overlay.querySelector("small");
+	if (caption) caption.textContent = overlayCaption(node);
+
+	overlay.classList.add("show");
+}
+
+function slideImageOverlay(direction) {
+	const overlay = document.querySelector(".img-overlay");
+	if (!overlay || !overlay.classList.contains("show")) return;
+
+	const images = overlayTargetImages();
+	if (images.length === 0) return;
+
+	let index = Number.parseInt(overlay.dataset.currentIndex ?? "0", 10);
+	if (!Number.isFinite(index)) index = 0;
+	index = direction === "prev"
+		? (index - 1 + images.length) % images.length
+		: (index + 1) % images.length;
+
+	const target = images[index];
+	if (!target) return;
+
+	const overlayImg = overlay.querySelector(".img-overlay-img");
+	const caption = overlay.querySelector("small");
+	window.setTimeout(() => {
+		overlayImg.src = target.src;
+		if (caption) caption.textContent = overlayCaption(target);
+		overlay.dataset.currentIndex = String(index);
+		overlayImg.style.transform = "";
+	}, 50);
+}
+
+function closeImageOverlay() {
+	const overlay = document.querySelector(".img-overlay");
+	if (!overlay) return;
+	overlay.classList.remove("show");
+	const overlayImg = overlay.querySelector(".img-overlay-img");
+	if (overlayImg) {
+		overlayImg.style.transform = "";
+		overlayImg.style.opacity = "";
+	}
+}
+
+/* ============================================================
+   放送マップ（V1 js/map.js の stations 描画・フィルタ・popup 部分）
+   ============================================================ */
+
+const LINE_UP_COLOR = "#0063c6";
+const LINE_DOWN_COLOR = "#009ec6";
+const MAP_FILTER_STORAGE_KEY = "mapFilter";
+
+const MAP_STATUS_TEXT = {
+	"-2": "不明",
+	"-1": "廃止",
+	"0": "運用中",
+	"1": "準備中",
+	"2": "休止中",
+	"3": "統合",
+};
+
+const MAP_OPERATOR_TEXT = {
+	"e-nexco-1": "北海道道路管制",
+	"e-nexco-2": "新潟道路管制",
+	"e-nexco-3": "仙台道路管制",
+	"e-nexco-4": "岩槻道路管制",
+	"c-nexco-1": "川崎道路管制",
+	"c-nexco-2": "八王子道路管制",
+	"c-nexco-3": "一宮道路管制",
+	"c-nexco-4": "金沢道路管制",
+	"w-nexco-1": "吹田道路管制",
+	"w-nexco-2": "四国管制",
+	"w-nexco-3": "中国管制",
+	"w-nexco-4": "九州管制",
+	"pref": "都道府県警察",
+	"mlit": "国土交通省",
+	"nagoya": "名古屋高速",
+	"hanshin": "阪神高速",
+	"honshi": "本四路側",
+	"fukuoka": "福岡高速",
+	"other": "その他",
+	"unknown": "不明",
+};
+
+let mapState = null;
+let leafletWaitTimer = null;
+const initializedMapElements = new WeakSet();
+
+/** [[lng,lat],...] を Leaflet の [[lat,lng],...] に正規化する。 */
+function normalizeMapLine(line) {
+	if (!Array.isArray(line)) return [];
+	const points = [];
+	for (const point of line) {
+		if (Array.isArray(point) && point.length >= 2) {
+			const lng = Number(point[0]);
+			const lat = Number(point[1]);
+			if (Number.isFinite(lng) && Number.isFinite(lat)) points.push([lat, lng]);
+		}
+	}
+	return points;
+}
+
+function mapLineMidpoint(line) {
+	if (!Array.isArray(line) || line.length === 0) return null;
+	return line[Math.floor(line.length / 2)];
+}
+
+function currentMapFilter() {
+	const statusEl = document.querySelector("#mapFilterStatus");
+	const operatorEl = document.querySelector("#mapFilterOperator");
+	return {
+		status: statusEl ? Array.from(statusEl.querySelectorAll("input:checked"), (checkbox) => checkbox.value) : [],
+		operator: operatorEl ? Array.from(operatorEl.querySelectorAll("input:checked"), (checkbox) => checkbox.value) : [],
+	};
+}
+
+/** チェックが1つも無いグループは「絞り込みなし」として全件を通す（V1 と同じ）。 */
+function stationMatchesMapFilter(station, filter) {
+	const statusOk = filter.status.length === 0 || filter.status.includes(String(station.status));
+	const operatorOk = filter.operator.length === 0 || filter.operator.includes(String(station.operator ?? "unknown"));
+	return statusOk && operatorOk;
+}
+
+function restoreMapFilterState() {
+	let saved = null;
+	try {
+		saved = JSON.parse(localStorage.getItem(MAP_FILTER_STORAGE_KEY) || "null");
+	} catch (error) {
+		saved = null;
+	}
+	if (!saved) return;
+	const statusEl = document.querySelector("#mapFilterStatus");
+	const operatorEl = document.querySelector("#mapFilterOperator");
+	if (statusEl && Array.isArray(saved.status)) {
+		statusEl.querySelectorAll("input").forEach((checkbox) => {
+			checkbox.checked = saved.status.includes(checkbox.value);
+		});
+	}
+	if (operatorEl && Array.isArray(saved.operator)) {
+		operatorEl.querySelectorAll("input").forEach((checkbox) => {
+			checkbox.checked = saved.operator.includes(checkbox.value);
+		});
+	}
+}
+
+function saveMapFilterState() {
+	try {
+		localStorage.setItem(MAP_FILTER_STORAGE_KEY, JSON.stringify(currentMapFilter()));
+	} catch (error) {
+		// localStorage が使えない環境では何もしない
+	}
+}
+
+function updateMapFilterCount() {
+	const countEl = document.querySelector(".map-filter-count") || document.querySelector("[data-map-filter-count]");
+	if (!countEl) return;
+	const statusEl = document.querySelector("#mapFilterStatus");
+	const operatorEl = document.querySelector("#mapFilterOperator");
+	const statusAll = statusEl ? statusEl.querySelectorAll("input").length : 0;
+	const operatorAll = operatorEl ? operatorEl.querySelectorAll("input").length : 0;
+	if (statusAll === 0 && operatorAll === 0) {
+		countEl.textContent = "";
+		return;
+	}
+	const statusChecked = statusEl ? statusEl.querySelectorAll("input:checked").length : statusAll;
+	const operatorChecked = operatorEl ? operatorEl.querySelectorAll("input:checked").length : operatorAll;
+	countEl.textContent = (statusChecked === statusAll && operatorChecked === operatorAll)
+		? ""
+		: `（状態 ${statusChecked}/${statusAll}・管制 ${operatorChecked}/${operatorAll}）`;
+}
+
+/** V1 map.js の getStationIcon 相当。状態に応じて data/img/map/*.svg を使う。 */
+function mapStationIcon(station) {
+	const status = Number(station?.status);
+	let iconFile = "other.svg";
+	if (status === 0 && Number(station?.survey_count ?? 0) > 0) {
+		iconFile = "survey.svg";
+	} else if (status === -1) {
+		iconFile = "gone.svg";
+	} else if (status === 1) {
+		iconFile = "ready.svg";
+	} else if (status === 3) {
+		iconFile = "unify.svg";
+	}
+	return window.L.icon({
+		iconUrl: `${base}/data/img/map/${iconFile}`,
+		iconSize: [32, 32],
+		iconAnchor: [16, 32],
+		popupAnchor: [0, -32],
+		className: "station-icon",
+	});
+}
+
+function mapStationPopupHtml(station) {
+	const status = Number(station?.status);
+	const statusText = MAP_STATUS_TEXT[String(status)] ?? "不明";
+	const operatorText = MAP_OPERATOR_TEXT[String(station?.operator ?? "")] ?? String(station?.operator ?? "不明");
+	const title = `[${String(station?.road_code ?? "")}] ${String(station?.road_name ?? "")} - ${String(station?.name ?? "")}局`;
+	return /* html */ `
+		<div style="text-align:center;">
+			<strong>${escHtml(station?.name)}局</strong>
+			<small class="badge status-${status} badge-sm">${escHtml(statusText)}</small>
+			<p>
+				<small>${escHtml(station?.road_code)} ${escHtml(station?.road_name ?? "")}</small><br>
+				<small>管制: ${escHtml(operatorText)}</small>
+			</p>
+			<a href="${detailPath(station)}" class="btn teal" title="${escHtml(title)}"><i class="fa-solid fa-eye"></i> 詳細を見る</a>
+		</div>
+	`;
+}
+
+function renderMapStations(state) {
+	if (!state || mapState !== state || !window.L) return;
+	const L = window.L;
+	state.stationLayer.clearLayers();
+
+	const filter = currentMapFilter();
+	const bounds = L.latLngBounds([]);
+	const stations = state.stations.filter((station) => stationMatchesMapFilter(station, filter));
+	const popupOptions = { maxWidth: 300, minWidth: 150, autoPan: true, closeOnClick: true };
+
+	for (const station of stations) {
+		const popupHtml = mapStationPopupHtml(station);
+		const lineUp = normalizeMapLine(station.line_up);
+		const lineDown = normalizeMapLine(station.line_down);
+
+		if (lineUp.length >= 2) {
+			L.polyline(lineUp, { color: LINE_UP_COLOR, weight: 5 })
+				.bindPopup(popupHtml, popupOptions)
+				.addTo(state.stationLayer);
+			lineUp.forEach((latlng) => bounds.extend(latlng));
+		}
+		if (lineDown.length >= 2) {
+			L.polyline(lineDown, { color: LINE_DOWN_COLOR, weight: 5 })
+				.bindPopup(popupHtml, popupOptions)
+				.addTo(state.stationLayer);
+			lineDown.forEach((latlng) => bounds.extend(latlng));
+		}
+
+		// 上り線を優先し、無ければ下り線の中央に駅マーカーを置く
+		const markerLatLng = mapLineMidpoint(lineUp) ?? mapLineMidpoint(lineDown);
+		if (markerLatLng) {
+			L.marker(markerLatLng, {
+				icon: mapStationIcon(station),
+				title: `[${String(station.road_code ?? "")}] ${String(station.road_name ?? "")} - ${String(station.name ?? "")}局`,
+			})
+				.bindPopup(popupHtml, popupOptions)
+				.addTo(state.stationLayer);
+			bounds.extend(markerLatLng);
+		}
+	}
+
+	// 初回描画時だけ全体が見えるように fitBounds する（フィルタ変更では視点を維持）
+	if (!state.fitted && bounds.isValid()) {
+		state.map.fitBounds(bounds, { padding: [20, 20] });
+		state.fitted = true;
+	}
+}
+
+async function loadMapStations(state) {
+	try {
+		const response = await fetch(apiUrl("/api/map/stations"), {
+			headers: { Accept: "application/json" },
+			cache: "no-store",
+		});
+		if (!response.ok) {
+			console.warn(`[map] /api/map/stations が HTTP ${response.status} を返しました`);
+			return;
+		}
+		const json = await response.json();
+		if (!json || json.status !== true || !Array.isArray(json.data)) {
+			console.warn("[map] /api/map/stations のレスポンス形式が不正です");
+			return;
+		}
+		if (!mapState || mapState !== state) return; // すでに破棄済み
+		state.stations = json.data;
+		renderMapStations(state);
+		updateMapFilterCount();
+	} catch (error) {
+		if (error?.name !== "AbortError") {
+			console.error("[map] 放送局データの取得に失敗しました", error);
+		}
+	}
+}
+
+function destroyMap() {
+	if (!mapState) return;
+	try {
+		mapState.map.remove();
+	} catch (error) {
+		console.error("[map] Leaflet の破棄に失敗しました", error);
+	}
+	mapState = null;
+}
+
+/** Leaflet の CDN 読み込みが遅い場合は、最大10秒待ってから初期化する。 */
+function waitForLeaflet(mapEl) {
+	if (leafletWaitTimer !== null) return;
+	const startedAt = Date.now();
+	leafletWaitTimer = window.setInterval(() => {
+		if (!document.body.contains(mapEl)) {
+			window.clearInterval(leafletWaitTimer);
+			leafletWaitTimer = null;
+			return;
+		}
+		if (window.L) {
+			window.clearInterval(leafletWaitTimer);
+			leafletWaitTimer = null;
+			initMapPage();
+			return;
+		}
+		if (Date.now() - startedAt > 10000) {
+			window.clearInterval(leafletWaitTimer);
+			leafletWaitTimer = null;
+			console.warn("[map] Leaflet が読み込まれないためマップを初期化しません");
+		}
+	}, 200);
+	pageCleanups.push(() => {
+		if (leafletWaitTimer !== null) {
+			window.clearInterval(leafletWaitTimer);
+			leafletWaitTimer = null;
+		}
+	});
+}
+
+function initMapPage() {
+	const mapEl = document.querySelector("#map");
+	if (!mapEl || initializedMapElements.has(mapEl)) return;
+	if (!window.L) {
+		waitForLeaflet(mapEl);
+		return;
+	}
+	initializedMapElements.add(mapEl);
+
+	const L = window.L;
+	const map = L.map("map", {
+		center: [35.652832, 139.839478],
+		zoom: 5,
+	});
+	L.control.scale({ position: "topleft", imperial: false }).addTo(map);
+
+	const baseMaps = {
+		"OpenStreetMap": L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+			attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors',
+			subdomains: "abc",
+			maxZoom: 20,
+			maxNativeZoom: 19,
+		}),
+		"地理院地図": L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png", {
+			attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a>',
+			maxZoom: 20,
+			maxNativeZoom: 18,
+		}),
+		"地理院地図 航空写真": L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg", {
+			attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a>',
+			maxZoom: 20,
+			maxNativeZoom: 18,
+		}),
+		"Google マップ": L.tileLayer("https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}", {
+			attribution: '&copy; <a href="https://developers.google.com/maps/documentation" target="_blank">Google</a>',
+			maxZoom: 20,
+			maxNativeZoom: 19,
+		}),
+		"Google 航空写真": L.tileLayer("https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}", {
+			attribution: '&copy; <a href="https://developers.google.com/maps/documentation" target="_blank">Google</a>',
+			maxZoom: 20,
+			maxNativeZoom: 20,
+		}),
+	};
+	L.control.layers(baseMaps).addTo(map);
+	baseMaps["OpenStreetMap"].addTo(map);
+
+	const stationLayer = L.layerGroup().addTo(map);
+	const state = { map, stationLayer, stations: [], fitted: false };
+	mapState = state;
+
+	// 前回のフィルタ状態を復元してから描画
+	restoreMapFilterState();
+	updateMapFilterCount();
+	loadMapStations(state);
+
+	// チェックボックス変更でクライアント側で再描画（再 fetch しない）
+	const onFilterChange = () => {
+		saveMapFilterState();
+		updateMapFilterCount();
+		renderMapStations(state);
+	};
+	const candidates = [
+		document.querySelector(".map-filter"),
+		document.querySelector("#mapFilterStatus"),
+		document.querySelector("#mapFilterOperator"),
+	].filter(Boolean);
+	const filterTargets = [];
+	for (const candidate of candidates) {
+		if (filterTargets.some((target) => target.contains(candidate))) continue;
+		filterTargets.push(candidate);
+	}
+	filterTargets.forEach((target) => target.addEventListener("change", onFilterChange));
+
+	pageCleanups.push(() => destroyMap());
+}
+
+/* ============================================================
+   検索: Turbo Frame の自動サブミット（input は 300ms デバウンス）
+   ============================================================ */
+
+function initSearchFrame() {
+	const form = document.querySelector('form[data-turbo-frame="search-results"]');
+	if (!form) return;
+
+	const timers = new Set();
+	pageCleanups.push(() => {
+		timers.forEach((timer) => window.clearTimeout(timer));
+		timers.clear();
+	});
+
+	const submit = () => {
+		if (typeof form.requestSubmit === "function") {
+			form.requestSubmit();
+		} else {
+			form.submit();
+		}
+	};
+
+	form.querySelectorAll("input").forEach((input) => {
+		const type = (input.getAttribute("type") || "text").toLowerCase();
+		if (type !== "text" && type !== "search") return;
+		let debounceTimer = null;
+		input.addEventListener("input", () => {
+			if (debounceTimer !== null) window.clearTimeout(debounceTimer);
+			debounceTimer = window.setTimeout(() => {
+				timers.delete(debounceTimer);
+				debounceTimer = null;
+				submit();
+			}, 300);
+			timers.add(debounceTimer);
+		});
+	});
+
+	// セレクト・ラジオ・チェックは即時に反映する
+	form.querySelectorAll("select, input[type=radio], input[type=checkbox]").forEach((element) => {
+		element.addEventListener("change", submit);
+	});
+}
+
+/* ============================================================
+   検索ページ: ペイン切替（都道府県 / 検索）・モード切替・フィルター表示
+   ============================================================ */
+
+/** [data-search-pane] のタブで #searchPanePref / #searchPaneFree を切り替える（V1 と同じ）。 */
+function initSearchPaneTabs() {
+	const buttons = Array.from(document.querySelectorAll("[data-search-pane]"));
+	if (buttons.length === 0) return;
+
+	buttons.forEach((button) => {
+		button.addEventListener("click", () => {
+			const pane = button.dataset.searchPane;
+			buttons.forEach((other) => other.classList.toggle("active", other === button));
+			const prefPane = document.getElementById("searchPanePref");
+			const freePane = document.getElementById("searchPaneFree");
+			if (prefPane) prefPane.style.display = pane === "pref" ? "" : "none";
+			if (freePane) freePane.style.display = pane === "free" ? "" : "none";
+		});
+	});
+}
+
+/** 検索ペイン内のモードタブ（放送局 / ユーザー）の active を切り替える（V1 と同じ見た目）。 */
+function initSearchModeTabs() {
+	const tabs = Array.from(document.querySelectorAll("#searchPaneFree .search-mode-tab"));
+	if (tabs.length === 0) return;
+
+	const searchInput = document.getElementById("searchInput");
+	const filterButton = document.getElementById("filterBtn");
+	const setMode = (mode) => {
+		tabs.forEach((tab) => tab.classList.toggle("active", tab.dataset.mode === mode));
+		if (filterButton) filterButton.style.display = mode === "station" ? "" : "none";
+		if (searchInput) {
+			searchInput.placeholder = mode === "station"
+				? "局名、路線名、ナンバリング、説明など..."
+				: "ユーザー名、ユーザーID、自己紹介など...";
+		}
+	};
+	tabs.forEach((tab) => {
+		tab.addEventListener("click", () => setMode(tab.dataset.mode));
+	});
+}
+
+/**
+ * #filterBtn は #filterOperator（管理会社オプションの隠しデータ）の表示をトグルする。
+ * フェーズ1の /search/results は status / operator を受け付けないため、
+ * V1 のようなフィルターモーダル（適用しても結果に反映されない）は実装しない。
+ */
+function initSearchFilterToggle() {
+	const filterButton = document.getElementById("filterBtn");
+	const filterOperator = document.getElementById("filterOperator");
+	if (!filterButton || !filterOperator) return;
+
+	filterButton.addEventListener("click", () => {
+		const hidden = window.getComputedStyle(filterOperator).display === "none";
+		filterOperator.style.display = hidden ? "" : "none";
+	});
+}
+
+function initSearchPage() {
+	initSearchPaneTabs();
+	initSearchModeTabs();
+	initSearchFilterToggle();
+}
+
+/* ============================================================
+   ページ単位の初期化（DOMContentLoaded / turbo:load から呼ぶ）
+   ============================================================ */
+
+let initializedBody = null;
+let pageCleanups = [];
+
+function runPageCleanups() {
+	if (pageCleanups.length === 0) return;
+	const cleanups = pageCleanups;
+	pageCleanups = [];
+	for (const cleanup of cleanups) {
+		try {
+			cleanup();
+		} catch (error) {
+			console.error(error);
+		}
+	}
+}
+
+function initHamburger() {
+	const hamburger = document.querySelector(".hamburger");
+	const navbar = document.querySelector(".navbar");
+	if (!hamburger || !navbar) return;
+
+	hamburger.addEventListener("click", () => {
+		hamburger.classList.toggle("active");
+		navbar.classList.toggle("open");
+		const expanded = hamburger.getAttribute("aria-expanded") === "true";
+		hamburger.setAttribute("aria-expanded", String(!expanded));
+	});
+
+	document.querySelectorAll(".nav-menu a").forEach((link) => {
+		link.addEventListener("click", () => {
+			hamburger.classList.remove("active");
+			navbar.classList.remove("open");
+			hamburger.setAttribute("aria-expanded", "false");
+		});
+	});
+}
+
+function initBackToTop() {
+	const backToTop = document.querySelector("#back-to-top") || document.querySelector(".back-to-top");
+	if (!backToTop) return;
+
+	const onScroll = () => {
+		backToTop.classList.toggle("fade-in", window.scrollY > 300);
+	};
+	window.addEventListener("scroll", onScroll, { passive: true });
+	pageCleanups.push(() => window.removeEventListener("scroll", onScroll));
+	onScroll();
+
+	backToTop.addEventListener("click", (event) => {
+		event.preventDefault();
+		window.scrollTo({ top: 0, behavior: "smooth" });
+	});
+}
+
+function initModal() {
+	const modal = document.querySelector(".modal");
+	if (!modal) return;
+
+	// 背景クリックで閉じる（進行中モーダルは閉じない。V1 と同じ）
+	modal.addEventListener("click", (event) => {
+		const target = event.target;
+		if (!(target instanceof Element)) return;
+		if (target.closest(".modal-content") || target.closest(".modal-header") || target.closest(".modal-body")) return;
+		if (modal.classList.contains("modal-locked")) return;
+		modalControl(false);
+	});
+}
+
+function initPage() {
+	const body = document.body;
+	if (!body || initializedBody === body) return;
+	initializedBody = body;
+
+	// 通常は turbo:before-cache で実行済みだが、念のため残留を掃除する
+	runPageCleanups();
+
+	// 動作確認（ヘッドレススモークテスト）用マーカー
+	document.documentElement.dataset.turboReady = "1";
+
+	initHamburger();
+	initBackToTop();
+	initModal();
+	ensureImageOverlay();
+	initMapPage();
+	initSearchFrame();
+	initSearchPage();
+}
+
+/* ============================================================
+   グローバルイベント（document レベルなので Turbo 遷移でも1回だけ登録）
+   ============================================================ */
+
+document.addEventListener("click", (event) => {
+	const target = event.target;
+	if (!(target instanceof Element)) return;
+
+	// 設定メニュー（ダークモード切替）
+	const settingButton = target.closest('[data-btn="settingMenu"]');
+	if (settingButton) {
+		event.preventDefault();
+		openSettingsMenu();
+		return;
+	}
+
+	// アカウントメニュー（V2 準備中）
+	const accountButton = target.closest('[data-btn="actMenu"]');
+	if (accountButton) {
+		event.preventDefault();
+		openAccountMenu();
+		return;
+	}
+
+	// 検索: 色・アイコンの説明
+	const searchIconHelpButton = target.closest('[data-btn="search-icon-help"]');
+	if (searchIconHelpButton) {
+		event.preventDefault();
+		openSearchIconHelp();
+		return;
+	}
+
+	// 検索: 指定検索のやり方
+	const matchSearchButton = target.closest('[data-btn="match_search"]');
+	if (matchSearchButton) {
+		event.preventDefault();
+		openMatchSearchHelp();
+		return;
+	}
+
+	// マップ: 地図について
+	const mapDescriptionButton = target.closest('[data-btn="map-desc"]');
+	if (mapDescriptionButton) {
+		event.preventDefault();
+		openMapDescription();
+		return;
+	}
+
+	// フッター: 各高速道路会社のロゴについて（ページ内リンクをモーダル表示）
+	const nexcoLicenseLink = target.closest('[data-btn="nexco-license"]');
+	if (nexcoLicenseLink) {
+		event.preventDefault();
+		event.stopPropagation();
+		openNexcoLicense();
+		return;
+	}
+
+	// 画像拡大
+	const expandableImage = target.closest('img[data-img="click-large"]');
+	if (expandableImage) {
+		event.preventDefault();
+		openImageOverlay(expandableImage);
+		return;
+	}
+	const arrow = target.closest(".nav-arrow");
+	if (arrow) {
+		slideImageOverlay(arrow.dataset.direction);
+		return;
+	}
+	if (target.classList.contains("img-overlay")) {
+		closeImageOverlay();
+		return;
+	}
+
+	// V1 互換: data-click-alert はモーダルでメッセージ表示
+	const clickAlert = target.closest("[data-click-alert]");
+	if (clickAlert) {
+		event.preventDefault();
+		modalControl(true, "メッセージ内容", escHtml(clickAlert.dataset.clickAlert ?? ""));
+	}
+});
+
+document.addEventListener("change", (event) => {
+	const target = event.target;
+	if (target instanceof HTMLInputElement && target.classList.contains("darkmode-checkbox")) {
+		setThemeCookie(target.checked);
+		window.location.reload();
+	}
+});
+
+document.addEventListener("keydown", (event) => {
+	const overlay = document.querySelector(".img-overlay");
+	if (overlay && overlay.classList.contains("show")) {
+		if (event.key === "ArrowLeft") {
+			event.preventDefault();
+			slideImageOverlay("prev");
+			return;
+		}
+		if (event.key === "ArrowRight") {
+			event.preventDefault();
+			slideImageOverlay("next");
+			return;
+		}
+		if (event.key === "Escape") {
+			closeImageOverlay();
+			return;
+		}
+	}
+
+	if (event.key === "Escape") {
+		const toggle = modalToggleElement();
+		const modal = document.querySelector(".modal");
+		if (toggle && toggle.checked && modal && !modal.classList.contains("modal-locked")) {
+			modalControl(false);
+		}
+	}
+});
+
+/* ============================================================
+   Turbo ライフサイクル
+   ============================================================ */
+
+document.addEventListener("turbo:load", () => {
+	document.documentElement.dataset.turboReady = "1";
+	initPage();
+});
+
+document.addEventListener("DOMContentLoaded", initPage);
+
+// キャッシュされる前にページ固有の状態を後始末する
+document.addEventListener("turbo:before-cache", () => {
+	runPageCleanups();
+	destroyMap();
+
+	// モーダルを閉じてロックを解除
+	const modal = document.querySelector(".modal");
+	if (modal) {
+		modal.classList.remove("modal-locked");
+	}
+	modalControl(false);
+
+	// 画像拡大オーバーレイを閉じる（開いた状態をキャッシュしない）
+	const overlay = document.querySelector(".img-overlay");
+	if (overlay) {
+		overlay.classList.remove("show");
+		const overlayImg = overlay.querySelector(".img-overlay-img");
+		if (overlayImg) {
+			overlayImg.style.transform = "";
+			overlayImg.style.opacity = "";
+			overlayImg.removeAttribute("src");
+		}
+	}
+
+	// ハンバーガー / ナビの開閉状態を戻す
+	const hamburger = document.querySelector(".hamburger");
+	const navbar = document.querySelector(".navbar");
+	if (hamburger) {
+		hamburger.classList.remove("active");
+		hamburger.setAttribute("aria-expanded", "false");
+	}
+	if (navbar) navbar.classList.remove("open");
+
+	// 一時アラートを除去
+	document.querySelectorAll(".alert").forEach((alert) => alert.remove());
+});
+

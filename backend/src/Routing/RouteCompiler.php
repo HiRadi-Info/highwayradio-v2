@@ -19,6 +19,11 @@ namespace App\Routing;
 final class RouteCompiler
 {
 	/**
+	 * コンパイル形式のバージョン。構造を変えたら上げる（キャッシュは自動で作り直される）。
+	 */
+	public const VERSION = 1;
+
+	/**
 	 * @param array<string,string> $prefixToDir 名前空間プレフィックス => ディレクトリ
 	 * @return array<string,mixed>
 	 */
@@ -102,7 +107,7 @@ final class RouteCompiler
 		}
 
 		return [
-			'version' => 1,
+			'version' => self::VERSION,
 			'compiled_at' => time(),
 			'sources' => $sources,
 			'paths' => $paths,

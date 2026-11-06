@@ -19,7 +19,8 @@ final class RouteCache
 	{
 		if (is_file($cacheFile)) {
 			$routes = self::read($cacheFile);
-			if (is_array($routes) && (!$debug || !self::isStale($routes, $prefixToDir))) {
+			$versionOk = is_array($routes) && (int) ($routes['version'] ?? 0) === RouteCompiler::VERSION;
+			if ($versionOk && (!$debug || !self::isStale($routes, $prefixToDir))) {
 				return $routes;
 			}
 		}

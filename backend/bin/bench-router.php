@@ -13,6 +13,20 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/src/bootstrap.php';
 require __DIR__ . '/bench_fixtures.php';
 
+// V1 は Composer の PSR-4 autoloader 経由で「存在しない候補クラス」を探すため、
+// 候補ミスごとにファイルシステムへの is_file() が発生する。
+// ベンチでも同じコストを再現する（既存クラスは loaded なので autoloader は呼ばれない）。
+spl_autoload_register(static function (string $class): void {
+	if (!str_starts_with($class, 'BenchFixtures\\')) {
+		return;
+	}
+	$relative = substr($class, strlen('BenchFixtures\\'));
+	$file = __DIR__ . '/bench_fixtures/' . str_replace('\\', '/', $relative) . '.php';
+	if (is_file($file)) {
+		require $file;
+	}
+});
+
 use App\Config;
 use App\Routing\RouteCache;
 use App\Routing\RouteCompiler;
@@ -84,7 +98,7 @@ function benchLegacyMatch(string $uri): void
 	}
 }
 
-$iterations = 100000;
+$iterations = 50000;
 
 // ウォームアップ
 for ($i = 0; $i < 2000; $i++) {
@@ -93,31 +107,57 @@ for ($i = 0; $i < 2000; $i++) {
 	benchLegacyMatch($sample);
 }
 
-$newStart = hrtime(true);
-for ($i = 0; $i < $iterations; $i++) {
-	$sample = $samples[$i % count($samples)];
-	$router->match($sample, 'GET');
+/**
+ * @param list<string> $paths
+ * @return array{ns:int,ops:float,perOp:float}
+ */
+function benchNew(Router $router, array $paths, int $iterations): array
+{
+	$start = hrtime(true);
+	for ($i = 0; $i < $iterations; $i++) {
+		$router->match($paths[$i % count($paths)], 'GET');
+	}
+	$ns = hrtime(true) - $start;
+	return ['ns' => $ns, 'ops' => $iterations / ($ns / 1e9), 'perOp' => $ns / $iterations];
 }
-$newNs = hrtime(true) - $newStart;
 
-$legacyStart = hrtime(true);
-for ($i = 0; $i < $iterations; $i++) {
-	$sample = $samples[$i % count($samples)];
-	benchLegacyMatch($sample);
+/**
+ * @param list<string> $paths
+ * @return array{ns:int,ops:float,perOp:float}
+ */
+function benchLegacy(array $paths, int $iterations): array
+{
+	$start = hrtime(true);
+	for ($i = 0; $i < $iterations; $i++) {
+		benchLegacyMatch($paths[$i % count($paths)]);
+	}
+	$ns = hrtime(true) - $start;
+	return ['ns' => $ns, 'ops' => $iterations / ($ns / 1e9), 'perOp' => $ns / $iterations];
 }
-$legacyNs = hrtime(true) - $legacyStart;
 
-$newPerOp = $newNs / $iterations;
-$legacyPerOp = $legacyNs / $iterations;
-$newOps = $iterations / ($newNs / 1e9);
-$legacyOps = $iterations / ($legacyNs / 1e9);
-$speedup = $legacyPerOp > 0 ? $legacyPerOp / $newPerOp : 0;
+$newResult = benchNew($router, $samples, $iterations);
+$legacyResult = benchLegacy($samples, $iterations);
+
+// 種別ごとの内訳（静的 / 動的 / 未マッチ）
+$newStatic = benchNew($router, ['/', '/map', '/search', '/docs'], $iterations);
+$legacyStatic = benchLegacy(['/', '/map', '/search', '/docs'], $iterations);
+$newDynamic = benchNew($router, ['/docs/%E8%B3%87%E6%96%99', '/detail/C2-%E6%9D%B1%E4%BA%AC'], $iterations);
+$legacyDynamic = benchLegacy(['/docs/%E8%B3%87%E6%96%99', '/detail/C2-%E6%9D%B1%E4%BA%AC'], $iterations);
+$newMiss = benchNew($router, ['/nonexistent-page', '/no/such/deep/path'], $iterations);
+$legacyMiss = benchLegacy(['/nonexistent-page', '/no/such/deep/path'], $iterations);
+
+$speedup = $legacyResult['perOp'] > 0 ? $legacyResult['perOp'] / $newResult['perOp'] : 0;
 
 echo '=== ルーティング ベンチマーク ===' . PHP_EOL;
 echo 'サンプル: ' . count($samples) . ' / 反復: ' . number_format($iterations) . PHP_EOL;
-printf('旧方式シミュレーション (候補列挙+class_exists): %s ops/s (%.0f ns/op)%s', number_format($legacyOps), $legacyPerOp, PHP_EOL);
-printf('新方式 (静的ハッシュ+Trie):                  %s ops/s (%.0f ns/op)%s', number_format($newOps), $newPerOp, PHP_EOL);
+printf('旧方式シミュレーション (候補列挙+class_exists+autoloadミス): %s ops/s (%.0f ns/op)%s', number_format($legacyResult['ops']), $legacyResult['perOp'], PHP_EOL);
+printf('新方式 (静的ハッシュ+Trie):                              %s ops/s (%.0f ns/op)%s', number_format($newResult['ops']), $newResult['perOp'], PHP_EOL);
 printf('高速化: %.2fx%s', $speedup, PHP_EOL);
+echo PHP_EOL . '--- 内訳（高速化）---' . PHP_EOL;
+printf('静的ルート:   %.2fx  (旧 %.0f ns/op → 新 %.0f ns/op)%s', $legacyStatic['perOp'] / $newStatic['perOp'], $legacyStatic['perOp'], $newStatic['perOp'], PHP_EOL);
+printf('動的ルート:   %.2fx  (旧 %.0f ns/op → 新 %.0f ns/op)%s', $legacyDynamic['perOp'] / $newDynamic['perOp'], $legacyDynamic['perOp'], $newDynamic['perOp'], PHP_EOL);
+printf('未マッチURL:  %.2fx  (旧 %.0f ns/op → 新 %.0f ns/op)%s', $legacyMiss['perOp'] / $newMiss['perOp'], $legacyMiss['perOp'], $newMiss['perOp'], PHP_EOL);
+echo PHP_EOL;
 
 // コールドコンパイル時間（コントローラが存在する場合）
 $prefixToDir = ['App\\Controller\\' => HWR_BACKEND . '/src/Controller'];
