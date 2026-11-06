@@ -34,6 +34,8 @@ $entries = is_array($entries ?? null) ? $entries : [];
 	if ($entryUser === '') {
 		$entryUser = '非公開ユーザー';
 	}
+	$entryUserUrl = (string) ($entry['user_url'] ?? ($entry['url'] ?? ''));
+	$entryUserAvatar = (string) ($entry['user_avatar_url'] ?? ($entry['avatar_url'] ?? ''));
 	$changes = is_array($entry['changes'] ?? null) ? $entry['changes'] : [];
 ?>
 					<div class="history-content active"<?php if ($entryId !== ''): ?> id="history-<?= e($entryId) ?>"<?php endif; ?>>
@@ -43,7 +45,7 @@ $entries = is_array($entries ?? null) ? $entries : [];
 <?php else: ?>
 							<span class="badge status-0"><i class="fa-solid fa-pen"></i> <?= e($typeLabel) ?></span>
 <?php endif; ?>
-							<span class="history-content-user"><?= e($entryUser) ?></span>
+							<span class="history-content-user"><?php if ($entryUserUrl !== ''): ?><a href="<?= e($entryUserUrl) ?>"><?php if ($entryUserAvatar !== ''): ?><img src="<?= e($entryUserAvatar) ?>" class="user-icon-small" alt=""> <?php endif; ?><?= e($entryUser) ?></a><?php else: ?><?= e($entryUser) ?><?php endif; ?></span>
 							<time><?= e($entryTime) ?></time>
 						</div>
 						<hr>

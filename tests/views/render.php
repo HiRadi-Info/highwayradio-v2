@@ -225,8 +225,11 @@ $surveys = [
 					'avatar_url' => '/data/img/no-image.avif',
 					'url' => '/user/yu-',
 				],
-				'images' => ['sample-1.avif', 'sample-2.avif'],
-				'audio' => ['sample-1.mp3'],
+				'images' => [
+					'https://img.highwayradio.f5.si/019e997a-1b49-799e-9c5d-938bd9f1b65c/sample-1.avif',
+					'sample-2.avif',
+				],
+				'audio' => ['https://img.highwayradio.f5.si/019e997a-1b49-799e-9c5d-938bd9f1b65c/sample-1.mp3'],
 				'youtube_ids' => ['abcdefghijk'],
 				'memo' => "1行目のメモです。\n2行目のメモです。",
 			],
@@ -512,6 +515,11 @@ renderCase('detail', 'pages/detail', '/detail/E38-%E7%94%B1%E4%BB%81', [
 	'class="iframe-youtube"',
 	'https://img.highwayradio.f5.si/019e997a-1b49-799e-9c5d-938bd9f1b65c/sample-1.avif',
 	'class="survey-audio"',
+	'src="https://img.highwayradio.f5.si/019e997a-1b49-799e-9c5d-938bd9f1b65c/sample-1.avif"',
+	'https://img.highwayradio.f5.si/019e997a-1b49-799e-9c5d-938bd9f1b65c/sample-2.avif',
+	'src="https://img.highwayradio.f5.si/019e997a-1b49-799e-9c5d-938bd9f1b65c/sample-1.mp3"',
+	'<a href="/user/yu-"><img src="/data/img/no-image.avif" class="user-icon-small" alt="𛃤ー / yu-" loading="lazy"> 𛃤ー / yu-</a>',
+	'<span class="auto-img"> テストユーザー</span>',
 	'テストコメントです。',
 	'Google マップで開く',
 	'class="main-side-container"',
@@ -535,6 +543,7 @@ renderCase('detail', 'pages/detail', '/detail/E38-%E7%94%B1%E4%BB%81', [
 	'現地調査を追加',
 	'comment-form',
 	'<th>最終更新日</th>',
+	'https%3A%2F%2F',
 ]);
 
 // map が null のときは地図セクションを出さず、基本情報を全幅にする
@@ -561,6 +570,8 @@ $historyEntries = [
 		'type_label' => '編集',
 		'time' => '2026/08/06 19:08',
 		'user_name' => '𛃤ー / yu-',
+		'user_url' => '/user/yu-',
+		'user_avatar_url' => '/data/img/no-image.avif',
 		'changes' => [
 			[
 				'label' => '説明',
@@ -601,6 +612,7 @@ renderCase('history', 'pages/history', '/history/019e997a-1b49-799e-9c5d-938bd9f
 	'id="history-h-1"',
 	'class="badge status-0"',
 	'class="badge data--1"',
+	'<a href="/user/yu-"><img src="/data/img/no-image.avif" class="user-icon-small" alt=""> 𛃤ー / yu-</a>',
 	'非公開ユーザー',
 	'2026/08/06 19:08',
 	'class="diff-field"',

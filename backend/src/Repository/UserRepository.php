@@ -35,6 +35,31 @@ final class UserRepository
 	}
 
 	/**
+	 * 外部 user_id（例 'yu-'）からユーザーを取得する（アバター用）。
+	 *
+	 * @return array{id:string,user_id:string,name:string,email:string}|null
+	 */
+	public static function findByUserId(string $userId): ?array
+	{
+		$userId = trim($userId);
+		if ($userId === '') {
+			return null;
+		}
+		$stmt = Database::act()->prepare('SELECT id, user_id, name, email FROM users WHERE user_id = ? LIMIT 1');
+		$stmt->execute([$userId]);
+		$row = $stmt->fetch();
+		if (!is_array($row)) {
+			return null;
+		}
+		return [
+			'id' => (string) $row['id'],
+			'user_id' => (string) $row['user_id'],
+			'name' => (string) $row['name'],
+			'email' => (string) ($row['email'] ?? ''),
+		];
+	}
+
+	/**
 	 * ユーザー検索（V1 Api/Search/User.php 相当）。
 	 * 退会・BAN 済み（status=-2）は除外する。
 	 *

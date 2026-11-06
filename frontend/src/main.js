@@ -1170,6 +1170,32 @@ function initSearchPage() {
 }
 
 /* ============================================================
+   詳細ページ: 現地調査の日付タブ切替（V1 js/main.js と同じ）
+   ============================================================ */
+
+/**
+ * .survey-tab をクリックしたら .survey-tab / .survey-content の active を切り替え、
+ * #survey-{data-date} を表示する。要素が無いページでは何もしない。
+ * turbo:load ごとに新しい DOM へ再バインドする（dataset フラグで二重バインド防止）。
+ */
+function initSurveyTabs() {
+	const tabs = Array.from(document.querySelectorAll(".survey-tab"));
+	if (tabs.length === 0) return;
+
+	tabs.forEach((tab) => {
+		if (tab.dataset.surveyTabBound === "1") return;
+		tab.dataset.surveyTabBound = "1";
+		tab.addEventListener("click", () => {
+			document.querySelectorAll(".survey-tab").forEach((other) => other.classList.remove("active"));
+			document.querySelectorAll(".survey-content").forEach((content) => content.classList.remove("active"));
+			tab.classList.add("active");
+			const target = document.getElementById(`survey-${tab.dataset.date ?? ""}`);
+			if (target) target.classList.add("active");
+		});
+	});
+}
+
+/* ============================================================
    ページ単位の初期化（DOMContentLoaded / turbo:load から呼ぶ）
    ============================================================ */
 
@@ -1258,6 +1284,7 @@ function initPage() {
 	ensureImageOverlay();
 	initMapPage();
 	initDetailMap();
+	initSurveyTabs();
 	initSearchFrame();
 	initSearchPage();
 }

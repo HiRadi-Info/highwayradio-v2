@@ -98,6 +98,22 @@ $hasMap = $mapData !== null;
 
 $mapUrl = $base . '/map';
 $hasSidePanel = $statusPanelHtml !== '';
+
+/**
+ * 現地調査の画像・音声 URL を解決する。
+ * pages は完全な URL（https://img.highwayradio.f5.si/...）を渡すことがあるため、
+ * 絶対 URL は再エンコードせずそのまま使う。
+ */
+$resolveSurveyMediaUrl = static function (string $file) use ($stationId): string {
+	$file = trim($file);
+	if ($file === '') {
+		return '';
+	}
+	if (preg_match('#^https?://#i', $file) === 1) {
+		return $file;
+	}
+	return img_cdn_url($stationId, $file);
+};
 ?>
 			<div<?= $hasSidePanel ? ' class="main-side-container"' : '' ?>>
 				<div class="left">
@@ -220,7 +236,7 @@ $hasSidePanel = $statusPanelHtml !== '';
 	$surveyUser = is_array($surveyItem['user'] ?? null) ? $surveyItem['user'] : [];
 	$surveyUserName = (string) ($surveyUser['name'] ?? '');
 	$surveyUserAvatar = (string) ($surveyUser['avatar_url'] ?? '');
-	$surveyUserUrl = (string) ($surveyUser['url'] ?? '');
+	$surveyUserUrl = (string) ($surveyUser['url'] ?? ($surveyUser['user_url'] ?? ''));
 	$surveyImages = is_array($surveyItem['images'] ?? null) ? $surveyItem['images'] : [];
 	$surveyAudio = is_array($surveyItem['audio'] ?? null) ? $surveyItem['audio'] : [];
 	$surveyYoutubeIds = is_array($surveyItem['youtube_ids'] ?? null) ? $surveyItem['youtube_ids'] : [];
@@ -238,11 +254,19 @@ $hasSidePanel = $statusPanelHtml !== '';
 <?php endif; ?>
 										<h4>画像</h4>
 <?php foreach ($surveyImages as $imageIndex => $imageFile): ?>
-										<img src="<?= e(img_cdn_url($stationId, (string) $imageFile)) ?>" height="300" data-img="click-large" data-desc="<?= e((string) ($imageIndex + 1)) ?>枚目の現地画像 (<?= e($surveyDateLabel) ?>)" alt="<?= e((string) ($imageIndex + 1)) ?>枚目の現地画像 (<?= e($surveyDateLabel) ?>)" loading="lazy">
+<?php $imageSrc = $resolveSurveyMediaUrl((string) $imageFile); ?>
+<?php if ($imageSrc === ''): ?>
+<?php continue; ?>
+<?php endif; ?>
+										<img src="<?= e($imageSrc) ?>" height="300" data-img="click-large" data-desc="<?= e((string) ($imageIndex + 1)) ?>枚目の現地画像 (<?= e($surveyDateLabel) ?>)" alt="<?= e((string) ($imageIndex + 1)) ?>枚目の現地画像 (<?= e($surveyDateLabel) ?>)" loading="lazy">
 <?php endforeach; ?>
 										<h4>音声</h4>
 <?php foreach ($surveyAudio as $audioFile): ?>
-										<audio controls preload src="<?= e(img_cdn_url($stationId, (string) $audioFile)) ?>" class="survey-audio"></audio>
+<?php $audioSrc = $resolveSurveyMediaUrl((string) $audioFile); ?>
+<?php if ($audioSrc === ''): ?>
+<?php continue; ?>
+<?php endif; ?>
+										<audio controls preload src="<?= e($audioSrc) ?>" class="survey-audio"></audio>
 <?php endforeach; ?>
 										<h4>メモ</h4>
 										<p><?= nl2br(e($surveyMemo)) ?></p>

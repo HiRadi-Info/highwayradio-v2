@@ -550,3 +550,18 @@ V1 の参照ファイル索引:
 ### 13.4 その他
 - /user/{user_id} を準備中ページ（200）として追加（name: user）。
 - scripts/dev-router.php: URLエンコードされた日本語ファイル名を rawurldecode してから静的ファイル判定する（相互リンク画像の404解消。Apache本番は従来通り）。
+---
+
+## 14. フェーズ1.7（/detail 現地調査の指摘対応）
+
+- DetailController の survey item['user'] を拡張: name, user_id, url(/user/{user_id}), avatar_url(/api/act/img?id=...)。
+- HistoryController の entries に user_id / user_url / user_avatar_url を追加。
+- 新規ルート GET /api/act/img（name: api.act.img, query id=外部user_id）:
+  - 非公開ユーザー（profile_visibility 14）は「?」のSVG
+  - V1 data/account/{内部id}/avatar.avif（avatar_source=upload）があれば image/avif 配信（ETag/Last-Modified/Cache-Control）
+  - それ以外は名前の頭文字 + 決定的背景色のSVGプレースホルダ（V1 Api/Act/Img.php 準拠・外部通信なし）
+- /detail 現地調査:
+  - 画像/音声URLは既に絶対URLなら再エンコードしない（従来 img_cdn_url の二重適用で https%3A%2F%2F... になっていたバグ修正）
+  - ユーザーは /user/{user_id} へのリンク + アバター画像を表示（V1同等）
+  - 日付タブは JS で .survey-tab / .survey-content の active を切り替える
+- /history のユーザー表示もリンク + アバター化

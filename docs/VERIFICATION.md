@@ -102,3 +102,24 @@
 - docs/screenshots/v2/v2-detail.png（世代行・更新バッジ・施設更新年・地図・サイドバー）
 - docs/screenshots/v2/v2-link.png（相互リンク画像）
 - docs/screenshots/v2/v2-search-filter.png（ユーザー検索タブ）
+---
+
+## フェーズ1.7 追加検証（2026-11-07 / /detail 現地調査の指摘対応）
+
+### 修正
+- 現地調査の日付タブが動かない: frontend に V1 同等のタブ切替（.survey-tab → #survey-{date} の active 切替、turbo:load 再バインド）を実装。
+- ユーザーリンクがない: 現地調査・更新履歴のユーザーを /user/{user_id} へのリンク + アバター画像表示に。アバターAPI GET /api/act/img?id=...（V1 Api/Act/Img.php 準拠・外部通信なし。頭文字SVG/非公開「?」/アップロードAVIF配信）を新設。
+- 画像URLがエンコードされて見れない: 現地調査の画像・音声URLに img_cdn_url を二重適用していたため https%3A%2F%2F... になっていた。絶対URLはそのまま、相対ファイル名のみ img_cdn_url で解決するよう修正。
+
+### 最終検証結果
+| 検証 | 結果 |
+|---|---|
+| PHP lint | 93ファイル エラー0 |
+| ルーター / ビュー / リポジトリ | 38/38、26/26、57/57 OK |
+| HTTPスモーク | 12ページ + assets OK |
+| E2E（全85チェック） | **85/85 OK** |
+| ルート数 | 静的26 / 動的末端4 / 名前付き30（/api/act/img 追加） |
+| PHP warning/notice（HTTP由来） | 0件 |
+
+- 現地調査: 日付タブ切替、ユーザーリンク（/user/yu-）、アバター画像（/api/act/img?id=yu- 200 image/svg+xml）、画像URL 3件が https://img.highwayradio.f5.si/{uuid}/... で非エンコード配信を確認。
+- 更新履歴: ユーザーリンク+アバター表示。

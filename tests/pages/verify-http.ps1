@@ -175,6 +175,20 @@ Assert 'search page user results' ($userIndex.body.Contains('検索結果') -and
 $userPage = Get-Http '/user/yu-'
 Assert 'coming-soon /user/{id}' ($userPage.code -eq 200 -and $userPage.body.Contains('準備中') -and $userPage.body.Contains('ユーザー'))
 
+# --- task-14: アバター / 現地調査ユーザーリンク ---
+$avatar = Get-Http '/api/act/img?id=yu-'
+Assert 'avatar svg 200' ($avatar.code -eq 200 -and $avatar.contentType -match 'image/svg\+xml' -and $avatar.body.Contains('<svg') -and $avatar.body.Contains('<rect'))
+$avatarHidden = Get-Http '/api/act/img?id=nakui'
+Assert 'avatar hidden svg' ($avatarHidden.code -eq 200 -and $avatarHidden.body.Contains('?') -and $avatarHidden.body.Contains('#e5e7eb'))
+$avatarMissing = Get-Http '/api/act/img?id=no-such-user'
+Assert 'avatar missing svg' ($avatarMissing.code -eq 200 -and $avatarMissing.body.Contains('<svg') -and (-not $avatarMissing.body.Contains('<rect')))
+$avatarNoId = Get-Http '/api/act/img'
+Assert 'avatar no id 400' ($avatarNoId.code -eq 400)
+$detail14 = Get-Http ('/detail/' + $encodedIchikawa)
+Assert 'detail survey user link/avatar' ($detail14.body.Contains('/user/yu-') -and $detail14.body.Contains('/api/act/img?id=yu-'))
+$history14 = Get-Http ('/history/' + $encodedIchikawa)
+Assert 'history user link/avatar' ($history14.body.Contains('/user/yu-') -and $history14.body.Contains('/api/act/img?id=yu-'))
+
 $homePage = Get-Http '/'
 Assert 'home topic' ($homePage.body.Contains('今日のトピック'))
 Assert 'home notices' ($homePage.body.Contains('お知らせ'))

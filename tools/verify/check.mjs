@@ -254,6 +254,39 @@ try {
 	check('detail: generation rows', detailEnh.thTexts.some((t) => t.includes('世代')), JSON.stringify(detailEnh.thTexts));
 	check('detail: facility updated year row', detailEnh.thTexts.some((t) => t.includes('施設更新年') || t.includes('施設廃止年') || t.includes('施設統合年')), JSON.stringify(detailEnh.thTexts));
 	check('detail: last-updated row removed', !detailEnh.thTexts.includes('最終更新日'), JSON.stringify(detailEnh.thTexts));
+
+	// survey tabs / user links / image URLs
+	const surveyState = await page.evaluate(() => {
+		const imageSrcs = Array.from(document.querySelectorAll('.survey-content img[src*="img.highwayradio.f5.si"]')).map((img) => img.getAttribute('src') || '');
+		return {
+			tabs: document.querySelectorAll('.survey-tab').length,
+			contents: document.querySelectorAll('.survey-content').length,
+			activeTab: document.querySelector('.survey-tab.active')?.getAttribute('data-date') || '',
+			userLinks: document.querySelectorAll('.survey-content a[href^="/user/"]').length,
+			avatarImgs: document.querySelectorAll('.survey-content img[src*="/api/act/img"]').length,
+			imageSrcs: imageSrcs.slice(0, 3),
+			encodedCount: imageSrcs.filter((src) => /%3A/i.test(src) || src.includes('https%3A') || src.split('/').length > 7).length,
+		};
+	});
+	check('detail survey: date tabs', surveyState.tabs >= 2 && surveyState.contents >= 2, JSON.stringify({ tabs: surveyState.tabs, contents: surveyState.contents }));
+	check('detail survey: user link', surveyState.userLinks > 0, 'links=' + surveyState.userLinks);
+	check('detail survey: avatar image', surveyState.avatarImgs > 0, 'avatars=' + surveyState.avatarImgs);
+	check('detail survey: image urls not double-encoded', surveyState.imageSrcs.length > 0 && surveyState.encodedCount === 0, surveyState.imageSrcs.join(' | '));
+	if (surveyState.tabs >= 2) {
+		const tabDates = await page.evaluate(() => Array.from(document.querySelectorAll('.survey-tab')).map((tab) => tab.dataset.date || ''));
+		await page.locator('.survey-tab').nth(1).click();
+		await page.waitForTimeout(350);
+		const switched = await page.evaluate((date) => ({
+			activeTab: document.querySelector('.survey-tab.active')?.getAttribute('data-date') || '',
+			activeContent: document.querySelector('.survey-content.active')?.id || '',
+		}), tabDates[1]);
+		check('detail survey: tab switching works', switched.activeTab === tabDates[1] && switched.activeContent === 'survey-' + tabDates[1], JSON.stringify(switched));
+	}
+	const avatarResp = await context.request.fetch(BASE + '/api/act/img?id=yu-');
+	check('avatar endpoint: image response', avatarResp.status() === 200 && (avatarResp.headers()['content-type'] || '').includes('image/'), avatarResp.status() + ' ' + (avatarResp.headers()['content-type'] || ''));
+	await page.locator('.survey-tabs').scrollIntoViewIfNeeded().catch(() => {});
+	await page.waitForTimeout(500);
+	await page.screenshot({ path: path.join(OUT, 'v2-detail-survey.png'), fullPage: false }).catch(() => {});
 	await shot(page, 'detail');
 	if (detailEnh.historyHref) {
 		const historyResp = await page.goto(BASE + detailEnh.historyHref, { waitUntil: 'load' });
@@ -261,6 +294,8 @@ try {
 		check('history: status 200', !!historyResp && historyResp.status() === 200, String(historyResp && historyResp.status()));
 		const historyHtml = await page.content();
 		check('history: page rendered', historyHtml.includes('更新履歴') || historyHtml.includes('まだ更新履歴'));
+		const historyUserLinks = await page.evaluate(() => document.querySelectorAll('.history-content a[href^="/user/"]').length);
+		check('history: user links', historyUserLinks > 0, 'links=' + historyUserLinks);
 		await shot(page, 'history');
 	}
 

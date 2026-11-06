@@ -173,12 +173,14 @@ final class DetailController
 			$userId = (string) ($row['user'] ?? '');
 			$user = $users[$userId] ?? null;
 			$userName = $user !== null ? UserPrivacy::displayName((string) $user['id'], (string) $user['name']) : '非公開ユーザー';
+			$externalUserId = $user !== null ? (string) ($user['user_id'] ?? '') : '';
 
 			$grouped[$dateKey]['items'][] = [
 				'user' => [
 					'name' => $userName,
-					'avatar_url' => '',
-					'url' => null,
+					'user_id' => $externalUserId,
+					'url' => $externalUserId !== '' ? url('user', ['user_id' => $externalUserId]) : null,
+					'avatar_url' => $externalUserId !== '' ? url('api.act.img', ['id' => $externalUserId]) : '',
 				],
 				'images' => $images,
 				'audio' => $audio,

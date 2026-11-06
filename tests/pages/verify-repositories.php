@@ -20,6 +20,7 @@ use App\Support\DocsRenderer;
 use App\Support\EditHistory;
 use App\Support\FacilityEstimator;
 use App\Support\GeoLine;
+use App\Support\UserAvatar;
 use App\Support\UserPrivacy;
 
 $ok = 0;
@@ -253,6 +254,24 @@ check('UserRepository::search(yu)', function (): string {
 	return 'total=' . $r['total'] . ' ids=' . json_encode(array_column($r['rows'], 'user_id'));
 });
 check('UserRepository::search(escape %)', fn (): int => UserRepository::search('%', 1)['total']);
+
+// --- task-14: アバター / 履歴ユーザー情報 ---
+check('UserRepository::findByUserId(yu-)', function (): string {
+	$user = UserRepository::findByUserId('yu-');
+	return $user === null ? 'null' : $user['id'] . ' / ' . $user['user_id'] . ' / ' . $user['name'];
+});
+check('UserRepository::findByUserId(不明)', fn (): string => UserRepository::findByUserId('no-such-user') === null ? 'null' : 'found');
+check('UserAvatar::displayName', function (): string {
+	return UserAvatar::displayName('𛃤ー / yu-') . ' | ' . UserAvatar::displayName('なくいー') . ' | ' . UserAvatar::displayName('John Doe');
+});
+check('UserAvatar::colors deterministic', function (): string {
+	$user = ['name' => 'テスト', 'user_id' => 'test-user', 'email' => 'test@example.com'];
+	$a = UserAvatar::colors($user);
+	$b = UserAvatar::colors($user);
+	return $a['background'] . ' / ' . $a['color']
+		. ' / same=' . ($a === $b ? 'yes' : 'no')
+		. ' / hex=' . (preg_match('~^[0-9a-f]{6}$~', $a['background']) === 1 ? 'yes' : 'no');
+});
 
 echo "\n--- OK: {$ok} / NG: {$ng} ---\n";
 exit($ng === 0 ? 0 : 1);

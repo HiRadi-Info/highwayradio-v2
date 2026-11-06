@@ -42,12 +42,16 @@ final class HistoryController
 		foreach ($rows as $row) {
 			$user = $users[$row['user']] ?? null;
 			$hidden = $user === null || UserPrivacy::isHidden((string) $user['id']);
+			$externalUserId = $user !== null ? (string) ($user['user_id'] ?? '') : '';
 			$entries[] = [
 				'id' => (string) $row['id'],
 				'type' => in_array($row['type'], ['create', 'edit'], true) ? $row['type'] : 'edit',
 				'type_label' => EditHistory::typeLabel($row['type']),
 				'time' => EditHistory::time($row['created_at']),
-				'user_name' => $hidden ? '非公開ユーザー' : (string) $user['name'],
+				'user_name' => $hidden ? '非公開ユーザー' : (string) ($user['name'] ?? '非公開ユーザー'),
+				'user_id' => $externalUserId,
+				'user_url' => $externalUserId !== '' ? url('user', ['user_id' => $externalUserId]) : null,
+				'user_avatar_url' => $externalUserId !== '' ? url('api.act.img', ['id' => $externalUserId]) : '',
 				'changes' => EditHistory::presentChanges($row['changes']),
 			];
 		}
