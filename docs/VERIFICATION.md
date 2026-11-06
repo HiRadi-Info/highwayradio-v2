@@ -133,3 +133,13 @@
 - E2E: 周辺の局 4件・リンク・距離表示・現在局の除外を確認（87/87 OK）。
 - HTTPスモーク: 13ページ + assets OK（周辺の局マーカー追加）。
 - PHP warning/notice: 0件。
+---
+
+## フェーズ1.9 追加検証（2026-11-07 / 地図移動データ）
+
+- 設定メニュー: 「地図移動データの削除」ボタン、確認モーダル、削除後の localStorage クリアを確認。
+- /map: 地図ドラッグ後に localStorage "saveLatLng"（{latlng:{lat,lng},z}）が保存されることを確認。
+- 保存済みデータ（東京中心 z11）を入れて再読み込みすると z11 タイルで復元されることを確認（fitBounds 上書きなし）。
+- URLハッシュ（#lat&lng&z）からの復元・ハッシュ無し時の既定表示も確認。
+- E2E: **91/91 OK**、PHP warning/notice 0。
+- スクリーンショット: docs/screenshots/v2/v2-settings.png（設定メニュー）

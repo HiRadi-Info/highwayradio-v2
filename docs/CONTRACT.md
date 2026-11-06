@@ -573,3 +573,13 @@ V1 の参照ファイル索引:
   list<['id'=>string,'name'=>string,'url'=>string,'numbering_url'=>string,'road_name'=>string,'distance_text'=>string]>
 - StationRepository::nearby(lat, lng, excludeId, limit=4): map 全行の上り/下りライン始点・終点の中点までの距離（haversine）を計算し、近い順に最大4件。現在の局は除外。座標が無い局は対象外。
 - pages/detail.php: 現地調査とコメントの間に「周辺の局」セクション（h2 + .tile-container）。各タイルは V1 同様に 局名 / ナンバリング画像 + 道路名 / 距離。0件時は「周辺に局はありません。」。
+---
+
+## 16. フェーズ1.9（地図移動データの復活）
+
+- /map の初期表示位置は「URLハッシュ（#lat=..&lng=..&z=..）→ localStorage の地図移動データ → 既定位置（35.652832, 139.839478 / zoom 5）」の順で復元する（V1 map.js 同等）。
+  - 地図移動データを復元した場合は初回の fitBounds で視点を上書きしない。
+- 地図を移動（moveend）すると localStorage "saveLatLng" に {latlng:{lat,lng}, z} を保存する（V1 互換）。
+- 設定メニューに「地図移動データの削除」ボタンを追加（V1 js/main.js の remove-latlng 相当）。
+  - 確認モーダル（OK/キャンセル）→ localStorage.removeItem("saveLatLng") → 完了アラート。
+  - モーダル内のボタンでモーダル本体を書き換えるため、クリックイベントの伝播を止めて背景クリック判定で閉じないようにする。

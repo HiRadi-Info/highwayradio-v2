@@ -148,6 +148,58 @@ try {
 	check('map: filter changes layers', afterFilter !== beforeFilter, 'before=' + beforeFilter + ' after=' + afterFilter);
 	await shot(page, 'map');
 
+	// ---------- Settings: map movement data (save/restore/delete) ----------
+	await page.locator('[data-btn="settingMenu"]').first().click();
+	await page.waitForTimeout(400);
+	const settingsState = await page.evaluate(() => ({
+		title: (document.querySelector('.modal-title')?.textContent || '').trim(),
+		hasRemove: !!document.querySelector('[data-btn="remove-latlng"]'),
+	}));
+	check('settings: map movement data delete button', settingsState.title.includes('設定') && settingsState.hasRemove, JSON.stringify(settingsState));
+	if (settingsState.hasRemove) {
+		await page.evaluate(() => { localStorage.setItem('saveLatLng', JSON.stringify({ latlng: { lat: 35.68, lng: 139.76 }, z: 11 })); });
+		await page.locator('[data-btn="remove-latlng"]').click();
+		await page.waitForTimeout(400);
+		const confirmOpen = await page.evaluate(() => (document.querySelector('.modal-title')?.textContent || '').trim() === '地図移動データの削除');
+		await page.locator('[data-modal="1"]').click();
+		await page.waitForTimeout(600);
+		const removedValue = await page.evaluate(() => localStorage.getItem('saveLatLng'));
+		check('settings: delete map movement data', confirmOpen && removedValue === null, 'confirm=' + confirmOpen + ' value=' + String(removedValue));
+	}
+
+	// 地図を動かすと localStorage saveLatLng に保存される
+	await page.evaluate(() => localStorage.removeItem('saveLatLng'));
+	const mapBox = await page.locator('#map').boundingBox().catch(() => null);
+	if (mapBox) {
+		const centerX = mapBox.x + mapBox.width / 2;
+		const centerY = mapBox.y + mapBox.height / 2;
+		await page.mouse.move(centerX, centerY);
+		await page.mouse.down();
+		await page.mouse.move(centerX + 90, centerY + 60, { steps: 8 });
+		await page.mouse.up();
+		await page.waitForTimeout(900);
+	}
+	const savedAfterDrag = await page.evaluate(() => {
+		try {
+			const value = JSON.parse(localStorage.getItem('saveLatLng') || 'null');
+			return !!(value && value.latlng && Number.isFinite(Number(value.latlng.lat)) && Number.isFinite(Number(value.latlng.lng)) && Number.isFinite(Number(value.z)));
+		} catch (error) { return false; }
+	});
+	check('map: saves movement data on move', savedAfterDrag, 'localStorage saveLatLng');
+
+	// 保存済みの地図移動データから視点が復元される（fitBounds で上書きされない）
+	await page.evaluate(() => { localStorage.setItem('saveLatLng', JSON.stringify({ latlng: { lat: 35.681236, lng: 139.767125 }, z: 11 })); });
+	const savedViewResp = await page.goto(BASE + '/map', { waitUntil: 'load' });
+	await waitTurbo(page);
+	await page.waitForSelector('#map .leaflet-container', { timeout: 20000 }).catch(() => {});
+	await page.waitForTimeout(1800);
+	const restoreState = await page.evaluate(() => {
+		const tiles = Array.from(document.querySelectorAll('#map .leaflet-tile')).map((tile) => tile.getAttribute('src') || '');
+		return { status: document.readyState, tileCount: tiles.length, z11: tiles.filter((src) => /\/11\//.test(src)).length };
+	});
+	check('map: restores saved movement data', !!savedViewResp && restoreState.tileCount > 0 && restoreState.z11 > 0, JSON.stringify(restoreState));
+	await page.evaluate(() => localStorage.removeItem('saveLatLng'));
+
 	// ---------- Search (Turbo Frame) ----------
 	await page.goto(BASE + '/search', { waitUntil: 'load' });
 	await waitTurbo(page);

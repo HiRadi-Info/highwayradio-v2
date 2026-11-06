@@ -175,6 +175,7 @@ function openSettingsMenu() {
 			<span>ダークモード</span>
 		</div>
 		<hr>
+		<button class="btn red" data-btn="remove-latlng"><i class="fa-solid fa-trash"></i> 地図移動データの削除</button>
 		<pre>${escHtml(siteVersionLabel())}</pre>
 	`);
 }
@@ -405,6 +406,8 @@ function closeImageOverlay() {
 const LINE_UP_COLOR = "#0063c6";
 const LINE_DOWN_COLOR = "#009ec6";
 const MAP_FILTER_STORAGE_KEY = "mapFilter";
+/** V1 互換の地図移動データ（最後に表示した中心座標・ズーム）の localStorage キー。 */
+const MAP_VIEW_STORAGE_KEY = "saveLatLng";
 
 const MAP_STATUS_TEXT = {
 	"-2": "不明",
@@ -519,6 +522,49 @@ function restoreMapFilterState() {
 function saveMapFilterState() {
 	try {
 		localStorage.setItem(MAP_FILTER_STORAGE_KEY, JSON.stringify(currentMapFilter()));
+	} catch (error) {
+		// localStorage が使えない環境では何もしない
+	}
+}
+
+/** URL ハッシュの地図位置（#lat=..&lng=..&z=..）を読む（V1 map.js の hashUrlInit 相当）。 */
+function readMapViewFromHash() {
+	const params = new URLSearchParams(location.hash.substring(1));
+	const latValue = params.get("lat");
+	const lngValue = params.get("lng");
+	const zoomValue = params.get("z");
+	if (latValue === null || lngValue === null || zoomValue === null) return null;
+	if (latValue === "" || lngValue === "" || zoomValue === "") return null;
+	const lat = Number(latValue);
+	const lng = Number(lngValue);
+	const zoom = Number(zoomValue);
+	if (!Number.isFinite(lat) || !Number.isFinite(lng) || !Number.isFinite(zoom)) return null;
+	return { lat, lng, zoom };
+}
+
+/** 保存済みの地図移動データ（localStorage saveLatLng、V1 互換）を読む。 */
+function readSavedMapView() {
+	try {
+		const saved = JSON.parse(localStorage.getItem(MAP_VIEW_STORAGE_KEY) || "null");
+		if (!saved || !saved.latlng) return null;
+		const lat = Number(saved.latlng.lat);
+		const lng = Number(saved.latlng.lng);
+		const zoom = Number(saved.z);
+		if (!Number.isFinite(lat) || !Number.isFinite(lng) || !Number.isFinite(zoom)) return null;
+		return { lat, lng, zoom };
+	} catch (error) {
+		return null;
+	}
+}
+
+/** 地図の現在位置を地図移動データとして保存する（V1 map.js の hashUrlChange 相当）。 */
+function saveMapView(map) {
+	const center = map.getCenter();
+	try {
+		localStorage.setItem(MAP_VIEW_STORAGE_KEY, JSON.stringify({
+			latlng: { lat: center.lat, lng: center.lng },
+			z: map.getZoom(),
+		}));
 	} catch (error) {
 		// localStorage が使えない環境では何もしない
 	}
@@ -758,9 +804,12 @@ function initMapPage() {
 	initializedMapElements.add(mapEl);
 
 	const L = window.L;
+	// URLハッシュ（共有リンク）→ 保存済みの地図移動データ → 既定位置の順で復元する（V1 同等）。
+	const restoredView = readMapViewFromHash() ?? readSavedMapView();
+	const initialView = restoredView ?? { lat: 35.652832, lng: 139.839478, zoom: 5 };
 	const map = L.map("map", {
-		center: [35.652832, 139.839478],
-		zoom: 5,
+		center: [initialView.lat, initialView.lng],
+		zoom: initialView.zoom,
 	});
 	L.control.scale({ position: "topleft", imperial: false }).addTo(map);
 
@@ -769,8 +818,12 @@ function initMapPage() {
 	baseMaps["OpenStreetMap"].addTo(map);
 
 	const stationLayer = L.layerGroup().addTo(map);
-	const state = { map, stationLayer, stations: [], fitted: false };
+	// 地図移動データを復元した場合は初回の fitBounds で視点を上書きしない。
+	const state = { map, stationLayer, stations: [], fitted: restoredView !== null };
 	mapState = state;
+
+	// 地図を動かしたら、その位置を地図移動データとして保存する（V1 同等）。
+	map.on("moveend", () => saveMapView(map));
 
 	// 前回のフィルタ状態を復元してから描画
 	restoreMapFilterState();
@@ -1305,11 +1358,24 @@ document.addEventListener("click", (event) => {
 	const target = event.target;
 	if (!(target instanceof Element)) return;
 
-	// 設定メニュー（ダークモード切替）
+	// 設定メニュー（ダークモード切替・地図移動データ削除）
 	const settingButton = target.closest('[data-btn="settingMenu"]');
 	if (settingButton) {
 		event.preventDefault();
 		openSettingsMenu();
+		document.querySelector('[data-btn="remove-latlng"]')?.addEventListener("click", async (event) => {
+			// モーダル内で body を書き換えるため、イベントが背景クリック判定へ届いて閉じるのを防ぐ
+			event.preventDefault();
+			event.stopPropagation();
+			const ok = await modalConfirm("地図移動データの削除", "<p>本当に削除しますか？</p>");
+			if (!ok) return;
+			try {
+				localStorage.removeItem(MAP_VIEW_STORAGE_KEY);
+			} catch (error) {
+				// localStorage が使えない環境では何もしない
+			}
+			showAlert("地図移動データを削除しました", "success");
+		});
 		return;
 	}
 
