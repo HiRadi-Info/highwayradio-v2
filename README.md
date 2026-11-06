@@ -1,0 +1,40 @@
+# ハイウェイラジオ 情報まとめ V2
+
+PHP SSR + Hotwire Turbo（先読み / View Transitions）で作り直した次世代版。
+当面の UI は V1 と同一（UI 刷新は後フェーズ）。ルーティングは属性ルート＋コンパイル済みキャッシュ。
+
+## 構成
+- backend/ : PHP アプリ本体（App\ 名前空間 / src, views, bin, config.php）
+- frontend/ : Vite プロジェクト（Turbo・CSS・JS。ビルド先は public/assets）
+- public/ : docroot（index.php, .htaccess, assets, data/img, favicon 等）
+- storage/ : ルートキャッシュ・ログ
+- docs/ : ARCHITECTURE.md / CONTRACT.md
+- tests/ : ルーター単体テスト
+
+## ローカル起動
+~~~powershell
+# 依存関係（初回のみ）
+cd backend; composer install; cd ..
+cd frontend; npm install; npm run build; cd ..
+
+# ルートキャッシュ生成
+php backend/bin/route-cache.php
+
+# 開発サーバー（http://127.0.0.1:8080）
+powershell -File scripts/dev.ps1
+~~~
+
+## 本番配備（Apache）
+- ドキュメントルートを public/ に向ける（サブディレクトリ配備なら BASE_PATH を設定）。
+- .htaccess が全リクエストを index.php へ転送する。
+- ルートキャッシュはデプロイ時に php backend/bin/route-cache.php を実行する。
+
+## テスト
+~~~powershell
+php tests/run.php
+php backend/bin/bench-router.php
+powershell -File scripts/smoke.ps1
+~~~
+
+## 環境変数
+.env.example を .env にコピーして設定する。DB は V1 と共用の読み取り専用、DATA_DIR は V1 の data を参照する。

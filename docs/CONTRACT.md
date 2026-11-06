@@ -1,0 +1,447 @@
+# V2 実装コントラクト（Lead 確定版）
+
+最終更新: 2026-11-06 / Lead
+このファイルに書かれた API・データ形・所有権・受入基準に従う。逸脱が必要なら Lead に相談する。
+
+---
+
+## 1. スコープ（フェーズ1）
+
+- PHP SSR + Hotwire Turbo + 先読み + View Transitions の基盤。
+- 属性ルート＋コンパイル済みキャッシュによる新 Route 実装（旧 Route の総当たりを廃止）。
+- 主要公開ページを V1 と同等 UI で実装:
+  - 必須: /, /about-site, /map（+ /api/map/stations）, /search（+ /search/results）, /docs, /docs/{title}, /detail/{id}, 404/403/500
+  - 余力: /notice, /terms, /privacy, /version, /link, /contact, /sitemap.xml
+- DB は V1 の MySQL を読み取り専用で共用。ファイルは V1 の data ディレクトリを読み取り参照。
+- 今回対象外: アカウント/認証/投稿/編集/いいね/通知の書込、AI、conpane、管理画面、API 全体の移植、UI 刷新。
+
+---
+
+## 2. 所有権（write scopes）
+
+| 担当 | 編集してよい範囲 |
+|---|---|
+| Lead | docs/, AGENTS.md, README.md, .env*, .gitignore, backend/config.php, backend/composer.json, backend/src/{App.php,Config.php,bootstrap.php,Http/,Routing/,View/,Asset/,Database/}, backend/bin/, public/index.php, public/.htaccess, public/robots.txt, scripts/, storage/, tests/ |
+| frontend-ui | frontend/, public/assets/, public/data/, public/favicon.ico, public/favicon.png, public/favicon.avif, public/manifest.webmanifest |
+| views | backend/resources/views/, tests/views/ |
+| pages | backend/src/Controller/, backend/src/Repository/, backend/src/Support/, backend/src/Data/, tests/pages/ |
+
+- 担当外ファイルを編集しない。必要なら Lead に send_message。
+- 共有ファイル（docs/ など）の変更は Lead のみ。
+- public/assets/ と public/data/ は生成物・コピー。手編集しない。
+
+---
+
+## 3. 環境・起動
+
+| 項目 | 値 |
+|---|---|
+| V2 ルート | C:\Users\user\Documents\highwayradio-v2 |
+| V1 参照ルート | C:\Users\user\Documents\highwayradio（編集禁止） |
+| PHP | C:\xampp\php\php.exe（php -v で 8.5.2） |
+| Node/npm | node v26 / npm 12（frontend-ui が使用） |
+| DB | 127.0.0.1:3306 / user root / pass なし / DB名は .env 参照 |
+| V2 開発サーバー | php -S 127.0.0.1:8080 -t public scripts/dev-router.php |
+| ポート80 | V1 の Apache（触らない） |
+
+- 8080 は Lead が常時起動する。落ちている場合は各担当が 8081 / 8082 等で自前起動してよい（最後に停止）。
+- 共通コマンド:
+  - php backend/bin/route-cache.php （ルート再コンパイル）
+  - php tests/run.php （ルーター単体テスト）
+  - php backend/bin/bench-router.php （旧方式との比較ベンチ）
+  - powershell -File scripts/smoke.ps1 （HTTP スモーク）
+  - cd frontend; npm install; npm run build （アセット生成）
+
+---
+
+## 4. コア API（Lead 実装・確定）
+
+### 4.1 コントローラ
+
+~~~php
+<?php
+declare(strict_types=1);
+namespace App\Controller;
+
+use App\Http\Request;
+use App\Http\Response;
+use App\Routing\Route;
+use App\View\View;
+
+final class MapController {
+	#[Route('/map', name: 'map', methods: ['GET'])]
+	public function index(Request $request): Response {
+		return View::render('pages/map', [
+			'title' => '放送マップ',
+			'status_panel_html' => '',
+		]);
+	}
+}
+~~~
+
+- コントローラは引数なしコンストラクタで new される。依存は静的メソッドか自前 new で解決。
+- Route 属性: #[Route(path, name:, methods:, requirements:, priority:)]
+  - path: 先頭 / 必須。{name} で1セグメントパラメータ。末尾スラッシュは正規化される。
+  - name: URL 生成用。全ルートで一意。
+  - methods: 大文字配列。GET ルートは HEAD も自動で受ける。
+  - requirements: ['id' => '[0-9a-fA-F-]{36}'] のような正規表現（\A...\z で判定）。
+- メソッドシグネチャ: 第1引数 Request、以降パスパラメータを path 内の出現順に型付きで受け取る。
+- 戻り値は Response 必須（string を返すと 500 になるので注意）。
+
+### 4.2 Request / Response
+
+~~~php
+$request->path();          // 正規化済みパス（base 除去・末尾スラッシュ除去、"/" はそのまま）
+$request->method();        // GET / POST ...
+$request->query('q', '');  // ?q=
+$request->cookie('isDark');
+$request->header('Turbo-Frame');
+$request->isTurboFrame();  // Turbo-Frame ヘッダ有無
+$request->basePath();      // "" または "/sub"
+
+Response::html(string $body, int $status = 200, array $headers = []);
+Response::json(mixed $data, int $status = 200);
+Response::redirect(string $url, int $status = 302);
+Response::make(string $body, int $status, array $headers);
+$response->withHeader('X-Test', '1');
+~~~
+
+### 4.3 View / ヘルパー
+
+~~~php
+View::render('pages/home', $data): Response            // layout/app.php でラップ
+View::partial('components/station-tile', $data): string
+View::renderPartial('components/search-results', $data): Response // レイアウト無し
+View::exists('pages/home'): bool
+~~~
+
+テンプレートで常に使える変数: $base（"" か "/sub"）, $isDark（bool）, $version（string）
+グローバル関数:
+- e($value): string （HTML エスケープ。属性は e() で OK）
+- asset('app.js' | 'style.css' | 'dark.css' | 'docs.css'): string
+- url('route-name', ['param' => 値]): string （BASE 込み）
+- static_url('data/img/Header.avif'): string （BASE 込み）
+- img_url('Header.avif'): string（= static_url('data/img/' . name)）
+- content_path('public/利用規約.md'): string （V1 data ディレクトリ配下の実パス）
+- img_cdn_url($id, $file): string
+- config('database.host'), config('img_cdn')
+- current_path(): string （正規化済みパス）
+
+### 4.4 例外・エラー
+
+- 未マッチ: RouteNotFoundException → App が View::render('errors/404', ['title'=>'404 Not Found']) を 404 で返す。
+- メソッド不一致: MethodNotAllowedException → 405（Allow ヘッダ付き）で View::render('errors/405')。
+- その他 Throwable: 500 で View::render('errors/500')（debug 時はログに詳細）。
+- /api/* のエラーは JSON（{"status":false,"error":"..."}）。
+- App はビューテンプレートが無い場合のフォールバック HTML を内蔵している（views は errors/404.php 等を用意する）。
+
+### 4.5 DB（読み取り専用）
+
+~~~php
+use App\Database\Database;
+$pdo = Database::map();     // highwayradio_map
+$pdo = Database::detail();  // highwayradio_detail
+$pdo = Database::notice();  // highwayradio_notice
+$pdo = Database::act();     // highwayradio_act（ユーザー名参照のみ）
+$pdo = Database::comment(); // highwayradio_comment
+$stmt = $pdo->prepare('SELECT ... WHERE id = ?');
+$stmt->execute([$id]);
+$rows = $stmt->fetchAll();  // FETCH_ASSOC
+~~~
+
+- 書き込みクエリ禁止（UPDATE/INSERT/DELETE/DDL）。
+- テーブル名・カラムは V1 のスキーマに従う（V1 の src/router・src/function.php を参照）。
+
+---
+
+## 5. ルート一覧（実装対象）
+
+| path | name | methods | Controller::method | 備考 |
+|---|---|---|---|---|
+| / | home | GET | HomeController::index | トピック局・お知らせ3件 |
+| /about-site | about-site | GET | AboutSiteController::index | 静的 |
+| /map | map | GET | MapController::index | Leaflet + フィルタ。status_panel_html |
+| /api/map/stations | api.map.stations | GET | MapApiController::stations | 全70局のJSON（下記6.3） |
+| /search | search | GET | SearchController::index | 都道府県グリッド＋検索フォーム |
+| /search/results | search.results | GET | SearchController::results | Turbo Frame 用部分HTML（レイアウト無し） |
+| /docs | docs | GET | DocsController::index | 資料一覧 |
+| /docs/{title} | docs.show | GET | DocsController::show | タイトルで取得（URLエンコード） |
+| /detail/{id} | detail | GET | DetailController::show | 道路コード-局名 または UUID |
+| /notice | notice | GET | NoticeController::index | 余力枠 |
+| /terms | terms | GET | StaticController::terms | 余力枠（md） |
+| /privacy | privacy | GET | StaticController::privacy | 余力枠（md） |
+| /version | version | GET | StaticController::version | 余力枠（md） |
+| /link | link | GET | StaticController::link | 余力枠（静的HTML） |
+| /contact | contact | GET | StaticController::contact | 余力枠（フォームUIのみ） |
+| /sitemap.xml | sitemap | GET | SitemapController::index | 余力枠（XML Response） |
+
+- 404 用のキャッチオールルートは登録しない（Router が未マッチを 404 にする）。
+- /about は /docs へ 301 リダイレクト（トピック資料がある場合のみ。無ければ /about-site へ）。
+
+---
+
+## 6. ページ別データ契約
+
+配列キーは snake_case。ビューはこの形だけを前提にする。値はすべてプレーン値（HTML を入れる場合はキー名に _html を付ける）。
+
+### 6.0 共通コンポーネントのデータ形
+
+stationTile（components/station-tile.php）:
+~~~php
+[
+ 'id' => string, 'name' => string, 'url' => string,
+ 'thumbnail_url' => string,   // 無ければ static_url('data/img/no-image.avif')
+ 'numbering_url' => string,   // 例 static_url('data/img/numbering/E1.avif')、無ければ ""
+ 'road_name' => string, 'operator_html' => string,  // 信頼済みHTML（V1 operatorHtml 移植）
+ 'operator' => string,
+ 'status' => int, 'status_text' => string,
+ 'survey_count' => int, 'img_count' => int, 'audio_count' => int,
+ 'pref_name' => string,
+]
+~~~
+
+noticeItem（components/notice-item.php）:
+~~~php
+['id'=>string,'title'=>string,'type_label'=>string,'date'=>'Y/m/d','url'=>string]
+~~~
+
+prefTile（components/pref-tile.php）:
+~~~php
+['code'=>int,'name'=>string,'station_count'=>int,'surveyed_count'=>int,'rate'=>int,'heat'=>int,
+ 'message'=>string,'message_type'=>'good'|'warning'|'critical'|'special','url'=>string]
+~~~
+
+docsCard（components/docs-card.php）:
+~~~php
+['id'=>string,'title'=>string,'url'=>string,'excerpt'=>string,'thumbnail_url'=>string,
+ 'updated_at'=>'Y/m/d','tags'=>string[],'author_name'=>string,'like_count'=>int]
+~~~
+
+### 6.1 HomeController::index → pages/home.php
+~~~php
+[
+ 'title' => 'Top',
+ 'meta' => ['description' => string, 'noindex' => bool, 'og_image' => ?string], // optional
+ 'topic' => ?stationTile,     // 今日のトピック（getTopicStation 移植）
+ 'notices' => noticeItem[],   // 最新3件
+]
+~~~
+- 残り（挨拶・情報提供・タイル群・情報板）はテンプレート内の静的マークアップ。V1 src/router/Home.php の HTML を移植。
+- 情報板の動的更新はフェーズ1では静的プレースホルダで可。
+
+### 6.2 MapController::index → pages/map.php
+~~~php
+[
+ 'title' => '放送マップ',
+ 'status_panel_html' => string, // V1 statusPanelHtml() 移植（信頼済みHTML）。右カラム用
+]
+~~~
+- 左カラムのフィルタUIは V1 src/router/Map.php のマークアップをそのまま移植（id は #mapFilterStatus / #mapFilterOperator / #map / .map-filter-count を維持）。
+- JS は /api/map/stations を1回 fetch して描画（frontend-ui 実装）。
+
+### 6.3 MapApiController::stations → JSON
+~~~json
+{"status":true,"data":[{"id":"...","name":"...","road_code":"E1","road_name":"東名高速道路",
+ "operator":"c-nexco-1","status":0,"pref":13,"description":"...",
+ "line_down":[[139.1,35.1],[139.2,35.2]],"line_up":[[139.1,35.1]],
+ "survey_count":0,"img_count":0,"audio_count":0,"updated_at":"2026-01-01 00:00:00"}]}
+~~~
+- line_down / line_up は [[lng,lat],...]。DB の LINESTRING をパースして変換。
+- 座標が取れない行は line_down / line_up を [] にしてよい。
+- CORS 不要。Content-Type: application/json。
+
+### 6.4 SearchController::index → pages/search.php
+~~~php
+[
+ 'title' => '検索',
+ 'status_panel_html' => string,
+ 'prefs' => prefTile[],       // 47都道府県（V1 PREF_GROUPS 相当）。調査率・ヒート・メッセージは V1 function.php の prefSurveyStatus 等を移植
+ 'q' => string, 'pref' => ?int, 'mode' => 'pref'|'free',
+ 'results' => null or resultsShape,
+]
+~~~
+resultsShape（検索フォーム送信後の初期表示なら index に、Turbo Frame なら results に）:
+~~~php
+['q'=>string,'pref_name'=>?string,'total'=>int,'page'=>int,'per_page'=>int,
+ 'items'=>stationTile[],'pagination'=>['prev'=>?string,'next'=>?string,'page_count'=>int]]
+~~~
+
+### 6.5 SearchController::results → components/search-results.php（レイアウト無し）
+- 戻り値は View::renderPartial('components/search-results', ['title'=>'検索結果','results'=>resultsShape])
+- Turbo Frame id="search-results" の中身のみ返す。
+- クエリ: ?q=...&pref=...&page=...&mode=...
+
+### 6.6 DocsController::index → pages/docs/index.php
+~~~php
+['title'=>'資料','docs'=>docsCard[],'tags'=>string[]]
+~~~
+- データ元: content_path('internal/docs/*.json') を走査し、status=published のみ。V1 src/docs.php の docsAll/docsFilter 等を参考に必要部分を移植。
+- サンプルは2件ある（.docs.lock は無視）。
+
+### 6.7 DocsController::show → pages/docs/show.php
+~~~php
+['title'=>string /* 資料タイトル */,
+ 'doc'=>['id'=>string,'title'=>string,'html'=>string /* 本文HTML（サニタイズ済み・信頼）*/,
+         'toc_html'=>string,'tags'=>string[],'updated_at'=>'Y/m/d','author_name'=>string,
+         'like_count'=>int,'thumbnail_url'=>string,'url'=>string],
+ 'related'=>docsCard[]]
+~~~
+- 見つからなければ RouteNotFoundException を投げず、404 Response を自前で返してよい（App の 404 と同じ見た目にすること）。推奨: throw new \App\Routing\RouteNotFoundException()。
+- 本文は V1 docsRender 相当（Markdown → HTML → サニタイズ）。Parsedown は backend/vendor に導入済み。
+
+### 6.8 DetailController::show → pages/detail.php
+~~~php
+[
+ 'title' => $station['name'].'局',
+ 'station' => [
+   'id','name','road_code','road_name','numbering_url','operator_html',
+   'status'=>int,'status_text'=>string,'data_status'=>int,'data_status_text'=>string,
+   'description_html'=>string, 'kp1','kp2','ic1','ic2','cable_text'=>'',
+   'pref_name','updated_at'=>'Y/m/d','started_at'=>'Y/m/d','closed_at'=>'Y/m/d',
+   'like_count'=>int, 'move_to'=>null|['name'=>string,'url'=>string],
+ ],
+ 'google_maps_url'=>string,
+ 'facilities'=>[['code'=>string,'name'=>string,'description'=>string]],
+ 'surveys'=>[['date'=>'Y-m-d','date_label'=>'Y/m/d',
+              'items'=>[['user'=>['name'=>string,'avatar_url'=>string,'url'=>?string],
+                         'images'=>string[], 'audio'=>string[], 'youtube_ids'=>string[],
+                         'memo'=>string]]]],
+ 'comments'=>[['name'=>string,'date'=>'Y/m/d','content_html'=>string]],
+]
+~~~
+- 読み取り専用。編集/お気に入り/コメント投稿の UI は表示しないか、無効化してよい（V1 完全再現はフェーズ2）。
+- 現地調査の画像・音声 URL は img_cdn_url($id,$file) を使う。
+- 旧 V1 src/router/Detail.php の SQL・表示項目を参考にする。
+
+### 6.9 NoticeController::index（余力枠） → pages/notice.php
+~~~php
+['title'=>'お知らせ','notices'=>[['id'=>string,'title'=>string,'type_label'=>string,'date'=>'Y/m/d','html'=>string]]]
+~~~
+
+### 6.10 StaticController（余力枠）
+- terms / privacy / version: ['title'=>string,'html'=>string] → pages/static/legal.php
+  - content_path('public/利用規約.md') 等を Parsedown で HTML 化。version は APP_VERSION を表示。
+- link: ['title'=>'相互リンク'] → pages/static/link.php（V1 src/router/Link.php を移植）
+- contact: ['title'=>'お問い合わせ'] → pages/static/contact.php（フォームUIのみ。送信処理はフェーズ2）
+- /about: docsFindByTitle('ハイウェイラジオとは') があれば資料URLへ 301、無ければ /about-site へ 301。
+
+---
+
+## 7. ビュー契約（views 担当）
+
+- テンプレートパス: backend/resources/views/
+  - layout/app.php
+  - partials/head.php, partials/header.php, partials/footer.php, partials/modal.php, partials/scripts.php（任意分割）
+  - components/station-tile.php, notice-item.php, pref-tile.php, docs-card.php, search-results.php
+  - pages/home.php, about-site.php, map.php, search.php, docs/index.php, docs/show.php, detail.php, notice.php, static/legal.php, static/link.php, static/contact.php
+  - errors/404.php, errors/403.php, errors/405.php, errors/500.php
+- V1 の HTML をできるだけそのまま移植する。CSS クラス名・id・data 属性・aria 属性を変えない（frontend-ui の JS/CSS が依存）。
+- layout/app.php の head に必ず含める:
+  - meta charset / viewport / site-base（値 $base）
+  - meta name="view-transition" content="same-origin"
+  - title: ハイウェイラジオ 情報まとめ | {title}
+  - description / og 系（V1 index.php 相当。$meta で上書き可）
+  - asset('style.css') の link、$isDark のとき asset('dark.css') の link（data-turbo-track="reload"）
+  - docs ページのみ asset('docs.css')
+  - FontAwesome / Google Fonts / Leaflet の CDN link（V1 と同じ。Leaflet CSS は全ページで可）
+  - asset('app.js') を script type="module" で読み込む
+- body 直下の構造は V1 index.php と同等: div.page > header / main / footer、モーダル、back-to-top。
+  - V1 の #loading オーバーレイと .page-fade は使わない（Turbo と競合するため）。
+- main 内: alert2・h1（titleFlag 相当）・本文。V1 は titleFlag で h1 を出し分けていた。V2 はページごとに title 表示要否を 'show_title' => bool（既定 true）で制御してよい。
+- ナビゲーション: V1 index.php の $nav と同じ7項目。現在地は current_path() で active 判定。
+- 全リンクは通常の a href でよい（Turbo が処理）。ダウンロードや外部リンクはそのまま。
+- 検索ページ: form は action=url('search.results') method=GET、data-turbo-frame="search-results" を付ける。turbo-frame id="search-results" 内に components/search-results 相当の結果を初期表示。
+- モーダルは V1 と同じ input#modal-terms + .modal 構造を維持（frontend-ui の JS が操作）。
+- 画像パスは必ず e(static_url('data/img/...')) または e(img_url(...)) を使う（base 対応）。
+- 外部 URL は target="_blank" rel="noopener noreferrer"。
+
+---
+
+## 8. フロントエンド契約（frontend-ui 担当）
+
+### 8.1 Vite
+- frontend/package.json、type: module。dependencies: @hotwired/turbo（8.x）。devDependencies: vite。
+- vite.config.mjs:
+  - build.outDir: ../public/assets
+  - build.emptyOutDir: true
+  - build.manifest: true
+  - build.rollupOptions.input: { app: src/main.js, style: src/styles/style.css, dark: src/styles/dark.css, docs: src/styles/docs.css }
+- 出力 manifest（public/assets/.vite/manifest.json）のキーは src/main.js 等。config の aliases で論理名に対応済み。
+- CSS は V1 css/style.css・dark.css・docs.css をコピーして調整する。font は Google Fonts CDN のまま（V1 と同じ）。
+- public/data/img へ V1 data/img を丸ごとコピー（215ファイル, 約11.9MB）。favicon.ico/png/avif、manifest.webmanifest も public/ にコピー（V1 ルート直下）。
+- public/robots.txt は Lead が作成。触らない。
+- Turbo 用に V1 CSS の #loading / .page-fade 系は不要（残っていても害はないが、レイアウトには出さない）。
+- Turbo progress bar のスタイルを追加: .turbo-progress-bar { height: 3px; background: #2d7ef7; z-index: 9999; }
+- View Transitions: サーバー側 meta で有効。必要なら ::view-transition-old/new の調整 CSS を追加。header/footer を view-transition-name で固定してよい（任意）。
+- dark.css は V1 では条件付き読込（サーバーが cookie で出し分け）。V2 もサーバー側条件付き + link に data-turbo-track="reload"。テーマ切替 JS は cookie を書いて location.reload() でよい（V1 踏襲）。
+
+### 8.2 main.js（src/main.js）
+- import * as Turbo from '@hotwired/turbo';（バンドル）
+- 初期化は turbo:load と初回 DOMContentLoaded の両方で行う（二重初期化ガード付き）。
+- turbo:before-cache で後始末（Leaflet 破棄、モーダルを閉じる、スクロール位置系の後始末）。
+- 実装する操作（V1 の見た目を保つ範囲）:
+  - ハンバーガーメニュー開閉（V1 の CSS クラスに合わせる。V1 js/main.js を参照）
+  - モーダル制御: 設定メニュー（data-btn="settingMenu"）からダークモード切替 UI を出す。アカウントメニュー（data-btn="actMenu"）は「V2 準備中」表示。
+  - モーダルは input#modal-terms をトグルする V1 方式を維持。showAlert / modalControl 相当を移植。
+  - back-to-top ボタンの表示制御とスクロール
+  - 画像拡大オーバーレイ（V1 js/img-overlay.js を Turbo 対応で移植）
+  - マップページ: #map があれば Leaflet 初期化。fetch('/api/map/stations') → line_up/line_down を polyline（up #0063c6 / down #009ec6）、駅マーカー（divIcon は V1 map.js を参考）。フィルタ #mapFilterStatus / #mapFilterOperator のチェック状態で再描画、件数バッジ更新。popup に局名・道路・ステータス・/ detail へのリンク。fitBounds。
+  - 検索ページ: Turbo Frame の自動サブミット（input の debounce 300ms 任意）。フォーム送信ボタンは Turbo 任せ。
+- 外部スクリプト（Leaflet）はレイアウトの head で CDN defer 読込（V1 と同じ）。Turbo 遷移で再実行されない前提で、グローバル L の有無を確認して使う。
+- window.Turbo を export せずとも Turbo.start() は import 時に自動。動作確認用に document.documentElement.dataset.turboReady = '1' を turbo:load 時に設定してよい（スモークテストが参照）。
+
+### 8.3 受入
+- npm run build が成功し、public/assets/.vite/manifest.json に app.js / style.css / dark.css / docs.css が存在。
+- ヘッドレス Edge（C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe --headless --disable-gpu --dump-dom URL）でトップページの DOM に data-turbo-ready="1" が現れ、JS エラーで停止しないこと。
+- /map で .leaflet-container と polyline（svg path）が DOM に現れること。
+
+---
+
+## 9. DB・データの参照元
+
+| 用途 | 参照 |
+|---|---|
+| map テーブル | highwayradio_map.map（SELECT のみ） |
+| detail / gps_report | highwayradio_detail.detail 等 |
+| お知らせ | highwayradio_notice.list（for IN ('normal','all')） |
+| ユーザー名 | highwayradio_act.users（SELECT id,user_id,name のみ） |
+| コメント | highwayradio_comment.comment（カラムは V1 src/router/Api/Comment.php 等を参照） |
+| 資料 JSON | content_path('internal/docs/') |
+| 規約等 md | content_path('public/利用規約.md') 等 |
+| 調査画像 | img_cdn_url($detailId, $file)（https://img.highwayradio.f5.si/...） |
+| V1 定数 BASE / VERSION | V2 では $base / $version / url() / asset() を使う |
+
+V1 の参照ファイル索引:
+- 共通関数: C:\Users\user\Documents\highwayradio\src\function.php
+- 資料: src\docs.php / src\router\Docs.php
+- 各ページ: src\router\{Home,AboutSite,Map,Search,Detail,Link,Terms,Privacy,Version,Contact}.php
+- レイアウト: index.php（head/header/footer/modal）
+- CSS/JS: css\style.css, css\dark.css, css\docs.css, js\main.js, js\map.js, js\img-overlay.js, js\show.js
+- DB スキーマ: MySQL 本体（SHOW CREATE TABLE）と src\router\Api\*.php
+
+---
+
+## 10. 受入基準（全体）
+
+1. php -l 全ファイルエラーなし。
+2. php backend/bin/route-cache.php が正常終了し、ルート数・静的/動的件数を表示。
+3. php tests/run.php が全テスト成功（Lead 作成のルーターテスト）。
+4. 8080 の開発サーバーで以下が HTTP 200（404 系は 404）:
+   - /, /about-site, /map, /search, /docs, /docs/ハイウェイラジオとは（存在する資料タイトル）, /detail/...（実在データ）, /api/map/stations
+   - /nonexistent → 404 ページ
+5. HTML に meta view-transition / asset('app.js') / style.css が含まれる。
+6. マップページで Leaflet が描画され、フィルタが動く。
+7. 検索が Turbo Frame で結果だけ更新される（ヘッダーが再描画されない）。
+8. PHP の warning / notice / deprecation が storage/logs に出ない（読み取り系）。
+9. ベンチ: php backend/bin/bench-router.php で新方式が旧方式シミュレーションより高速。
+
+---
+
+## 11. 協業プロトコル
+
+- 着手前に team_task_list で自分のタスクを確認し、team_task_update (action=claim) する。
+- 作業完了時: 変更ファイル一覧・検証コマンド結果・残課題を send_message で Lead へ。その後 team_task_update (action=complete)。
+- 他担当のファイルに変更が必要になった場合は、勝手に編集せず Lead に理由と必要変更を送る。
+- ブロッカー（コア API の不足・データ形の不一致）は即 Lead へ。判断を待たずに進められない場合のみ待機。
+- 1回のターンで大きすぎる作業は分割し、進捗を細かく共有する。
+- 同じファイルを2人で同時編集しない。Task の write_scopes を守る。

@@ -1,0 +1,20 @@
+# dependencies
+/backend/vendor/
+/frontend/node_modules/
+
+# build output
+/public/assets/
+
+# environment
+/.env
+
+# runtime
+/storage/cache/*.php
+/storage/logs/*
+!/storage/cache/.gitignore
+!/storage/logs/.gitignore
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log

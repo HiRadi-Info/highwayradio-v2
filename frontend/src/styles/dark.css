@@ -1,0 +1,1234 @@
+:root {
+	--ai-bg: #0e1a14;
+	--ai-surface: #12221a;
+	--ai-sidebar-bg: #0f1a13;
+	--ai-header-bg: rgba(18, 34, 26, 0.85);
+	--ai-border: #2a3a2e;
+	--ai-accent: #4caf50;
+	--ai-accent-2: #66bb6a;
+	--ai-accent-soft: #1a2f1e;
+	--ai-accent-glow: rgba(76, 175, 80, 0.22);
+	--ai-text: #e0e0e0;
+	--ai-muted: #9db5a3;
+	--ai-user-bubble: linear-gradient(135deg, #1b5e20, #2e7d32);
+	--ai-user-text: #ffffff;
+	--ai-assistant-bubble: #16261c;
+	--ai-tool-bg: #15241a;
+	--ai-tool-border: #2a4a30;
+	--ai-tool-text: #8fd69a;
+	--ai-code-bg: #0b120d;
+	--ai-inline-code: rgba(255, 255, 255, 0.08);
+	--ai-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+	--ai-danger: #ef5350;
+	--ai-think-bg: #24312a;
+	--ai-think-border: #35453c;
+	--ai-think-text: #9db5a3;
+}
+
+/* 全体のベースカラー */
+body {
+	background: #0e1a14;
+	color: #e0e0e0;
+}
+
+/* ページ遷移のすりガラス（ライトは css/style.css） */
+.page-fade {
+	background: rgba(14,26,20,0.5);
+}
+
+.logo a {
+	color: #c8e6c9;
+}
+
+/* メイン領域 */
+main {
+	background: #0e1a14;
+}
+
+/* フッター */
+footer {
+	background: #1a221e;
+	color: #a0b8a4;
+}
+
+.footer-content h3 {
+	color: #c8e6c9;
+}
+
+.footer-links a,
+a.footer-link-license {
+	color: #a5d6a7;
+}
+
+.footer-links a:hover,
+a.footer-link-license:hover {
+	color: #c8e6c9;
+}
+
+.copyright {
+	border-top-color: #2a3a2e;
+	color: #a0b8a4;
+}
+
+/* ナビゲーションメニュー（モバイル展開時） */
+@media (max-width: 767px) {
+	.navbar {
+		backdrop-filter: blur(10px);
+	}
+	.nav-menu a {
+		border-bottom-color: rgba(200, 230, 201, 0.1);
+	}
+}
+
+/* テーブル関連 */
+table,
+tr,
+th,
+td {
+	border-color: #3a5a3e;
+}
+
+hr {
+	background: #2a3a2e;
+}
+
+/* 引用ブロック */
+blockquote {
+	background-color: #1a2a1e;
+	border-left-color: #4caf50;
+	box-shadow: 0px 5px 5px -4px rgba(0, 0, 0, 0.3);
+}
+
+/* 目次（TOC） */
+.toc {
+	background-color: #1a2a1e;
+	border-left-color: #4caf50;
+	box-shadow: 0px 5px 5px -4px rgba(0, 0, 0, 0.3);
+}
+
+.toc a {
+	color: #81c784;
+}
+
+/* リンク */
+a {
+	color: #66bb6a;
+}
+
+a:hover {
+	color: #a5d6a7;
+}
+
+/* テキストカラークラス */
+
+.text-default {
+	color: #e0e0e0;
+}
+
+/* 検索結果 */
+.search-snippet {
+	color: #a0b8a4;
+}
+
+.search-results mark {
+	background: #81c784;
+	color: #1a2a1e;
+}
+
+.search-form input,
+.search-form select {
+	background: #1a221e;
+	color: #e0e0e0;
+	border: 1px solid #3a5a3e;
+}
+
+.search-form input:focus,
+.search-form select:focus {
+	border-color: #66bb6a;
+	box-shadow: 0 0 0 3px rgba(102, 187, 106, 0.2);
+}
+
+/* ボタン */
+button,
+.btn {
+	background: #388e3c;
+	color: #fff;
+}
+
+.btn.outline {
+	background: transparent;
+	color: #66bb6a;
+	border-color: #66bb6a;
+}
+
+.btn.outline:hover {
+	background: #388e3c;
+	color: #fff;
+}
+
+/* タイル */
+.tile {
+	background: #121a16;
+	border-color: #2a3a2e;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.tile h2,
+.tile h2 a,
+.tile h3,
+.tile h3 a {
+	color: #ffffff;
+}
+
+.tile p {
+	color: #aaa;
+}
+
+/* 統合検索：都道府県タイル（調査率・集計アイコン・ステータス） */
+.tile.pref-heat .pref-rate {
+	color: #ebffe0;
+}
+
+.tile.pref-heat .pref-stats span {
+	color: #aaa;
+}
+
+.tile.pref-heat .pref-status.type-good { color: #86efac; }
+.tile.pref-heat .pref-status.type-warning { color: #fcd34d; }
+.tile.pref-heat .pref-status.type-critical { color: #fca5a5; }
+.tile.pref-heat .pref-status.type-special { color: #93c5fd; }
+.tile.pref-heat .pref-status.type-neutral { color: #d1d5db; }
+
+a.tile:hover {
+	filter: brightness(0.85);
+}
+
+a.tile:active {
+	filter: brightness(0.8);
+}
+
+/* タイルの特殊背景色 */
+.tile.logout {
+	background-color: #2a1e1e;
+	border-color: #4a2a2a;
+}
+
+.tile.admin {
+	background-color: #1a2e1e;
+	border-color: #2a4a2e;
+}
+
+.tile.notice-admin {
+	background-color: #2a2e1e;
+	border-color: #4a4a2a;
+}
+
+/* 通知アイテム */
+.notice-item {
+	background: #121a16;
+	border-color: #2a3a2e;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.notice-item h3 {
+	color: #c8e6c9;
+}
+
+.notice-item p {
+	color: #a0b8a4;
+}
+
+/* アラート */
+.alert {
+	background: #1a221e;
+	color: #f0f0f0;
+}
+
+.alert.error {
+	background: #a52a2a;
+}
+
+.alert.warning {
+	background: #b8860b;
+	color: #fff;
+}
+
+.alert.success {
+	background: #2e7d32;
+}
+
+.alert.info {
+	background: #0f6b7a;
+}
+
+.alert2 {
+	background: #1a221e;
+	border-color: #0e1a14;
+}
+
+/* 詳細/要約要素 */
+details {
+	background: #0f1712;
+	border-color: #2a3a2e;
+}
+
+details:hover {
+	border-color: #66bb6a;
+	box-shadow: 0 2px 8px rgba(102, 187, 106, 0.2);
+}
+
+summary {
+	background: #0f1812;
+	color: #81c784;
+}
+
+summary:hover {
+	background: #1a2a1e;
+}
+
+details[open] summary {
+	background: #388e3c;
+	color: #fff;
+}
+
+details[open] summary:hover {
+	background: #43a047;
+}
+
+details details {
+	background: #1a2220;
+}
+
+details details summary {
+	background: #2a3a2e;
+	color: #a5d6a7;
+}
+
+details details[open] summary {
+	background: #388e3c;
+	color: #fff;
+}
+
+/* 入力フォーム関連 */
+.input,
+select,
+option,
+textarea {
+	background-color: #0f1712;
+	color: #e0e0e0;
+	border-color: #203122;
+}
+
+input[type="file"]::file-selector-button {
+	background: #388e3c;
+	color: #fff;
+	border-color: #66bb6a;
+}
+
+input[type="file"]::file-selector-button:hover {
+	background: #2a3a2e;
+	color: #c8e6c9;
+}
+
+::picker(select) {
+	border: 1.5px solid #3a5a3e;
+	background-color: #0f1712;
+}
+
+option:hover {
+	background-color: #2e4a2e;
+	color: #81c784;
+}
+
+select:has(option:disabled:checked) {
+	color: #999;
+}
+
+optgroup {
+	color: #c8e6c9;
+}
+
+option:checked {
+	background-color: #388e3c;
+	color: #ffffff;
+}
+
+.input:focus,
+select:focus,
+textarea:focus {
+	border-color: #66bb6a;
+	box-shadow: 0 0 0 3px rgba(102, 187, 106, 0.2);
+}
+
+.input-label {
+	color: #a5d6a7;
+}
+
+/* チェックボックス/ラジオボタン */
+.input[type="checkbox"],
+.input[type="radio"] {
+	border-color: #66bb6a;
+	background-color: #1a221e;
+}
+
+.input[type="checkbox"]:checked {
+	background-color: #66bb6a;
+}
+
+.input[type="radio"]:checked::after {
+	background-color: #66bb6a;
+}
+
+/* スライダートグル */
+.slider {
+	background: #3a5a3e;
+}
+
+input:checked + .slider {
+	background: #66bb6a;
+}
+
+/* プロフィールカード */
+.profile-container {
+	background-color: #121a16;
+	box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+}
+
+.profile-header {
+	background-color: #2e7d32;
+}
+
+.profile-other {
+	color: #a0b8a4;
+}
+
+.profile-body li {
+	color: #c8e6c9;
+}
+
+.profile-footer {
+	border-top-color: #2a3a2e;
+}
+
+.login-date {
+	color: #a0b8a4;
+}
+
+/* 現地調査・詳細セクション */
+.detail-section {
+	background: #131d18;
+	border-color: #2a3a2e;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.detail-section h2 {
+	border-bottom-color: #4caf50;
+	color: #c8e6c9;
+}
+
+.detail-section table th,
+.detail-section table td {
+	border-bottom-color: #2a3a2e;
+}
+
+.detail-section table th {
+	color: #a5d6a7;
+}
+
+.detail-section .tile {
+	background: #131d18;
+	border-color: #111a15;
+	color: #a0b8a4;
+}
+
+.detail-section .tile h3 {
+	color: #e8f5e9;
+}
+
+.detail-user {
+	color: #a0b8a4;
+}
+
+.form-section {
+	background: #121a16; /* 既存の .tile と同じ背景色 */
+	border-color: #2a3a2e;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+.section-title {
+	color: #81c784; /* ダークモード用のテーマカラー */
+}
+.sub-section {
+	background: #0f1712; /* 既存の input 背景色と同じ */
+	border-color: #3a5a3e;
+}
+
+/* バッジ（状態・データ） */
+.badge.status-0 { background: #1e3a1e; color: #c8e6c9; }
+.badge.status-1 { background: #4a3a1e; color: #ffe0b2; }
+.badge.status-2 { background: #2a2a2a; color: #ccc; }
+.badge.status--1 { background: #4a1e1e; color: #ef9a9a; }
+.badge.status--2 { background: #2a2a2a; color: #aaa; }
+.badge.status-3 { background: #1e3a4a; color: #b3e5fc; }
+.badge.data--1 { background: #4a3a1e; color: #ffe0b2; }
+.badge.data-0 { background: #1e3a1e; color: #c8e6c9; }
+.badge.user-0 { background: #1a3a1e; color: #a3d9a5; }
+.badge.user-1 { background: #3d3518; color: #ffd54f; }
+.badge.user--1 { background: #3d3200; color: #ffe082; }
+.badge.user--2 { background: #3d1a1a; color: #ef9a9a; }
+.badge.user--3 { background: #2a2a2a; color: #b0b0b0; }
+.badge.user--4 { background: #2e2550; color: #cbb3f5; }
+
+/* サーベイタブ */
+.survey-tabs {
+	border-bottom-color: #2a3a2e;
+}
+
+.survey-tab {
+	color: #a0b8a4;
+}
+
+.survey-tab:hover {
+	color: #a5d6a7;
+	background: rgba(165, 214, 167, 0.1);
+}
+
+.survey-tab.active {
+	color: #a5d6a7;
+	border-bottom-color: #a5d6a7;
+	background: transparent;
+}
+
+/* テーブルコンテナ（横スクロール） */
+.table-container {
+	border-color: #2a3a2e;
+}
+
+.table-container th {
+	background: #1a221e;
+	color: #ffffff;
+}
+
+.table-container th.text-cyan {
+	color: #04d5fc !important;
+}
+
+.table-container tr:hover td {
+	background: #1e2e1e;
+}
+
+/* ユーザーページ関連 */
+.user-description {
+	background: #1a221e;
+}
+
+.user-surveys {
+	border-top-color: #2a3a2e;
+}
+
+/* 現地調査の並び替えバー */
+.survey-sort-bar {
+	background: #1a221e;
+	border-color: #2a3a2e;
+}
+
+.survey-sort-item {
+	color: #a0b8a4;
+	border-right-color: #2a3a2e;
+}
+
+.survey-sort-item:hover {
+	background: rgba(165, 214, 167, 0.1);
+	color: #a5d6a7;
+}
+
+.survey-sort-item.active,
+.survey-sort-item.active:hover {
+	background: #2e7d32;
+	color: #fff;
+}
+
+.tile .survey-posted {
+	color: #9aa8a0;
+}
+
+/* サイドバー（右カラム） */
+.right {
+	background-color: #121a16;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.right h2 {
+	border-color: #66bb6a;
+	background-color: #1a221e;
+}
+
+/* マップコンテナ */
+#map {
+	background: #1a221e;
+}
+
+/* モーダル */
+.modal {
+	background: rgba(0, 0, 0, 0.85);
+}
+
+.modal-content {
+	background: #0a140f;
+}
+
+.modal-header {
+	border-bottom-color: #2a3a2e;
+}
+
+.modal-close {
+	color: #a5d6a7;
+}
+
+.modal-close:hover {
+	background-color: #c62828;
+	color: #fff;
+}
+
+/* カレンダー */
+.cal-month-year {
+	color: #c8e6c9;
+}
+
+.cal-month-year:hover {
+	background: rgba(200, 230, 201, 0.05);
+}
+
+.cal-month-grid {
+	background: #1a221e;
+}
+
+.cal-month-btn {
+	color: #a5d6a7;
+}
+
+.cal-month-btn:hover {
+	background: rgba(200, 230, 201, 0.05);
+	color: #e8f5e9;
+}
+
+.cal-month-btn.active {
+	background: #4caf50;
+	color: #fff;
+}
+
+.cal-weekdays {
+	color: #81a884;
+}
+
+.cal-day {
+	color: #e0e0e0;
+}
+
+.cal-day:hover {
+	background: #1e2e1e;
+}
+
+.cal-day.today {
+	border-color: #81c784;
+	color: #81c784;
+}
+
+.cal-day.selected {
+	background: #388e3c !important;
+	border-color: #388e3c;
+	color: #fff;
+}
+
+.cal-day.sunday {
+	color: #ef9a9a;
+}
+
+.cal-day.saturday {
+	color: #90caf9;
+}
+
+.cal-footer {
+	border-top-color: #2a3a2e;
+}
+
+.cal-grid-scroll {
+	background: #1a221e;
+}
+
+.cal-year-btn {
+	color: #a5d6a7;
+}
+
+.cal-year-btn:hover {
+	background: rgba(200, 230, 201, 0.05);
+	color: #e8f5e9;
+}
+
+.cal-year-btn.active {
+	background: #4caf50;
+	color: #fff;
+}
+
+.cal-select-title {
+	color: #c8e6c9;
+}
+
+/* テキスト選択ポップアップ */
+#text-selection-popup {
+	background: #1e2e1e;
+	border-color: #2e4a2e;
+}
+
+#text-selection-popup button {
+	color: #e8f5e9;
+}
+
+#text-selection-popup button:hover {
+	background: #388e3c;
+}
+
+/* メモポップアップ */
+#edit-memo-popup {
+	background: #2a2e1e;
+	border-color: #8a9a3e;
+	color: #e0e0e0;
+}
+
+/* 画像オーバーレイ（ズーム表示） */
+.img-overlay {
+	background: rgba(0, 0, 0, 0.85);
+}
+
+.img-overlay small {
+	background: rgba(0, 0, 0, 0.5);
+	color: #c8e6c9;
+}
+
+/* その他補足 */
+.credit-user {
+	border-color: #3a5a3e;
+}
+
+.a-license {
+	color: #a5d6a7;
+}
+
+.a-license:hover {
+	color: #c8e6c9;
+}
+
+.tile.flex .thumbnail {
+	background: #1a221e;
+}
+
+.tile.flex .info h3 {
+	color: #c8e6c9;
+}
+
+.tile.flex .icon-info {
+	color: #a0b8a4;
+}
+
+.tile.flex .icon-info i {
+	color: #66bb6a;
+}
+
+.tile.flex .icon-info span {
+	color: #e0e0e0;
+}
+
+.image-preview-grid img {
+	border-color: #3a5a3e;
+}
+#survey-map {
+	border-color: #2a3a2e;
+	background: #1a221e;
+}
+
+/* 更新履歴（Wiki風） */
+.history-tabs {
+	background: #121a16;
+	border-color: #2a3a2e;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.history-tab {
+	color: #e0e0e0;
+}
+
+.history-tab:hover {
+	background: #1a2a1e;
+}
+
+.history-tab.active {
+	background: #388e3c;
+	color: #fff;
+	box-shadow: 0 2px 8px rgba(56, 142, 60, 0.3);
+}
+
+.history-tab time {
+	color: #a0b8a4;
+}
+
+.history-tab.active time {
+	color: #c8e6c9;
+}
+
+.history-content {
+	background: #131d18;
+	border-color: #2a3a2e;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.history-content-header time {
+	color: #a0b8a4;
+}
+
+.diff-field h4 {
+	color: #81c784;
+	border-bottom-color: #2a3a2e;
+}
+
+/* アカウント（サイドメニュー + メイン） */
+.account-sidebar {
+	background: #121a16;
+	border-color: #2a3a2e;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.account-nav-item {
+	color: #e0e0e0;
+}
+
+.account-nav-item i {
+	color: #81c784;
+}
+
+.account-nav-item:hover {
+	background: #1a2a1e;
+}
+
+.account-nav-item.active {
+	background: #388e3c;
+	color: #fff;
+	box-shadow: 0 2px 8px rgba(56, 142, 60, 0.3);
+}
+
+.account-nav-item.active i {
+	color: #fff;
+}
+
+.account-sidebar-divider {
+	border-top-color: #2a3a2e;
+}
+
+.account-nav-item.external {
+	color: #81c784;
+}
+
+.account-panel {
+	background: #131d18;
+	border-color: #2a3a2e;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.account-page-title {
+	color: #81c784;
+}
+
+/* アカウントサイドメニューの折りたたみ（スマホ） */
+.account-menu-toggle-label {
+	color: #e0e0e0;
+}
+.account-menu-toggle-label .account-menu-chev {
+	color: #81c784;
+}
+.account-menu-toggle:checked ~ .account-menu-toggle-label { background: #1a2a1e; }
+
+/* 通知一覧（ダーク） */
+.notification-item {
+	background: #121a16;
+	border-color: #2a3a2e;
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+.notification-item:hover {
+	background: #17231c;
+	box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+}
+.notification-item.unread {
+	border-left-color: #2ea76b;
+}
+.notification-icon {
+	background: #1c3326;
+	color: #7ee2a8;
+}
+.notification-title {
+	color: #ecf0ed;
+}
+.notification-text {
+	color: #a9b4ad;
+}
+.notification-date {
+	color: #7c8880;
+}
+
+.login-ua {
+	color: #a0b8a4;
+}
+
+.diff-block {
+	background: #0f1712;
+	border-color: #1e2a20;
+}
+
+.diff-line.add {
+	color: #a5d6a7;
+}
+
+.diff-line.remove {
+	color: #ef9a9a;
+}
+
+.diff-line.same {
+	color: #5a6a5e;
+}
+
+.diff-line.info {
+	color: #a0b8a4;
+}
+
+/* 編集者アバター */
+.edit-avatar {
+	border-color: #0e1a14;
+}
+
+/* 競合チェック */
+.conflict-item {
+	background: #2a2a1a;
+	border-color: #6a5a2a;
+	border-left-color: #f9ab00;
+}
+
+.conflict-item a {
+	color: #7eb8ff;
+}
+
+.conflict-item small {
+	color: #a0b8a4;
+}
+
+/* セキュリティ画面 */
+.section-desc {
+	color: #a0b8a4;
+}
+
+.visibility-option {
+	background: #0f1712;
+	border-color: #2a3a2e;
+}
+
+.visibility-option:hover {
+	border-color: #66bb6a;
+	background: #1a2a1e;
+}
+
+.visibility-option:has(input:checked) {
+	border-color: #66bb6a;
+	background: #1e3a1e;
+	box-shadow: 0 0 0 2px rgba(102, 187, 106, 0.15);
+}
+
+.visibility-title {
+	color: #e0e0e0;
+}
+
+.visibility-title i {
+	color: #81c784;
+}
+
+.visibility-desc {
+	color: #a0b8a4;
+}
+
+.visibility-option.all:hover {
+	border-color: #ef9a9a;
+	background: #2a1a1a;
+}
+
+.visibility-option.all:has(input:checked) {
+	border-color: #ef9a9a;
+	background: #3a1e1e;
+	box-shadow: 0 0 0 2px rgba(239, 154, 154, 0.15);
+}
+
+.visibility-option.all .visibility-title i {
+	color: #ef9a9a;
+}
+
+/* 検索フィルター（複数選択） */
+.filter-check-grid {
+	background: #0f1712;
+	border-color: #2a3a2e;
+}
+
+.filter-check:hover {
+	background: #1a2a1e;
+}
+
+.filter-check input[type="checkbox"] {
+	background: #0f1712;
+	border-color: #3a5a3e;
+}
+
+.filter-check input[type="checkbox"]:hover {
+	border-color: #66bb6a;
+}
+
+.filter-check input[type="checkbox"]:checked {
+	background: #388e3c;
+	border-color: #66bb6a;
+	box-shadow: 0 0 0 2px rgba(102, 187, 106, 0.2);
+}
+
+.filter-check-group {
+	color: #81c784;
+	border-bottom-color: #2a3a2e;
+}
+
+/* 放送マップ 絞り込みフィルター */
+.map-filter-count {
+	color: #81c784;
+}
+
+.map-filter-panel {
+	background: #0f1712;
+	border-color: #2a3a2e;
+}
+
+/* 検索モード切替 */
+.search-mode-tabs {
+	border-bottom-color: #2a3a2e;
+}
+
+.search-mode-tab {
+	color: #a0b8a4;
+}
+
+.search-mode-tab:hover {
+	color: #a5d6a7;
+	background: rgba(165, 214, 167, 0.1);
+}
+
+.search-mode-tab.active {
+	color: #a5d6a7;
+	border-bottom-color: #a5d6a7;
+}
+
+.user-search-desc {
+	color: #a0b8a4;
+}
+
+.tile.flex.user-search-tile .icon-info span {
+	color: #e0e0e0;
+}
+
+.user-search-avatar {
+	background: #1a221e;
+}
+
+/* 認証画面（リキッドデザイン） */
+.auth-wrap {
+	background: linear-gradient(120deg,
+		#14281a 0%,
+		#14202e 25%,
+		#20142e 50%,
+		#2e2414 75%,
+		#14281a 100%
+	);
+	background-size: 300% 100%;
+	animation: auth-bg-flow 9s ease-in-out infinite alternate;
+}
+
+.auth-card {
+	background: rgba(19, 29, 24, .94);
+	border-color: rgba(102, 187, 106, .15);
+	box-shadow: 0 10px 40px rgba(0, 0, 0, .45);
+}
+
+.auth-card-head > i {
+	color: #81c784;
+}
+
+.auth-card-head h2 {
+	color: #c8e6c9;
+}
+
+.auth-card-head p {
+	color: #a0b8a4;
+}
+
+/* 現地調査 送信プログレスバー */
+.upload-progress-label {
+	color: #e0e0e0;
+}
+
+.upload-progress-label i {
+	color: #81c784;
+}
+
+.progress-bar {
+	background: #1e2a20;
+}
+
+.audio-item {
+	background: #0f1712;
+	border-color: #2a3a2e;
+}
+
+/* APIドキュメント */
+.api-docs-sidebar {
+	background: #121a16;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.api-docs-sidebar-title {
+	border-bottom-color: #66bb6a;
+	background: none;
+	color: #e0e0e0;
+}
+
+.api-docs-sidebar-title i {
+	color: #81c784;
+}
+
+.api-docs-group {
+	border-bottom-color: #2a3a2e;
+	color: #81c784;
+}
+
+.api-docs-link {
+	color: #cfd8cf;
+}
+
+.api-docs-link:hover {
+	background: #1a2a1e;
+}
+
+.api-docs-link.active {
+	background: #1e3524;
+	color: #a5d6a7;
+}
+
+.api-docs-link.active .api-docs-path small {
+	color: #a5d6a7;
+}
+
+.api-docs-path small {
+	color: #93a394;
+}
+
+.api-docs-section {
+	background: #0f1712;
+	border-color: #2a3a2e;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.api-docs-head code {
+	background: #1a221e;
+	color: #c8e6c9;
+}
+
+.api-param-table th,
+.api-param-table td {
+	border-color: #2a3a2e;
+}
+
+/* アカウントの利点ページ */
+.benefit-row {
+	background: #121a16;
+	border-color: #2a3a2e;
+}
+
+.benefit-body h3 {
+	color: #c8e6c9;
+}
+
+.benefit-body p {
+	color: #a0b8a4;
+}
+
+.benefit-body small {
+	color: #8ba592;
+}
+
+.api-param-table th {
+	background: #16211a;
+}
+
+.api-param-table td {
+	color: #d0d8d0;
+}
+
+.api-code {
+	background: #060a08;
+	color: #9ccc9e;
+}
+
+/* ---------- 資料（/docs） ---------- */
+
+.docs-index,
+.docs-detail {
+	--docs-text: #e0e0e0;
+	--docs-muted: #9db5a3;
+	--docs-card: #12221a;
+	--docs-border: #2a3a2e;
+	--docs-accent: #66bb6a;
+	--docs-accent-soft: rgba(76, 175, 80, 0.14);
+	--docs-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+}
+
+.docs-badge-draft { background: rgba(255, 152, 0, .22); color: #ffb74d; }
+.docs-draft-note { color: #ffb74d; }
+.docs-body .text-red { color: #ef5350; }
+.docs-body .text-orange { color: #ffa726; }
+.docs-body .text-green { color: #81c784; }
+.docs-body .text-cyan { color: #4dd0e1; }
+.docs-body .text-blue { color: #64b5f6; }
+.docs-body .text-gray { color: #9e9e9e; }
+.docs-body .text-purple { color: #ce93d8; }
+
+/* ============ ユーザーカード ============ */
+
+.user-card-popup {
+	background: #12221a;
+	border-color: #2a3a2e;
+	color: #e0e0e0;
+	box-shadow: 0 12px 32px rgba(0,0,0,.55);
+}
+
+.user-card-meta,
+.user-card-label span,
+.user-card-loading,
+.user-card-muted,
+.user-card-empty { color: #9db5a3; }
+
+.user-card-cell { background: rgba(255,255,255,.09); }
+.user-card-cell[data-level="1"] { background: #0e4429; }
+.user-card-cell[data-level="2"] { background: #006d32; }
+.user-card-cell[data-level="3"] { background: #26a641; }
+.user-card-cell[data-level="4"] { background: #39d353; }
+.user-card-cell.is-empty { background: transparent; }
+
+.user-card-popup hr { border-top-color: #2a3a2e; }
+.user-card-more { color: #81c784; }
+
+/* 放送マップ エリア別範囲の凡例（ダーク） */
+.map-area-legend {
+	background: rgba(14,26,20,.92);
+	border-color: #2a3a2e;
+	color: #e0e0e0;
+}
+
+.map-area-legend-swatch {
+	border-color: rgba(255,255,255,.35);
+}

@@ -1,0 +1,30 @@
+# highwayradio-v2 — エージェント共通ルール
+
+このファイルは Lead / 全 Teammate が必ず最初に読むこと。詳細は docs/CONTRACT.md を参照。
+
+## プロジェクト
+- PHP 8.4+ の SSR + Hotwire Turbo（先読み・View Transitions）による「ハイウェイラジオ 情報まとめ」V2。
+- V1（C:\Users\user\Documents\highwayradio）の UI を当面そのまま踏襲する。UI 刷新は後フェーズ。
+- ルーティングは自作の属性ルート＋コンパイル済みキャッシュ（App\Routing）。
+
+## 守ること
+- 担当外のファイルは編集しない（所有権は docs/CONTRACT.md の表に従う）。変更が必要なら Lead へメッセージ。
+- PHP は declare(strict_types=1)、インデントはタブ、日本語コメント可。
+- ビューでは必ず e() でエスケープする。DB へは書かない（フェーズ1は読み取り専用）。
+- public/assets/ と public/data/ は生成物・コピー。手で直さない。
+- JS 内で HTML を書く場合は V1 同様 /* html */ を先頭に付ける（AGENTS.md の流儀）。
+- 検証は「php -l」「php backend/bin/route-cache.php」「HTTP 200」まで最低限実施し、結果を Task 完了時に報告する。
+- 完了報告は send_message で Lead へ。何を変えたか・検証コマンドと結果・残課題を簡潔に。
+
+## 起動・検証コマンド（V2 ルートで実行）
+- ルートキャッシュ: php backend/bin/route-cache.php
+- 開発サーバー: php -S 127.0.0.1:8080 -t public scripts/dev-router.php
+- フロントビルド: cd frontend; npm install; npm run build
+- ルーター単体テスト: php tests/run.php
+- ルーターベンチ: php backend/bin/bench-router.php
+- 静的チェック: Get-ChildItem -Recurse -Filter *.php | ForEach-Object { php -l $_.FullName }
+
+## 禁止
+- 承認プロンプトは無効。sandbox_permissions を要求しない。
+- V1 ディレクトリ（C:\Users\user\Documents\highwayradio）を編集しない（参照のみ）。
+- 既存の V1 Apache（ポート80）や MySQL データを変更しない。

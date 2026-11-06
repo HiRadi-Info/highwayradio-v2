@@ -1,0 +1,56 @@
+Options -Indexes
+DirectoryIndex index.php
+AddDefaultCharset UTF-8
+
+<IfModule mod_mime.c>
+	AddType image/avif .avif
+	AddType image/webp .webp
+	AddType font/woff2 .woff2
+</IfModule>
+
+<IfModule mod_deflate.c>
+	AddOutputFilterByType DEFLATE text/plain
+	AddOutputFilterByType DEFLATE text/html
+	AddOutputFilterByType DEFLATE text/xml
+	AddOutputFilterByType DEFLATE text/css
+	AddOutputFilterByType DEFLATE application/xml
+	AddOutputFilterByType DEFLATE application/xhtml+xml
+	AddOutputFilterByType DEFLATE application/rss+xml
+	AddOutputFilterByType DEFLATE application/javascript
+	AddOutputFilterByType DEFLATE application/x-javascript
+	AddOutputFilterByType DEFLATE application/json
+	AddOutputFilterByType DEFLATE image/svg+xml
+</IfModule>
+
+# Vite が出力するハッシュ付きアセットは長期キャッシュ
+<IfModule mod_expires.c>
+	ExpiresActive On
+	ExpiresByType text/css "access plus 1 year"
+	ExpiresByType application/javascript "access plus 1 year"
+	ExpiresByType image/avif "access plus 30 days"
+	ExpiresByType image/webp "access plus 30 days"
+	ExpiresByType image/svg+xml "access plus 30 days"
+	ExpiresByType image/png "access plus 30 days"
+	ExpiresByType image/jpeg "access plus 30 days"
+	ExpiresByType font/woff2 "access plus 1 year"
+</IfModule>
+
+# 隠しファイルは配信しない
+<FilesMatch "^\.">
+	Require all denied
+</FilesMatch>
+
+RewriteEngine On
+
+# 既存ファイル・ディレクトリはそのまま
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [L,QSA]
+
+# ディレクトリで index が無い場合もフロントコントローラへ
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteCond %{REQUEST_FILENAME}/index.php !-f
+RewriteCond %{REQUEST_FILENAME}/index.html !-f
+RewriteRule ^ index.php [L,QSA]
+
+ErrorDocument 403 '<!DOCTYPE html><html><head><title>403 Forbidden</title><meta name="color-scheme" content="light dark"></head><body><h1>403 Forbidden</h1><p>Access denied: This page is not accessible.</p><pre>&copy; 2025-2026 yu-.</pre></body></html>'

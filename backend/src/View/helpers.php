@@ -1,0 +1,123 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * テンプレート・コントローラ共通のヘルパー関数。
+ * bootstrap.php から require_once される（Composer の files autoload は使わない）。
+ */
+
+use App\App;
+use App\Asset\AssetManager;
+use App\Config;
+
+if (!function_exists('e')) {
+	/**
+	 * HTML エスケープ。
+	 */
+	function e(mixed $value): string
+	{
+		return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+	}
+}
+
+if (!function_exists('config')) {
+	function config(string $key, mixed $default = null): mixed
+	{
+		return Config::get($key, $default);
+	}
+}
+
+if (!function_exists('asset')) {
+	/**
+	 * Vite の論理アセット名（app.js / style.css / dark.css / docs.css）を URL にする。
+	 */
+	function asset(string $entry): string
+	{
+		return AssetManager::url($entry);
+	}
+}
+
+if (!function_exists('url')) {
+	/**
+	 * 名前付きルートから URL を生成する。
+	 *
+	 * @param array<string,scalar|null> $params
+	 */
+	function url(string $name, array $params = []): string
+	{
+		$router = App::routerOrNull();
+		if ($router === null) {
+			throw new \RuntimeException('Router が初期化されていません: url(' . $name . ')');
+		}
+		return $router->url($name, $params);
+	}
+}
+
+if (!function_exists('static_url')) {
+	/**
+	 * public 配下の静的ファイル URL（BASE 込み）。
+	 */
+	function static_url(string $path): string
+	{
+		return App::basePath() . '/' . ltrim(str_replace('\\', '/', $path), '/');
+	}
+}
+
+if (!function_exists('img_url')) {
+	function img_url(string $name): string
+	{
+		return static_url('data/img/' . ltrim(str_replace('\\', '/', $name), '/'));
+	}
+}
+
+if (!function_exists('content_path')) {
+	/**
+	 * V1 data ディレクトリ配下の実パス（読み取り共用）。
+	 */
+	function content_path(string $relative = ''): string
+	{
+		$base = rtrim(str_replace('\\', '/', (string) Config::get('paths.data_dir', '')), '/');
+		$relative = ltrim(str_replace('\\', '/', $relative), '/');
+		return $relative === '' ? $base : $base . '/' . $relative;
+	}
+}
+
+if (!function_exists('img_cdn_url')) {
+	function img_cdn_url(string $id, string $file): string
+	{
+		$base = rtrim((string) Config::get('img_cdn', ''), '/');
+		return $base . '/' . rawurlencode($id) . '/' . rawurlencode($file);
+	}
+}
+
+if (!function_exists('current_path')) {
+	function current_path(): string
+	{
+		return App::requestOrNull()?->path() ?? '/';
+	}
+}
+
+if (!function_exists('nav_active')) {
+	/**
+	 * ナビゲーションの active クラス判定。
+	 */
+	function nav_active(string $path): string
+	{
+		$current = current_path();
+		if ($path === '/') {
+			return $current === '/' ? 'active' : '';
+		}
+		$prefix = rtrim($path, '/');
+		return ($current === $prefix || str_starts_with($current, $prefix . '/')) ? 'active' : '';
+	}
+}
+
+if (!function_exists('raw_html')) {
+	/**
+	 * 信頼済み HTML をそのまま出力する（コントローラ側でサニタイズ済みのものだけ）。
+	 */
+	function raw_html(string $html): string
+	{
+		return $html;
+	}
+}
