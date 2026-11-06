@@ -36,6 +36,19 @@ final class Dates
 	}
 
 	/**
+	 * UUID v7 の先頭48bit（生成時刻）から日時文字列を作る（V1 uuidToDateTime 相当）。
+	 */
+	public static function fromUuid(string $uuid): ?string
+	{
+		if (strlen($uuid) < 8) {
+			return null;
+		}
+		$hex = substr(str_replace('-', '', $uuid), 0, 12);
+		$timestampMs = hexdec($hex);
+		return date('Y/m/d H:i:s', (int) ($timestampMs / 1000));
+	}
+
+	/**
 	 * UNIX 秒を表示用にフォーマットする。0/null は空文字。
 	 */
 	public static function fromTimestamp(?int $timestamp, string $format = 'Y/m/d'): string

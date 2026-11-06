@@ -583,3 +583,27 @@ V1 の参照ファイル索引:
 - 設定メニューに「地図移動データの削除」ボタンを追加（V1 js/main.js の remove-latlng 相当）。
   - 確認モーダル（OK/キャンセル）→ localStorage.removeItem("saveLatLng") → 完了アラート。
   - モーダル内のボタンでモーダル本体を書き換えるため、クリックイベントの伝播を止めて背景クリック判定で閉じないようにする。
+
+---
+
+## 17. フェーズ1.10（残りページのV2移行）
+
+### 移行したページ（公開・読み取り専用）
+- /analyze, /analyze/deepseek-1, /analyze/deepseek-2（分析記事）
+- /my（自己紹介）, /config-site（サイトの仕様・仕組み）, /api-docs（APIドキュメント 22セクション）, /account/benefits（アカウントの利点）
+- /app/windows（Windowsアプリ）, /discord, /logo, /logo/highway, /beta
+- /web/numbering（ナンバリングジェネレーター）+ GET /api/web/numbering（画像生成API、読み取り専用）
+- /user/{user_id}（プロフィール: 公開範囲・貢献度グラフ・最近の現地調査・ソート）
+- /gps/{id}（GPS記録詳細: gps_report + 地図。ローカルDBは0件のため実データ表示は未検証）
+
+### 実装方式
+- V1 の静的ページ本文は heredoc から抽出して backend/resources/views/pages/*.php に移行（{$base} 等をPHPへ置換）。
+- /api-docs は V1 src/router/ApiDocs.php を Support/ApiDocs.php に移植（サイドバーJSも移植）。
+- /api/web/numbering は V1 Api/Web/Numbering.php を移植。フォールバックSVGはV1のテンプレート全文を復元（移行時に切れていたため修正）。
+- /user は UserPrivacy の公開範囲ビット（1=pt, 2=role, 4=現地調査, 14=すべて非公開）、status（-2/-4/1=利用不可, -1=警告）をV1準拠で反映。貢献度は point + comment テーブルから過去1年を集計。
+- /discord のiframeテーマは App::isDark で切替。
+
+### 準備中として残すもの（フェーズ2）
+- /app/ai（V1のAIチャット。外部AI API・V1 ai.php が必要）
+- /app/mobile（V1のPWA。モバイル向けAPI群が必要）
+- /account, /account/login, /account/signup, /account/help, /account/recover（認証・書き込み系。V2は読み取り専用フェーズ）

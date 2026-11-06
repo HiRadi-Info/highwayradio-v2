@@ -14,12 +14,18 @@ use App\Repository\DocsRepository;
 use App\Repository\EditHistoryRepository;
 use App\Repository\NoticeRepository;
 use App\Data\StatusData;
+use App\Data\UserRole;
 use App\Repository\StationRepository;
 use App\Repository\UserRepository;
+use App\Support\ApiDocs;
+use App\Support\BenefitsHtml;
+use App\Support\ContributionGraph;
+use App\Support\Dates;
 use App\Support\DocsRenderer;
 use App\Support\EditHistory;
 use App\Support\FacilityEstimator;
 use App\Support\GeoLine;
+use App\Support\Numbering;
 use App\Support\UserAvatar;
 use App\Support\UserPrivacy;
 
@@ -272,6 +278,55 @@ check('UserAvatar::colors deterministic', function (): string {
 		. ' / same=' . ($a === $b ? 'yes' : 'no')
 		. ' / hex=' . (preg_match('~^[0-9a-f]{6}$~', $a['background']) === 1 ? 'yes' : 'no');
 });
+
+// --- task-18: 残りページ（ユーザー/GPS/APIドキュメント/ナンバリング） ---
+check('UserRepository::findProfileByUserId(yu-)', function (): string {
+	$user = UserRepository::findProfileByUserId('yu-');
+	if ($user === null) {
+		return 'null';
+	}
+	return 'name=' . $user['name'] . ' point=' . $user['point'] . ' role=' . $user['role'] . ' status=' . $user['status'];
+});
+check('UserRepository::findProfileByUserId(不明)', fn (): string => UserRepository::findProfileByUserId('no-such-user') === null ? 'null' : 'found');
+
+check('DetailRepository::surveysForUser(date DESC)', function (): string {
+	$rows = DetailRepository::surveysForUser('019d5a57-5c60-7475-a265-9ca312b22d02', 'date', 'DESC', 10);
+	return 'count=' . count($rows) . ' first=' . ($rows[0]['date'] ?? '');
+});
+check('DetailRepository::surveysForUser(posted ASC)', function (): string {
+	$rows = DetailRepository::surveysForUser('019d5a57-5c60-7475-a265-9ca312b22d02', 'posted', 'ASC', 10);
+	return 'count=' . count($rows) . ' first=' . ($rows[0]['date'] ?? '');
+});
+check('DetailRepository::gpsReport(なし)', fn (): string => DetailRepository::gpsReport('00000000-0000-0000-0000-000000000000') === null ? 'null' : 'found');
+
+check('ApiDocs::html', function (): string {
+	$html = ApiDocs::html();
+	return 'len=' . strlen($html) . ' sections=' . substr_count($html, 'api-docs-section') . ' layout=' . (str_contains($html, 'api-docs') ? 'yes' : 'no');
+});
+check('Numbering::path(16)', function (): string {
+	$path = Numbering::path(16);
+	return 'len=' . strlen($path) . ' paths=' . substr_count($path, '<path');
+});
+check('Numbering::path(124,2)', fn (): int => strlen(Numbering::path(124, 2)));
+
+check('ContributionGraph::forUser', function (): string {
+	$contrib = ContributionGraph::forUser('019d5a57-5c60-7475-a265-9ca312b22d02');
+	return 'total=' . $contrib['total'] . ' check=' . $contrib['check'] . ' comment=' . $contrib['comment'] . ' days=' . count($contrib['days']);
+});
+check('ContributionGraph::html', function (): string {
+	$contrib = ContributionGraph::forUser('019d5a57-5c60-7475-a265-9ca312b22d02');
+	$html = ContributionGraph::html($contrib);
+	return 'len=' . strlen($html) . ' cells=' . substr_count($html, 'contrib-cell');
+});
+check('UserRole::of', function (): string {
+	$role = UserRole::of(4);
+	return $role[0] . ' / ' . $role[1] . ' / ' . UserRole::of(0)[0];
+});
+check('BenefitsHtml::rows', function (): string {
+	$rows = BenefitsHtml::rows();
+	return 'len=' . strlen($rows) . ' rows=' . substr_count($rows, 'benefit-row');
+});
+check('Dates::fromUuid', fn (): string => (string) Dates::fromUuid('019e0913-df13-74e8-ad0c-29703a6a9243'));
 
 echo "\n--- OK: {$ok} / NG: {$ng} ---\n";
 exit($ng === 0 ? 0 : 1);

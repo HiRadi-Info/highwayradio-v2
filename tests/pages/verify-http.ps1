@@ -122,17 +122,9 @@ Assert 'history empty entries' ($historyEmpty.code -eq 200 -and $historyEmpty.bo
 $history404 = Get-Http '/history/00000000-0000-0000-0000-000000000000'
 Assert 'history unknown 404' ($history404.code -eq 404)
 
+# task-18 で実ページ化されたため、準備中のまま残るのは /app/ai のみ
 $comingSoon = @(
-	@{ path = '/analyze'; feature = '分析' },
-	@{ path = '/my'; feature = '自己紹介' },
-	@{ path = '/api-docs'; feature = 'APIドキュメント' },
-	@{ path = '/config-site'; feature = 'サイトの仕様・仕組み' },
-	@{ path = '/account/benefits'; feature = 'アカウントの利点' },
-	@{ path = '/app/windows'; feature = 'Windows アプリ' },
-	@{ path = '/web/numbering'; feature = 'ナンバリングジェネレーター' },
-	@{ path = '/discord'; feature = 'Discord' },
-	@{ path = '/app/ai'; feature = 'AI' },
-	@{ path = '/logo/highway'; feature = 'ロゴライセンス情報' }
+	@{ path = '/app/ai'; feature = 'AI' }
 )
 foreach ($coming in $comingSoon) {
 	$response = Get-Http $coming.path
@@ -173,7 +165,7 @@ Assert 'user search all' ($userAll.body.Contains('なくいー') -and $userAll.b
 $userIndex = Get-Http '/search?mode=free&type=user&q=yu'
 Assert 'search page user results' ($userIndex.body.Contains('検索結果') -and $userIndex.body.Contains('yu-'))
 $userPage = Get-Http '/user/yu-'
-Assert 'coming-soon /user/{id}' ($userPage.code -eq 200 -and $userPage.body.Contains('準備中') -and $userPage.body.Contains('ユーザー'))
+Assert 'user page /user/{id}' ($userPage.code -eq 200 -and $userPage.body.Contains('yu-'))
 
 # --- task-14: アバター / 現地調査ユーザーリンク ---
 $avatar = Get-Http '/api/act/img?id=yu-'
@@ -188,6 +180,54 @@ $detail14 = Get-Http ('/detail/' + $encodedIchikawa)
 Assert 'detail survey user link/avatar' ($detail14.body.Contains('/user/yu-') -and $detail14.body.Contains('/api/act/img?id=yu-'))
 $history14 = Get-Http ('/history/' + $encodedIchikawa)
 Assert 'history user link/avatar' ($history14.body.Contains('/user/yu-') -and $history14.body.Contains('/api/act/img?id=yu-'))
+
+# --- task-18: 残りページ（静的 / ユーザー / GPS / ナンバリングAPI） ---
+$staticPages = @(
+	@{ path = '/analyze'; needle = '分析' },
+	@{ path = '/analyze/deepseek-1'; needle = 'DeepSeekによる分析 [1]' },
+	@{ path = '/analyze/deepseek-2'; needle = 'DeepSeekによる分析 [2]' },
+	@{ path = '/my'; needle = '自己紹介' },
+	@{ path = '/config-site'; needle = 'サイトの仕様' },
+	@{ path = '/api-docs'; needle = 'api-docs-section' },
+	@{ path = '/account/benefits'; needle = 'benefit-row' },
+	@{ path = '/app/windows'; needle = '0.4.1' },
+	@{ path = '/discord'; needle = 'discord.com/widget' },
+	@{ path = '/logo'; needle = 'ロゴ' },
+	@{ path = '/logo/highway'; needle = '高速道路' },
+	@{ path = '/beta'; needle = 'β機能' },
+	@{ path = '/web/numbering'; needle = '沖縄県' }
+)
+foreach ($staticPage in $staticPages) {
+	$response = Get-Http $staticPage.path
+	Assert ('static page ' + $staticPage.path) ($response.code -eq 200 -and $response.body.Contains($staticPage.needle))
+}
+$windowsPage = Get-Http '/app/windows'
+Assert 'app/windows download url' ($windowsPage.body.Contains('github.com/sagashi0120/1620kHz_Windows_App/releases/download/0.4.1/1620kHz-Windows-App.exe'))
+
+$comingSoon18 = @('/app/ai', '/app/mobile', '/account', '/account/login', '/account/signup', '/account/help', '/account/recover')
+foreach ($path18 in $comingSoon18) {
+	$response = Get-Http $path18
+	Assert ('coming-soon ' + $path18) ($response.code -eq 200 -and $response.body.Contains('準備中'))
+}
+
+$userPage18 = Get-Http '/user/yu-'
+Assert 'user profile' ($userPage18.code -eq 200 -and $userPage18.body.Contains('84 pt') -and $userPage18.body.Contains('管理者') -and $userPage18.body.Contains('contrib-graph') -and $userPage18.body.Contains('最近の現地調査') -and $userPage18.body.Contains('/api/act/img?id=yu-'))
+$userHidden = Get-Http '/user/nakui'
+Assert 'user hidden' ($userHidden.code -eq 200 -and $userHidden.body.Contains('指定されたユーザーは非公開です'))
+$userMissing = Get-Http '/user/no-such-user'
+Assert 'user not found' ($userMissing.code -eq 200 -and $userMissing.body.Contains('指定されたユーザーは見つかりません'))
+$gpsBad = Get-Http '/gps/not-a-uuid'
+Assert 'gps invalid 404' ($gpsBad.code -eq 404)
+$gpsMissing = Get-Http '/gps/00000000-0000-0000-0000-000000000000'
+Assert 'gps missing 404' ($gpsMissing.code -eq 404)
+$numAvif = Get-Http '/api/web/numbering?number=E1'
+Assert 'numbering avif' ($numAvif.code -eq 200 -and $numAvif.contentType -match 'image/avif')
+$numPref = Get-Http '/api/web/numbering?number=R16-124'
+Assert 'numbering pref svg' ($numPref.code -eq 200 -and $numPref.contentType -match 'image/svg\+xml' -and $numPref.body.Contains('<path'))
+$numFallback = Get-Http '/api/web/numbering?number=R16'
+Assert 'numbering fallback svg' ($numFallback.code -eq 200 -and $numFallback.body.Contains('<svg'))
+$numNoParam = Get-Http '/api/web/numbering'
+Assert 'numbering no param 404' ($numNoParam.code -eq 404)
 
 $homePage = Get-Http '/'
 Assert 'home topic' ($homePage.body.Contains('今日のトピック'))

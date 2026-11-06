@@ -459,6 +459,7 @@ const MAP_OPERATOR_LOGOS = {
 
 let mapState = null;
 let detailMapState = null;
+let gpsMapState = null;
 let leafletWaitTimer = null;
 const initializedMapElements = new WeakSet();
 
@@ -729,6 +730,14 @@ function destroyMap() {
 		}
 		detailMapState = null;
 	}
+	if (gpsMapState) {
+		try {
+			gpsMapState.map.remove();
+		} catch (error) {
+			console.error("[gps-map] Leaflet の破棄に失敗しました", error);
+		}
+		gpsMapState = null;
+	}
 }
 
 /** Leaflet の CDN 読み込みが遅い場合は、最大10秒待ってから initFn を呼ぶ。 */
@@ -923,6 +932,57 @@ function initDetailMap() {
 	}
 
 	detailMapState = { map };
+	pageCleanups.push(() => destroyMap());
+}
+
+/* ============================================================
+   GPS記録ページの地図（#gps-map）
+   V1 js/map.js の gps-map 相当。data-gps-points（[[lng,lat],...]）を描画する。
+   ============================================================ */
+
+/** /gps/{id} の #gps-map を Leaflet で初期化する。座標が無い場合は何もしない。 */
+function initGpsMap() {
+	const mapEl = document.getElementById("gps-map");
+	if (!mapEl || initializedMapElements.has(mapEl)) return;
+	if (!window.L) {
+		waitForLeaflet(mapEl, initGpsMap);
+		return;
+	}
+
+	let points = [];
+	try {
+		const parsed = JSON.parse(mapEl.dataset.gpsPoints || "[]");
+		if (Array.isArray(parsed)) points = normalizeMapLine(parsed);
+	} catch (error) {
+		console.warn("[gps-map] data-gps-points の JSON を解析できませんでした", error);
+	}
+	if (points.length === 0) return; // 座標が無いときは何もしない
+
+	initializedMapElements.add(mapEl);
+
+	const L = window.L;
+	const map = L.map("gps-map", { center: points[0], zoom: 5 });
+	const baseMaps = createBaseMaps();
+	L.control.layers(baseMaps).addTo(map);
+	baseMaps["OpenStreetMap"].addTo(map);
+	L.control.scale({ position: "topleft", imperial: false }).addTo(map);
+
+	if (points.length === 1) {
+		L.marker(points[0]).addTo(map).bindPopup("<b>計測地点</b>");
+		map.setView(points[0], 14);
+	} else {
+		L.polyline(points, { color: "#006432", weight: 4, opacity: 0.9 }).addTo(map);
+		// 開始・終了マーカー（V1 と同じ色）
+		L.circleMarker(points[0], { radius: 7, color: "#fff", weight: 2, fillColor: "#2e7d32", fillOpacity: 1 })
+			.addTo(map)
+			.bindPopup("<b>計測開始</b>");
+		L.circleMarker(points[points.length - 1], { radius: 7, color: "#fff", weight: 2, fillColor: "#c62828", fillOpacity: 1 })
+			.addTo(map)
+			.bindPopup("<b>計測終了</b>");
+		map.fitBounds(L.latLngBounds(points).pad(0.15));
+	}
+
+	gpsMapState = { map };
 	pageCleanups.push(() => destroyMap());
 }
 
@@ -1249,6 +1309,186 @@ function initSurveyTabs() {
 }
 
 /* ============================================================
+   ナンバリングジェネレーター（/web/numbering）
+   V1 js/main.js の generate-numbering 相当。
+   ============================================================ */
+
+/** /api/web/numbering の URL。#preview の data-numbering-api、window.siteUrl、BASE の順で解決。 */
+function numberingApiUrl() {
+	const preview = document.getElementById("preview");
+	const attribute = (preview?.dataset?.numberingApi ?? "").trim();
+	if (attribute !== "") return attribute;
+
+	const siteUrl = window.siteUrl;
+	if (typeof siteUrl === "function") {
+		try {
+			const url = siteUrl("/api/web/numbering");
+			if (typeof url === "string" && url !== "") return url;
+		} catch (error) {
+			// siteUrl が使えない場合はフォールバックへ
+		}
+	} else if (typeof siteUrl === "string" && siteUrl !== "") {
+		return siteUrl.replace(/\/+$/, "") + "/api/web/numbering";
+	}
+
+	return `${base}/api/web/numbering`;
+}
+
+/** プレビュー画像の読み込みに失敗したら no-image.avif に戻す。 */
+function fallbackNumberingPreview() {
+	const preview = document.getElementById("preview");
+	if (!preview || preview.dataset.fallbackApplied === "1") return;
+	preview.dataset.fallbackApplied = "1";
+	preview.src = `${base}/data/img/no-image.avif`;
+}
+
+/** ナンバリングジェネレーターの UI（V1 js/main.js と同じ検証・URL 構築）。 */
+function initNumberingGenerator() {
+	const generateButton = document.getElementById("generate-numbering");
+	if (!generateButton) return;
+
+	const typeSelect = document.getElementById("type");
+	const numberInput = document.getElementById("number");
+	const preview = document.getElementById("preview");
+	const prefGroup = document.getElementById("pref-group");
+	const prefSelect = document.getElementById("pref");
+	if (!typeSelect || !numberInput || !preview) return;
+
+	preview.addEventListener("error", fallbackNumberingPreview);
+
+	const updateTypeUi = (type) => {
+		const isPrefectureRoute = type === "ヘキサ（都道府県道）";
+		if (prefGroup) prefGroup.style.display = isPrefectureRoute ? "" : "none";
+		if (type === "おにぎり（国道）") {
+			numberInput.placeholder = "例: 1（国道1号）";
+			numberInput.pattern = "^[0-9]{1,3}$";
+		} else if (isPrefectureRoute) {
+			numberInput.placeholder = "例: 111（路線番号）";
+			numberInput.pattern = "^\\d{1,4}$";
+		} else {
+			numberInput.placeholder = "例: E1（高速道路番号）";
+			numberInput.pattern = "^[CE][\\dA-Za-z]*$";
+		}
+		numberInput.classList.remove("valid", "invalid");
+	};
+
+	typeSelect.addEventListener("change", () => updateTypeUi(typeSelect.value));
+
+	generateButton.addEventListener("click", () => {
+		const type = typeSelect.value;
+		const rawValue = numberInput.value.trim();
+		if (rawValue === "") {
+			showAlert("番号を入力してください");
+			return;
+		}
+
+		let param = "";
+		if (type === "おにぎり（国道）") {
+			const routeNumber = Number.parseInt(rawValue, 10);
+			if (!Number.isFinite(routeNumber) || routeNumber < 1 || routeNumber > 999) {
+				showAlert("国道番号は1～999の範囲で入力してください");
+				return;
+			}
+			param = `R${routeNumber}`;
+		} else if (type === "ヘキサ（都道府県道）") {
+			const prefId = prefSelect?.value ?? "";
+			if (prefId === "") {
+				showAlert("都道府県を選択してください");
+				return;
+			}
+			if (!/^\d{1,4}$/.test(rawValue)) {
+				showAlert("路線番号は1～4桁の数字で入力してください");
+				return;
+			}
+			param = `r${prefId}-${rawValue}`;
+		} else if (type === "高速道路") {
+			if (!/^[CE][\dA-Za-z]*$/.test(rawValue)) {
+				showAlert("高速道路は「E1」や「C2」のような形式で入力してください");
+				return;
+			}
+			param = rawValue;
+		} else {
+			showAlert("不明な種類です");
+			return;
+		}
+
+		delete preview.dataset.fallbackApplied;
+		preview.src = `${numberingApiUrl()}?number=${encodeURIComponent(param)}&r=${Date.now()}`;
+	});
+
+	updateTypeUi(typeSelect.value);
+}
+
+/* ============================================================
+   APIドキュメント（/api-docs）
+   V1 js/api-docs.js を Turbo 対応で移植。
+   ============================================================ */
+
+/** 現在の API ドキュメントページの表示切替関数（turbo:before-cache 後の hash 同期用）。 */
+let apiDocsShow = null;
+
+/** .api-docs-layout 内の [data-api] リンクと .api-docs-section を切り替える（hash 対応）。 */
+function initApiDocs() {
+	const layout = document.querySelector(".api-docs-layout");
+	if (!layout) return;
+
+	const links = Array.from(layout.querySelectorAll("[data-api]"));
+	const sections = Array.from(layout.querySelectorAll(".api-docs-section"));
+	if (sections.length === 0) return;
+	const content = layout.querySelector(".api-docs-content");
+
+	const normalizeKey = (raw) => {
+		const key = String(raw ?? "").replace(/^#\/?/, "").trim();
+		return key === "" ? "overview" : key;
+	};
+
+	const show = (rawKey) => {
+		const key = normalizeKey(rawKey);
+		const finalKey = sections.some((section) => section.dataset.api === key) ? key : "overview";
+		sections.forEach((section) => {
+			section.hidden = section.dataset.api !== finalKey;
+		});
+		links.forEach((link) => {
+			link.classList.toggle("active", link.dataset.api === finalKey);
+		});
+		content?.scrollTo({ top: 0 });
+		window.scrollTo({ top: 0, behavior: "smooth" });
+	};
+
+	/**
+	 * location.hash を直接書き換えると popstate が発火し、Turbo が履歴移動として
+	 * turbo:before-cache（= このページの後始末）を走らせてしまう。
+	 * そのため pushState で URL だけ更新し、表示は show() で直接切り替える。
+	 */
+	const setHash = (hash) => {
+		if (window.location.hash === hash) {
+			show(hash);
+			return;
+		}
+		try {
+			window.history.pushState(null, "", hash);
+		} catch (error) {
+			window.location.hash = hash; // pushState が使えない場合のフォールバック
+		}
+		show(hash);
+	};
+
+	// 同一ページ内のハッシュ遷移なので Turbo にページ遷移させず、hash だけ更新する
+	// （戻る/進むは Turbo の turbo:before-cache 後にこのファイル末尾のフックで同期する）
+	links.forEach((link) => {
+		link.addEventListener("click", (event) => {
+			const key = link.dataset.api ?? "";
+			if (key === "") return;
+			event.preventDefault();
+			setHash(key === "overview" ? "#/" : `#/${key}`);
+		});
+	});
+
+	apiDocsShow = show;
+	show(window.location.hash);
+}
+
+/* ============================================================
    ページ単位の初期化（DOMContentLoaded / turbo:load から呼ぶ）
    ============================================================ */
 
@@ -1337,7 +1577,10 @@ function initPage() {
 	ensureImageOverlay();
 	initMapPage();
 	initDetailMap();
+	initGpsMap();
 	initSurveyTabs();
+	initNumberingGenerator();
+	initApiDocs();
 	initSearchFrame();
 	initSearchPage();
 }
@@ -1568,5 +1811,14 @@ document.addEventListener("turbo:before-cache", () => {
 
 	// 一時アラートを除去
 	document.querySelectorAll(".alert").forEach((alert) => alert.remove());
+
+	// hash 移動（popstate）のとき Turbo はキャッシュだけして再描画しないため、
+	// APIドキュメントは現在の hash に表示を合わせる（戻る/進む対応）
+	window.setTimeout(() => {
+		const layout = document.querySelector(".api-docs-layout");
+		if (layout?.isConnected && typeof apiDocsShow === "function") {
+			apiDocsShow(window.location.hash);
+		}
+	}, 0);
 });
 

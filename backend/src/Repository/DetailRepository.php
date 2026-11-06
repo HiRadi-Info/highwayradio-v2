@@ -152,6 +152,41 @@ final class DetailRepository
 	}
 
 	/**
+	 * 指定ユーザーの最近の現地調査（V1 src/router/User.php 相当）。
+	 *
+	 * @return list<array<string,mixed>>
+	 */
+	public static function surveysForUser(string $userId, string $sort = 'date', string $order = 'DESC', int $limit = 10): array
+	{
+		$limit = max(1, min(50, $limit));
+		$order = strtoupper($order) === 'ASC' ? 'ASC' : 'DESC';
+		$orderBy = $sort === 'posted'
+			? 'id ' . $order
+			: '(date IS NULL) ASC, date ' . $order . ', id ' . $order;
+		$stmt = Database::detail()->prepare(
+			'SELECT id, map, date, memo FROM detail WHERE user = ? ORDER BY ' . $orderBy . ' LIMIT ' . $limit
+		);
+		$stmt->execute([$userId]);
+		$rows = $stmt->fetchAll();
+		return is_array($rows) ? $rows : [];
+	}
+
+	/**
+	 * GPS記録（V1 src/router/Gps.php 相当）。
+	 *
+	 * @return array<string,mixed>|null
+	 */
+	public static function gpsReport(string $id): ?array
+	{
+		$stmt = Database::detail()->prepare(
+			'SELECT id, map, heard, started_at, ended_at, points, point_count, created_at FROM gps_report WHERE id = ? LIMIT 1'
+		);
+		$stmt->execute([$id]);
+		$row = $stmt->fetch();
+		return is_array($row) ? $row : null;
+	}
+
+	/**
 	 * 更新が新しい現地調査（サイドバー「現地調査更新」用）。
 	 *
 	 * @return list<array<string,mixed>>

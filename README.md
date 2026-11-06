@@ -51,7 +51,9 @@ node check.mjs          # Turbo/prefetch/View Transitions/検索フレーム/Lea
 ## 実装済みページ
 - / , /about-site , /map , /search , /docs , /docs/{title} , /detail/{id} , /history/{id}
 - /history/{id}（更新履歴）, /notice , /terms , /privacy , /version , /link , /contact , /sitemap.xml
-- /user/{user_id}（準備中）ほか準備中10ルート
+- /user/{user_id}（プロフィール）, /gps/{id}（GPS記録）, /api/web/numbering（ナンバリング画像）
+- /analyze, /analyze/deepseek-1, /analyze/deepseek-2, /my, /config-site, /api-docs, /account/benefits, /app/windows, /discord, /logo, /logo/highway, /beta, /web/numbering
+- 準備中: /app/ai（AIチャット）, /app/mobile（PWA）, /account/*（認証系）
 - /api/map/stations（JSON）
 - 準備中（200）: /analyze, /my, /api-docs, /config-site, /account/benefits, /app/windows, /web/numbering, /discord, /app/ai, /logo/highway
 

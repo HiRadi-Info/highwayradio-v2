@@ -384,14 +384,64 @@ try {
 	const apiJson = await apiResp.json().catch(() => null);
 	check('api: map stations JSON', apiResp.status() === 200 && !!apiJson && apiJson.status === true && Array.isArray(apiJson.data) && apiJson.data.length === 70, 'count=' + (apiJson && apiJson.data ? apiJson.data.length : 'n/a'));
 
-	// ---------- Coming soon pages (200) ----------
-	for (const [href, marker] of [['/analyze', '準備中'], ['/app/windows', '準備中'], ['/api-docs', '準備中'], ['/account/benefits', '準備中'], ['/logo/highway', '準備中']]) {
+	// ---------- Migrated remaining pages ----------
+	const migratedPages = [
+		['/analyze', 'DeepSeekによる分析'],
+		['/analyze/deepseek-1', '思考ログ'],
+		['/analyze/deepseek-2', 'V4'],
+		['/my', '基本情報'],
+		['/config-site', '構成図'],
+		['/api-docs', 'API一覧'],
+		['/account/benefits', 'アカウント'],
+		['/app/windows', 'Windows アプリ'],
+		['/discord', 'discord.com/widget'],
+		['/logo', 'NEXCO'],
+		['/logo/highway', '東日本高速道路'],
+		['/beta', 'β機能'],
+		['/web/numbering', 'ナンバリングジェネレーター'],
+		['/user/yu-', 'yu-'],
+		['/app/ai', '準備中'],
+		['/app/mobile', '準備中'],
+	];
+	for (const [href, marker] of migratedPages) {
 		const resp = await page.goto(BASE + href, { waitUntil: 'load' });
 		const html = await page.content();
-		check('coming-soon ' + href + ': 200 HTML', !!resp && resp.status() === 200 && html.includes(marker), String(resp && resp.status()));
+		check('page ' + href + ': 200 HTML', !!resp && resp.status() === 200 && html.includes(marker), String(resp && resp.status()));
 	}
-	const apiDocsType = (await context.request.fetch(BASE + '/api-docs')).headers()['content-type'] || '';
-	check('coming-soon /api-docs: HTML not JSON', apiDocsType.includes('text/html'), apiDocsType);
+	await page.goto(BASE + '/user/nakui', { waitUntil: 'load' });
+	check('user: hidden profile message', (await page.content()).includes('非公開'));
+	const gpsMissing = await context.request.fetch(BASE + '/gps/00000000-0000-0000-0000-000000000000');
+	check('gps: unknown id 404', gpsMissing.status() === 404, String(gpsMissing.status()));
+	const numberingApi = await context.request.fetch(BASE + '/api/web/numbering?number=E1');
+	check('numbering api: image response', numberingApi.status() === 200 && (numberingApi.headers()['content-type'] || '').includes('image/'), numberingApi.status() + ' ' + (numberingApi.headers()['content-type'] || ''));
+
+	// /web/numbering JS generation
+	await page.goto(BASE + '/web/numbering', { waitUntil: 'load' });
+	await waitTurbo(page);
+	await page.selectOption('#type', { label: '高速道路' }).catch(() => {});
+	await page.fill('#number', 'E1');
+	await page.click('#generate-numbering');
+	await page.waitForTimeout(1200);
+	const numberingPreview = await page.evaluate(() => {
+		const img = document.getElementById('preview');
+		return img ? { src: img.getAttribute('src') || '', loaded: img.complete && img.naturalWidth > 0 } : null;
+	});
+	check('web-numbering: preview generated', !!numberingPreview && numberingPreview.src.includes('/api/web/numbering') && numberingPreview.loaded, JSON.stringify(numberingPreview));
+
+	// /api-docs sidebar behavior
+	await page.goto(BASE + '/api-docs', { waitUntil: 'load' });
+	await waitTurbo(page);
+	const docsLink = page.locator('.api-docs-link[data-api]:not([data-api="overview"])').first();
+	if ((await docsLink.count()) > 0) {
+		await docsLink.click();
+		await page.waitForTimeout(500);
+		const apiDocsState = await page.evaluate(() => {
+			const active = document.querySelector('.api-docs-link.active');
+			const visible = Array.from(document.querySelectorAll('.api-docs-section')).filter((section) => !section.hidden).length;
+			return { active: active?.getAttribute('data-api') || '', visible, hash: location.hash };
+		});
+		check('api-docs: sidebar switches section', apiDocsState.active !== '' && apiDocsState.visible === 1, JSON.stringify(apiDocsState));
+	}
 
 	// ---------- Link page images ----------
 	const linkResp = await page.goto(BASE + '/link', { waitUntil: 'load' });

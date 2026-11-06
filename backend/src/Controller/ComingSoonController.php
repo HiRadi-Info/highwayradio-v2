@@ -13,70 +13,46 @@ use App\View\View;
  */
 final class ComingSoonController
 {
-	#[Route('/analyze', name: 'analyze', methods: ['GET'])]
-	public function analyze(Request $request): Response
-	{
-		return $this->render('分析');
-	}
-
-	#[Route('/my', name: 'my', methods: ['GET'])]
-	public function my(Request $request): Response
-	{
-		return $this->render('自己紹介');
-	}
-
-	#[Route('/api-docs', name: 'api-docs', methods: ['GET'])]
-	public function apiDocs(Request $request): Response
-	{
-		return $this->render('APIドキュメント');
-	}
-
-	#[Route('/config-site', name: 'config-site', methods: ['GET'])]
-	public function configSite(Request $request): Response
-	{
-		return $this->render('サイトの仕様・仕組み');
-	}
-
-	#[Route('/account/benefits', name: 'account-benefits', methods: ['GET'])]
-	public function accountBenefits(Request $request): Response
-	{
-		return $this->render('アカウントの利点');
-	}
-
-	#[Route('/app/windows', name: 'app-windows', methods: ['GET'])]
-	public function appWindows(Request $request): Response
-	{
-		return $this->render('Windows アプリ');
-	}
-
-	#[Route('/web/numbering', name: 'web-numbering', methods: ['GET'])]
-	public function webNumbering(Request $request): Response
-	{
-		return $this->render('ナンバリングジェネレーター');
-	}
-
-	#[Route('/discord', name: 'discord', methods: ['GET'])]
-	public function discord(Request $request): Response
-	{
-		return $this->render('Discord');
-	}
-
 	#[Route('/app/ai', name: 'app-ai', methods: ['GET'])]
 	public function appAi(Request $request): Response
 	{
 		return $this->render('AI');
 	}
 
-	#[Route('/logo/highway', name: 'logo-highway', methods: ['GET'])]
-	public function logoHighway(Request $request): Response
+	#[Route('/app/mobile', name: 'app-mobile', methods: ['GET'])]
+	public function appMobile(Request $request): Response
 	{
-		return $this->render('ロゴライセンス情報');
+		return $this->render('モバイルアプリ');
 	}
 
-	#[Route('/user/{user_id}', name: 'user', methods: ['GET'])]
-	public function user(Request $request, string $user_id): Response
+	#[Route('/account', name: 'account', methods: ['GET'])]
+	public function account(Request $request): Response
 	{
-		return $this->render('ユーザー');
+		return $this->render('マイページ');
+	}
+
+	#[Route('/account/login', name: 'account-login', methods: ['GET'])]
+	public function login(Request $request): Response
+	{
+		return $this->render('ログイン');
+	}
+
+	#[Route('/account/signup', name: 'account-signup', methods: ['GET'])]
+	public function signup(Request $request): Response
+	{
+		return $this->render('新規登録');
+	}
+
+	#[Route('/account/help', name: 'account-help', methods: ['GET'])]
+	public function help(Request $request): Response
+	{
+		return $this->render('ヘルプ');
+	}
+
+	#[Route('/account/recover', name: 'account-recover', methods: ['GET'])]
+	public function recover(Request $request): Response
+	{
+		return $this->render('パスワード再設定');
 	}
 
 	private function render(string $feature): Response

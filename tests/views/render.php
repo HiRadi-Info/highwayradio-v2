@@ -43,6 +43,12 @@ foreach ([
 	'version' => '/version',
 	'link' => '/link',
 	'contact' => '/contact',
+	'api-docs' => '/api-docs',
+	'web-numbering' => '/web/numbering',
+	'api.web.numbering' => '/api/web/numbering',
+	'api.act.img' => '/api/act/img',
+	'user' => '/user/{user_id}',
+	'gps' => '/gps/{id}',
 ] as $routeName => $routePath) {
 	$named[$routeName] = ['path' => $routePath];
 }
@@ -649,6 +655,206 @@ renderCase('coming-soon', 'pages/coming-soon', '/analyze', [
 	'href="/"',
 	'戻る',
 ], []);
+
+// ---------- 動的ページ移行分（api-docs / web-numbering / gps / user） ----------
+
+$apiDocsHtml = '<div class="api-docs-layout"><aside class="api-docs-sidebar"><nav class="api-docs-nav"><a href="#/" class="api-docs-link active" data-api="overview"><span class="api-method overview">概要</span></a></nav></aside><section class="api-docs-content"><article class="api-docs-section" data-api="overview"><h2>概要</h2><p>本サイトの公開APIの説明ページです。</p></article></section></div>';
+
+renderCase('api-docs', 'pages/api-docs', '/api-docs', [
+	'title' => 'APIドキュメント',
+	'api_html' => $apiDocsHtml,
+], [
+	'<h1>APIドキュメント</h1>',
+	'class="api-docs-layout"',
+	'class="api-docs-sidebar"',
+	'data-api="overview"',
+	'本サイトの公開APIの説明ページです。',
+], [
+	'&lt;div class=&quot;api-docs-layout&quot;',
+]);
+
+renderCase('web-numbering', 'pages/web-numbering', '/web/numbering', [
+	'title' => 'ナンバリングジェネレーター',
+	'pref_options' => '<option value="1">北海道</option>' . "\n" . '<option value="13">東京都</option>',
+], [
+	'<h1>ナンバリングジェネレーター</h1>',
+	'id="type"',
+	'おにぎり（国道）',
+	'ヘキサ（都道府県道）',
+	'id="pref-group"',
+	'id="pref"',
+	'<option value="13">東京都</option>',
+	'id="number"',
+	'id="generate-numbering"',
+	'id="preview"',
+	img_url('no-image.avif'),
+], []);
+
+$gpsRecord = [
+	'station_name' => '市川',
+	'station_url' => '/detail/E14-%E5%B8%82%E5%B7%9D',
+	'road_code' => 'E14',
+	'road_name' => '京葉道路',
+	'heard' => 1,
+	'started_at' => '2026-08-30 12:00:00',
+	'ended_at' => '2026-08-30 12:05:00',
+	'point_count' => 42,
+	'distance_text' => '2.85 km',
+	'created_at' => '2026-08-30 12:10:00',
+	'google_maps_url' => 'https://www.google.com/maps/dir/35.70,139.90/35.71,139.95/',
+	'points_json' => '[[139.9,35.7],[139.95,35.71]]',
+];
+
+renderCase('gps', 'pages/gps', '/gps/019e997a-1b49-799e-9c5d-938bd9f1b65c', [
+	'title' => 'GPS記録 - 市川局',
+	'record' => $gpsRecord,
+], [
+	'<h1>GPS記録 - 市川局</h1>',
+	'<a href="/detail/E14-%E5%B8%82%E5%B7%9D">市川局</a>',
+	'E14 京葉道路',
+	'<span class="badge status-0">放送していた</span>',
+	'2026-08-30 12:00:00',
+	'42件',
+	'2.85 km',
+	'id="gps-map"',
+	'data-gps-points="[[139.9,35.7],[139.95,35.71]]"',
+	'このGPS記録にはアカウント情報は含まれません',
+], [
+	'放送していなかった',
+]);
+
+$userSurveys = [
+	[
+		'date' => '2026/08/06',
+		'station_name' => '由仁',
+		'url' => '/detail/E38-%E7%94%B1%E4%BB%81',
+		'road_code' => 'E38',
+		'road_name' => '道東自動車道',
+		'memo' => 'テストメモです。',
+		'posted_date' => '2026-08-07',
+	],
+];
+
+$userData = [
+	'name' => '𛃤ー / yu-',
+	'user_id' => 'yu-',
+	'avatar_url' => '/api/act/img?id=yu-',
+	'description_html' => '管理人です。<br>よろしくお願いします。',
+	'location' => '静岡県',
+	'role_text' => '管理者',
+	'role_icon' => 'fa-crown',
+	'point_text' => '84 pt',
+	'status' => 0,
+];
+$contributionHtml = '<div class="contrib-graph"><span class="contrib-cell"></span></div>';
+
+renderCase('user', 'pages/user', '/user/yu-', [
+	'title' => '𛃤ー / yu-',
+	'show_title' => false,
+	'user' => $userData,
+	'contribution_html' => $contributionHtml,
+	'contrib_total' => 6,
+	'surveys' => $userSurveys,
+	'sort' => 'date',
+	'order' => 'DESC',
+], [
+	'class="user-header"',
+	'class="user-icon" src="/api/act/img?id=yu-"',
+	'class="user-name"',
+	'<i class="fa-solid fa-coins"></i> 84 pt',
+	'<i class="fa-solid fa-location-dot"></i> 静岡県',
+	'<i class="fa-solid fa-crown"></i> 管理者',
+	'class="user-description"',
+	'管理人です。<br>よろしくお願いします。',
+	'class="user-contrib"',
+	'過去1年: <strong>6</strong> 件',
+	'class="contrib-graph"',
+	'class="user-surveys"',
+	'class="survey-sort-bar"',
+	'class="survey-sort-item active"',
+	'href="?sort=posted&order=DESC"',
+	'<a href="/detail/E38-%E7%94%B1%E4%BB%81">2026/08/06 - 由仁</a>',
+	'<img src="/api/web/numbering?number=E38" class="img-radius-0" alt="ナンバリング">',
+	'投稿日: 2026-08-07',
+	'テストメモです。',
+], []);
+
+renderCase('user-warning', 'pages/user', '/user/yu-', [
+	'title' => '𛃤ー / yu-',
+	'show_title' => false,
+	'user' => array_merge($userData, ['status' => -1]),
+	'contribution_html' => $contributionHtml,
+	'contrib_total' => 6,
+	'surveys' => [],
+	'sort' => 'date',
+	'order' => 'DESC',
+], [
+	'このユーザーは、警告としてマークされています！',
+	'class="user-header"',
+	'まだ現地調査の投稿はありません。',
+], [
+	'class="survey-sort-bar"',
+]);
+
+renderCase('user-not-found', 'pages/user', '/user/unknown', [
+	'title' => 'プロフィール',
+	'user' => null,
+	'contribution_html' => '',
+	'contrib_total' => 0,
+	'surveys' => [],
+	'sort' => 'date',
+	'order' => 'DESC',
+], [
+	'指定されたユーザーは見つかりません。',
+], [
+	'class="user-header"',
+]);
+
+renderCase('user-hidden', 'pages/user', '/user/hidden', [
+	'title' => 'プロフィール',
+	'user' => null,
+	'state' => 'hidden',
+	'contribution_html' => '',
+	'contrib_total' => 0,
+	'surveys' => [],
+	'sort' => 'date',
+	'order' => 'DESC',
+], [
+	'指定されたユーザーは非公開です。',
+], [
+	'class="user-header"',
+]);
+
+renderCase('user-unavailable', 'pages/user', '/user/banned', [
+	'title' => 'プロフィール',
+	'user' => null,
+	'state' => 'unavailable',
+	'contribution_html' => '',
+	'contrib_total' => 0,
+	'surveys' => [],
+	'sort' => 'date',
+	'order' => 'DESC',
+], [
+	'指定されたユーザーは、現在利用不可になっています。',
+], [
+	'class="user-header"',
+]);
+
+renderCase('user-surveys-hidden', 'pages/user', '/user/yu-', [
+	'title' => '𛃤ー / yu-',
+	'show_title' => false,
+	'user' => $userData,
+	'contribution_html' => $contributionHtml,
+	'contrib_total' => 6,
+	'surveys' => [],
+	'surveys_hidden' => true,
+	'sort' => 'posted',
+	'order' => 'ASC',
+], [
+	'このユーザーは現地調査の履歴を非公開にしています。',
+], [
+	'class="survey-sort-bar"',
+]);
 
 renderCase('notice', 'pages/notice', '/notice', [
 	'title' => 'お知らせ',

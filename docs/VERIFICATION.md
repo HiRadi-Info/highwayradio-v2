@@ -143,3 +143,33 @@
 - URLハッシュ（#lat&lng&z）からの復元・ハッシュ無し時の既定表示も確認。
 - E2E: **91/91 OK**、PHP warning/notice 0。
 - スクリーンショット: docs/screenshots/v2/v2-settings.png（設定メニュー）
+
+---
+
+## フェーズ1.10 追加検証（2026-11-07 / 残りページのV2移行）
+
+### 移行結果
+- 静的ページ13本（/analyze系3, /my, /config-site, /api-docs, /account/benefits, /app/windows, /discord, /logo, /logo/highway, /beta, /web/numbering）をV1本文から移行。
+- 動的ページ: /user/{user_id}（プロフィール・貢献度グラフ・現地調査ソート）、/gps/{id}（GPS記録詳細）。
+- API: GET /api/web/numbering（AVIF/SVGを返却。R1/R16/r13-111のSVG描画を確認）。
+- 準備中維持: /app/ai, /app/mobile, /account系（認証・外部AI・PWAはフェーズ2）。
+
+### 最終検証結果
+| 検証 | 結果 |
+|---|---|
+| PHP lint | 120ファイル エラー0 |
+| ルーター / ビュー / リポジトリ | 38/38、35/35、70/70 OK |
+| HTTPスモーク | 25ページ + assets OK |
+| E2E（全106チェック、新規ページ16・ユーザー・APIドキュメント・ナンバリング・GPS404含む） | **106/106 OK** |
+| ルート数 | 静的37 / 動的末端5 / 名前付き42 |
+| PHP warning/notice | 0件 |
+
+- ナンバリング: E1/C2（avif）、R16/r13-111（svg, naturalWidth=455/405）を確認。
+- /api-docs: 22セクション、サイドバー切替・hash（#/api-map）動作。
+- /user/yu-: h1二重なし、84pt・管理者・貢献度7件グラフ・現地調査2件・ソートバー。
+- /user/nakui: 非公開メッセージ。
+
+### スクリーンショット
+- docs/screenshots/v2/v2-user.png（プロフィール）
+- docs/screenshots/v2/v2-api-docs.png（APIドキュメント）
+- docs/screenshots/v2/v2-web-numbering.png（ナンバリングジェネレーター）
