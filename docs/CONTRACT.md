@@ -565,3 +565,11 @@ V1 の参照ファイル索引:
   - ユーザーは /user/{user_id} へのリンク + アバター画像を表示（V1同等）
   - 日付タブは JS で .survey-tab / .survey-content の active を切り替える
 - /history のユーザー表示もリンク + アバター化
+---
+
+## 15. フェーズ1.8（周辺の局）
+
+- DetailController の View データに 'nearby' を追加:
+  list<['id'=>string,'name'=>string,'url'=>string,'numbering_url'=>string,'road_name'=>string,'distance_text'=>string]>
+- StationRepository::nearby(lat, lng, excludeId, limit=4): map 全行の上り/下りライン始点・終点の中点までの距離（haversine）を計算し、近い順に最大4件。現在の局は除外。座標が無い局は対象外。
+- pages/detail.php: 現地調査とコメントの間に「周辺の局」セクション（h2 + .tile-container）。各タイルは V1 同様に 局名 / ナンバリング画像 + 道路名 / 距離。0件時は「周辺に局はありません。」。

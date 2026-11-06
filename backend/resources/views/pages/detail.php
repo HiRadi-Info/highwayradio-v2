@@ -23,6 +23,7 @@ $station = is_array($station ?? null) ? $station : [];
 $facilities = is_array($facilities ?? null) ? $facilities : [];
 $surveys = is_array($surveys ?? null) ? $surveys : [];
 $comments = is_array($comments ?? null) ? $comments : [];
+$nearby = is_array($nearby ?? null) ? $nearby : [];
 $googleMapsUrl = (string) ($google_maps_url ?? '');
 $statusPanelHtml = (string) ($status_panel_html ?? '');
 
@@ -280,6 +281,26 @@ $resolveSurveyMediaUrl = static function (string $file) use ($stationId): string
 							</div>
 <?php $surveyIndex++; ?>
 <?php endforeach; ?>
+<?php endif; ?>
+						</div>
+						<div class="detail-section full-width">
+							<h2>周辺の局</h2>
+<?php if ($nearby === []): ?>
+							<div class="alert2 info"><i class="fa-solid fa-circle-info"></i> 周辺に局はありません。</div>
+<?php else: ?>
+							<div class="tile-container">
+<?php foreach ($nearby as $nearbyStation): ?>
+								<a href="<?= e((string) ($nearbyStation['url'] ?? '')) ?>" class="tile">
+									<h3><?= e((string) ($nearbyStation['name'] ?? '')) ?>局</h3>
+									<p>
+<?php if ((string) ($nearbyStation['numbering_url'] ?? '') !== ''): ?>
+										<span class="auto-img"><img src="<?= e((string) $nearbyStation['numbering_url']) ?>" class="img-radius-0" alt="ナンバリング"> <?= e((string) ($nearbyStation['road_name'] ?? '')) ?></span><br>
+<?php endif; ?>
+										距離: <?= e((string) ($nearbyStation['distance_text'] ?? '—')) ?>
+									</p>
+								</a>
+<?php endforeach; ?>
+							</div>
 <?php endif; ?>
 						</div>
 						<div class="detail-section full-width">

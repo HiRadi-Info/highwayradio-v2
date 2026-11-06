@@ -287,6 +287,27 @@ try {
 	await page.locator('.survey-tabs').scrollIntoViewIfNeeded().catch(() => {});
 	await page.waitForTimeout(500);
 	await page.screenshot({ path: path.join(OUT, 'v2-detail-survey.png'), fullPage: false }).catch(() => {});
+
+	// nearby stations (周辺の局)
+	const nearby = await page.evaluate(() => {
+		const section = Array.from(document.querySelectorAll('.detail-section'))
+			.find((element) => (element.querySelector('h2')?.textContent || '').includes('周辺の局'));
+		if (!section) { return null; }
+		const links = Array.from(section.querySelectorAll('.tile-container a.tile'));
+		return {
+			count: links.length,
+			hrefs: links.map((link) => link.getAttribute('href') || ''),
+			hasDistance: links.length > 0 && links.every((link) => link.textContent.includes('距離')),
+			firstText: (links[0]?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 90),
+		};
+	});
+	check('detail: nearby section', !!nearby && nearby.count > 0 && nearby.count <= 4 && nearby.hasDistance, JSON.stringify(nearby));
+	check('detail: nearby excludes current', !!nearby && !nearby.hrefs.some((href) => decodeURIComponent(href).includes('E14-市川')), nearby ? nearby.hrefs.join(' | ') : 'none');
+	if (nearby && nearby.count > 0) {
+		await page.locator('.detail-section', { hasText: '周辺の局' }).first().scrollIntoViewIfNeeded().catch(() => {});
+		await page.waitForTimeout(400);
+		await page.screenshot({ path: path.join(OUT, 'v2-detail-nearby.png'), fullPage: false }).catch(() => {});
+	}
 	await shot(page, 'detail');
 	if (detailEnh.historyHref) {
 		const historyResp = await page.goto(BASE + detailEnh.historyHref, { waitUntil: 'load' });

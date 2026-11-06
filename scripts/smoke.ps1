@@ -10,6 +10,7 @@ $checks = @(
 	@{ Path = "/docs"; Status = 200; Marker = '資料' },
 	@{ Path = "/docs/%E3%83%8F%E3%82%A4%E3%82%A6%E3%82%A7%E3%82%A4%E3%83%A9%E3%82%B8%E3%82%AA%E3%81%A8%E3%81%AF"; Status = 200; Marker = 'ハイウェイラジオとは' },
 	@{ Path = "/detail/E14-%E5%B8%82%E5%B7%9D"; Status = 200; Marker = '市川' },
+	@{ Path = "/detail/E14-%E5%B8%82%E5%B7%9D"; Status = 200; Marker = '周辺の局' },
 	@{ Path = "/history/E14-%E5%B8%82%E5%B7%9D"; Status = 200; Marker = '更新履歴' },
 	@{ Path = "/analyze"; Status = 200; Marker = '準備中' },
 	@{ Path = "/api-docs"; Status = 200; Marker = '準備中' },

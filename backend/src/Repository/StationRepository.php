@@ -5,6 +5,8 @@ namespace App\Repository;
 
 use App\Data\PrefData;
 use App\Database\Database;
+use App\Support\GeoDistance;
+use App\Support\GeoLine;
 use PDO;
 
 /**
@@ -86,6 +88,85 @@ final class StationRepository
 			. ' FROM map ORDER BY road_code, name';
 		$rows = Database::map()->query($sql)->fetchAll();
 		return is_array($rows) ? $rows : [];
+	}
+
+	/**
+	 * 指定地点から近い局を最大 $limit 件返す（V1 /api/map の nearby 相当）。
+	 * ラインの始点・終点の中点までの距離が小さい順。現在表示中の局は除外する。
+	 *
+	 * @return list<array<string,mixed>> 各行 + distance_m(float)
+	 */
+	public static function nearby(float $lat, float $lng, string $excludeId = '', int $limit = 4): array
+	{
+		$limit = max(1, min(20, $limit));
+
+		$sql = 'SELECT id, name, road_code, road_name, operator, status, pref,'
+			. ' ST_AsGeoJSON(line_up) AS line_up_geojson, ST_AsGeoJSON(line_down) AS line_down_geojson'
+			. ' FROM map';
+		$params = [];
+		if ($excludeId !== '') {
+			$sql .= ' WHERE id <> ?';
+			$params[] = $excludeId;
+		}
+
+		$stmt = Database::map()->prepare($sql);
+		$stmt->execute($params);
+		$rows = $stmt->fetchAll();
+		if (!is_array($rows)) {
+			return [];
+		}
+
+		$scored = [];
+		foreach ($rows as $row) {
+			$midpoints = self::lineMidpoints(
+				$row['line_up_geojson'] ?? null,
+				$row['line_down_geojson'] ?? null,
+			);
+			if ($midpoints === []) {
+				continue;
+			}
+
+			$distance = null;
+			foreach ($midpoints as $midpoint) {
+				$candidate = GeoDistance::haversine($lat, $lng, (float) $midpoint[1], (float) $midpoint[0]);
+				if ($distance === null || $candidate < $distance) {
+					$distance = $candidate;
+				}
+			}
+			if ($distance === null) {
+				continue;
+			}
+			$row['distance_m'] = $distance;
+			$scored[] = $row;
+		}
+
+		usort($scored, static fn (array $a, array $b): int => $a['distance_m'] <=> $b['distance_m']);
+
+		return array_slice($scored, 0, $limit);
+	}
+
+	/**
+	 * 上り線・下り線それぞれの始点・終点の中点 [lng,lat] を返す。
+	 *
+	 * @return list<array{0:float,1:float}>
+	 */
+	private static function lineMidpoints(?string $upGeoJson, ?string $downGeoJson): array
+	{
+		$midpoints = [];
+		foreach ([$upGeoJson, $downGeoJson] as $geoJson) {
+			$coordinates = GeoLine::parse($geoJson);
+			$count = count($coordinates);
+			if ($count === 0) {
+				continue;
+			}
+			$first = $coordinates[0];
+			$last = $coordinates[$count - 1];
+			$midpoints[] = [
+				((float) $first[0] + (float) $last[0]) / 2,
+				((float) $first[1] + (float) $last[1]) / 2,
+			];
+		}
+		return $midpoints;
 	}
 
 	/**

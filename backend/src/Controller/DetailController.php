@@ -61,6 +61,7 @@ final class DetailController
 		$prefCode = $station['pref'] !== null ? (int) $station['pref'] : null;
 
 		$mapData = null;
+		$nearby = [];
 		if ($lineUp !== [] || $lineDown !== []) {
 			$center = GeoDistance::center($lineUp, $lineDown);
 			$mapData = [
@@ -70,6 +71,9 @@ final class DetailController
 				'lng' => $center !== null ? $center[1] : null,
 				'distance_text' => GeoDistance::distanceText($lineUp, $lineDown),
 			];
+			if ($center !== null) {
+				$nearby = $this->buildNearby($stationId, $center[0], $center[1]);
+			}
 		}
 
 		return View::render('pages/detail', [
@@ -108,6 +112,7 @@ final class DetailController
 			'status_panel_html' => StatusPanel::html(),
 			'history_url' => url('history', ['id' => $stationId]),
 			'map' => $mapData,
+			'nearby' => $nearby,
 			'google_maps_url' => self::googleMapsUrl($lineUp, $lineDown),
 			'facilities' => FacilityEstimator::estimate(
 				$station['kp1'] !== null ? (string) $station['kp1'] : null,
@@ -117,6 +122,28 @@ final class DetailController
 			'surveys' => $this->buildSurveys($stationId),
 			'comments' => $this->buildComments($stationId),
 		]);
+	}
+
+	/**
+	 * 周辺の局（現在地から近い順）を組み立てる。
+	 *
+	 * @return list<array{id:string,name:string,url:string,numbering_url:string,road_name:string,distance_text:string}>
+	 */
+	private function buildNearby(string $stationId, float $lat, float $lng): array
+	{
+		$nearby = [];
+		foreach (StationRepository::nearby($lat, $lng, $stationId, 4) as $row) {
+			$distanceText = GeoDistance::formatDistance((float) ($row['distance_m'] ?? 0.0));
+			$nearby[] = [
+				'id' => (string) $row['id'],
+				'name' => (string) $row['name'],
+				'url' => StationPresenter::detailUrl($row),
+				'numbering_url' => StationPresenter::numberingUrl($row['road_code'] ?? null),
+				'road_name' => (string) ($row['road_name'] ?? ''),
+				'distance_text' => $distanceText ?? '—',
+			];
+		}
+		return $nearby;
 	}
 
 	/**
