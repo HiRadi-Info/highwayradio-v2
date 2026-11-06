@@ -72,3 +72,33 @@
 - http://127.0.0.1:8080/history/E14-市川 （更新履歴のdiff）
 - http://127.0.0.1:8080/api-docs （準備中ページ・HTML 200）
 - http://127.0.0.1:8080/search （都道府県タイルの5統計と資料のTurbo遷移）
+---
+
+## フェーズ1.6 追加検証（2026-11-06 / ユーザー指摘 第2弾）
+
+### 追加・修正
+- /detail 基本情報のV1同等化: 世代（上り/下り・標識/電光掲示板、88/89=路側情報板）、施設更新年（廃止/統合でラベル切替）を追加。最終更新日はテーブル行を廃止し、本データバッジ横に「アイコン + YYYY/MM/DD HH:II:SS」バッジで表示。
+- 地図: /map と /detail の両方にベースマップ切替（OpenStreetMap / 地理院地図 / 地理院航空写真 / Google マップ / Google 航空写真）を追加。
+- /map 局モーダル: 管制ロゴ（NEXCO東日本/中日本/西日本）を追加。
+- 相互リンクの画像: dev-router が URL エンコードされた日本語ファイル名をデコードしていなかったため404。rawurldecode を追加し 12/12 表示OK。
+- 検索:
+  - 放送局/ユーザータブを機能化（type=station|user）。ユーザー検索結果をSSR（Turbo Frame）で表示し、/user/{user_id} は準備中ページ(200)。
+  - 絞り込みボタンをV1同様のモーダル化（ステータス6種・管理会社20種・AND/OR）。適用で status[]/operator[]/logic を検索フォームに保持し Frame 再検索。
+  - 検索結果の局・ユーザーリンクに data-turbo-frame="_top" を付与し、Frame内クリックで「Content missing」になる問題を解消。
+- ページネーション/絞り込み保持（q,pref,page,mode,type,status,operator,logic）。
+
+### 最終検証結果
+| 検証 | 結果 |
+|---|---|
+| PHP lint | 91ファイル エラー0 |
+| ルーター / ビュー / リポジトリ | 38/38、26/26、53/53 OK |
+| HTTPスモーク | 12ページ + assets OK |
+| E2E（追加項目含む全78チェック） | **78/78 OK** |
+| ルート数 | 静的25 / 動的末端4 / 名前付き29（/history, /user, 準備中10ルート追加） |
+| PHP warning/notice（HTTP由来） | 0件 |
+| ルーティング性能 | 旧方式比 6.65x（未マッチURL 88x） |
+
+### 追加スクリーンショット
+- docs/screenshots/v2/v2-detail.png（世代行・更新バッジ・施設更新年・地図・サイドバー）
+- docs/screenshots/v2/v2-link.png（相互リンク画像）
+- docs/screenshots/v2/v2-search-filter.png（ユーザー検索タブ）

@@ -6,9 +6,11 @@ declare(strict_types=1);
  *
  * @var array<string,mixed> $station
  * @var bool $show_audio 音声数のアイコンを出すか（トップのトピックは V1 通り false）
+ * @var string $turbo_frame 空でなければ data-turbo-frame を付ける（Turbo Frame 内から _top へ遷移させる等）
  */
 $station = is_array($station ?? null) ? $station : (is_array($tile ?? null) ? $tile : []);
 $showAudio = (bool) ($show_audio ?? true);
+$turboFrame = (string) ($turbo_frame ?? '');
 
 $tileId = (string) ($station['id'] ?? '');
 $tileName = (string) ($station['name'] ?? '');
@@ -26,7 +28,7 @@ $surveyCount = (int) ($station['survey_count'] ?? 0);
 $imgCount = (int) ($station['img_count'] ?? 0);
 $audioCount = (int) ($station['audio_count'] ?? 0);
 ?>
-			<a class="tile flex" href="<?= e($tileUrl) ?>"<?php if ($tileId !== ''): ?> data-map-id="<?= e($tileId) ?>"<?php endif; ?>>
+			<a class="tile flex" href="<?= e($tileUrl) ?>"<?php if ($tileId !== ''): ?> data-map-id="<?= e($tileId) ?>"<?php endif; ?><?php if ($turboFrame !== ''): ?> data-turbo-frame="<?= e($turboFrame) ?>"<?php endif; ?>>
 				<img src="<?= e($thumbnailUrl) ?>" class="thumbnail" alt="サムネイル" loading="lazy" decoding="async">
 				<div class="info flex">
 					<h3><?= e($tileName) ?>局</h3>

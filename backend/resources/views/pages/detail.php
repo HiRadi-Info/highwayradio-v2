@@ -56,6 +56,9 @@ if ($closedAt === '') {
 	$closedAt = '—';
 }
 $moveTo = is_array($station['move_to'] ?? null) ? $station['move_to'] : null;
+$generationRows = is_array($station['generation_rows'] ?? null) ? $station['generation_rows'] : [];
+$updatedName = (string) ($station['updated_name'] ?? '更新');
+$updatedAtMap = (string) ($station['updated_at_map'] ?? '');
 
 $mapData = is_array($map ?? null) ? $map : null;
 $distanceText = (string) ($distance_text ?? '');
@@ -116,6 +119,7 @@ $hasSidePanel = $statusPanelHtml !== '';
 <?php if ($dataStatusText !== ''): ?>
 							<span class="badge data-<?= e($dataStatusInt) ?>"><?= e($dataStatusText) ?></span>
 <?php endif; ?>
+							<span class="badge station-updated-badge"><i class="fa-regular fa-clock"></i> <?= e($updatedAt) ?></span>
 							<table>
 								<tr>
 									<th>管理会社</th>
@@ -129,6 +133,15 @@ $hasSidePanel = $statusPanelHtml !== '';
 									<th>都道府県</th>
 									<td><?= e($prefName) ?></td>
 								</tr>
+<?php foreach ($generationRows as $generationRow): ?>
+<?php if (!is_array($generationRow)): ?>
+<?php continue; ?>
+<?php endif; ?>
+								<tr>
+									<th><?= e($generationRow['label'] ?? '') ?></th>
+									<td><?= e($generationRow['value'] ?? '') ?></td>
+								</tr>
+<?php endforeach; ?>
 								<tr>
 									<th>漏洩同軸ケーブル</th>
 									<td><?= e($cableText) ?></td>
@@ -150,8 +163,8 @@ $hasSidePanel = $statusPanelHtml !== '';
 									<td><?= e($closedAt) ?></td>
 								</tr>
 								<tr>
-									<th>最終更新日</th>
-									<td><?= e($updatedAt) ?></td>
+									<th>施設<?= e($updatedName) ?>年</th>
+									<td><?= e($updatedAtMap !== '' ? $updatedAtMap : '—') ?></td>
 								</tr>
 							</table>
 							<h2>説明</h2>

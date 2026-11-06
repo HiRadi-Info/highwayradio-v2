@@ -92,7 +92,14 @@ final class DetailController
 				'ic2' => (string) ($station['ic2'] ?? ''),
 				'cable_text' => StatusData::cableText($station['cable'] !== null ? (int) $station['cable'] : null),
 				'pref_name' => PrefData::name($prefCode) ?? '不明',
-				'updated_at' => Dates::format($station['updated_at'] ?? null),
+				'generation_rows' => self::generationRows($station),
+				'updated_at' => Dates::format($station['updated_at'] ?? null, 'Y/m/d H:i:s'),
+				'updated_at_map' => $station['updated_at_map'] !== null ? (string) $station['updated_at_map'] : '—',
+				'updated_name' => match ($statusInt) {
+					-1 => '廃止',
+					3 => '統合',
+					default => '更新',
+				},
 				'started_at' => self::yearValue($station['started_at'] ?? null),
 				'closed_at' => self::yearValue($station['closed_at'] ?? null),
 				'like_count' => (int) ($station['like_count'] ?? 0),
@@ -212,6 +219,60 @@ final class DetailController
 			return (string) $int;
 		}
 		return Dates::fromTimestamp($int);
+	}
+
+	/**
+	 * 世代情報の行（V1 src/router/Detail.php と同じ出し分け）。
+	 *
+	 * @param array<string,mixed> $station
+	 * @return list<array{label:string,value:string}>
+	 */
+	private static function generationRows(array $station): array
+	{
+		$rows = [];
+
+		$upGeneration = self::generationCode($station['generation'] ?? null);
+		$upDisplay = self::generationCode($station['generation2'] ?? null);
+		if ($upDisplay === 88 || $upDisplay === 89) {
+			$rows[] = [
+				'label' => '【上り線】世代',
+				'value' => StatusData::generationText($station['generation2'] ?? null),
+			];
+		} elseif ($upGeneration !== 99 || $upDisplay !== 99) {
+			$rows[] = [
+				'label' => '【上り線】世代（標識 / 電光掲示板）',
+				'value' => StatusData::generationText($station['generation'] ?? null)
+					. ' / ' . StatusData::generationText($station['generation2'] ?? null),
+			];
+		}
+
+		$downGeneration = self::generationCode($station['generation_2'] ?? null);
+		$downDisplay = self::generationCode($station['generation2_2'] ?? null);
+		if ($downDisplay === 88 || $downDisplay === 89) {
+			$rows[] = [
+				'label' => '【下り線】世代',
+				'value' => StatusData::generationText($station['generation2_2'] ?? null),
+			];
+		} elseif ($downGeneration !== 99 || $downDisplay !== 99) {
+			$rows[] = [
+				'label' => '【下り線】世代（標識 / 電光掲示板）',
+				'value' => StatusData::generationText($station['generation_2'] ?? null)
+					. ' / ' . StatusData::generationText($station['generation2_2'] ?? null),
+			];
+		}
+
+		return $rows;
+	}
+
+	/**
+	 * 世代コードを int にする（NULL は「99 以外の不明値」として扱う）。
+	 */
+	private static function generationCode(mixed $value): int
+	{
+		if ($value === null || $value === '') {
+			return -999;
+		}
+		return (int) $value;
 	}
 
 	/**

@@ -52,7 +52,7 @@ final class StationRepository
 	private static function findDetail(string $where, array $params): ?array
 	{
 		$sql = 'SELECT id, name, description, operator, road_code, road_name, pref, kp1, kp2, ic1, ic2, cable, move_id,'
-			. ' data_status, status, `like` AS like_count, updated_at, updated_at_map, started_at, closed_at,'
+			. ' generation, generation2, generation_2, generation2_2, data_status, status, `like` AS like_count, updated_at, updated_at_map, started_at, closed_at,'
 			. ' ST_AsGeoJSON(line_up) AS line_up_geojson, ST_AsGeoJSON(line_down) AS line_down_geojson'
 			. ' FROM map WHERE ' . $where . ' LIMIT 1';
 		$stmt = Database::map()->prepare($sql);
@@ -102,9 +102,20 @@ final class StationRepository
 	/**
 	 * 検索（V1 searchStations 相当）。名前・道路・ナンバリング・説明などを対象にする。
 	 *
+	 * @param list<int>    $statuses  status IN (...) の絞り込み（空ならフィルタなし）
+	 * @param list<string> $operators operator IN (...) の絞り込み（空ならフィルタなし）
+	 * @param string       $logic     'and' | 'or'（複数キーワードの結合方法）
 	 * @return array{total:int,page:int,page_count:int,rows:list<array<string,mixed>>}
 	 */
-	public static function search(string $q, ?int $pref, int $page, int $perPage = 20): array
+	public static function search(
+		string $q,
+		?int $pref,
+		int $page,
+		int $perPage = 20,
+		array $statuses = [],
+		array $operators = [],
+		string $logic = 'and',
+	): array
 	{
 		$perPage = max(1, $perPage);
 		$page = max(1, $page);
@@ -115,6 +126,42 @@ final class StationRepository
 		if ($pref !== null && $pref >= 1 && $pref <= 47) {
 			$where[] = 'pref = ?';
 			$params[] = $pref;
+		}
+
+		$validStatuses = [];
+		foreach ($statuses as $status) {
+			if (!is_numeric($status)) {
+				continue;
+			}
+			$statusInt = (int) $status;
+			if (in_array($statusInt, [-2, -1, 0, 1, 2, 3], true)) {
+				$validStatuses[] = $statusInt;
+			}
+		}
+		$validStatuses = array_values(array_unique($validStatuses));
+		if ($validStatuses !== []) {
+			$where[] = 'status IN (' . implode(',', array_fill(0, count($validStatuses), '?')) . ')';
+			foreach ($validStatuses as $statusInt) {
+				$params[] = $statusInt;
+			}
+		}
+
+		$validOperators = [];
+		foreach ($operators as $operator) {
+			if (!is_scalar($operator)) {
+				continue;
+			}
+			$operator = trim((string) $operator);
+			if ($operator !== '') {
+				$validOperators[] = $operator;
+			}
+		}
+		$validOperators = array_values(array_unique($validOperators));
+		if ($validOperators !== []) {
+			$where[] = 'operator IN (' . implode(',', array_fill(0, count($validOperators), '?')) . ')';
+			foreach ($validOperators as $operator) {
+				$params[] = $operator;
+			}
 		}
 
 		$q = trim($q);
@@ -190,7 +237,8 @@ final class StationRepository
 			}
 
 			if ($keywordGroups !== []) {
-				$where[] = '(' . implode(' AND ', $keywordGroups) . ')';
+				$separator = $logic === 'or' ? ' OR ' : ' AND ';
+				$where[] = '(' . implode($separator, $keywordGroups) . ')';
 			}
 		}
 

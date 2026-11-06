@@ -265,9 +265,15 @@ $detailStation = [
 	'ic2' => '夕張メロン',
 	'cable_text' => '不明',
 	'pref_name' => '北海道',
-	'updated_at' => '2026/08/06',
+	'updated_at' => '2026/08/06 19:08:45',
 	'started_at' => '不明',
 	'closed_at' => '—',
+	'updated_name' => '更新',
+	'updated_at_map' => '2023',
+	'generation_rows' => [
+		['label' => '【上り線】世代（標識 / 電光掲示板）', 'value' => '第4世代 / 第4世代'],
+		['label' => '【下り線】世代（標識 / 電光掲示板）', 'value' => '第4世代 / 第4世代'],
+	],
 	'like_count' => 2,
 	'move_to' => null,
 ];
@@ -331,10 +337,18 @@ renderCase('search', 'pages/search', '/search', [
 	'pref' => null,
 	'mode' => 'pref',
 	'results' => null,
+	'searchType' => 'station',
+	'filters' => ['status' => ['0', '3'], 'operator' => ['c-nexco-1'], 'logic' => 'and'],
 ], [
 	'<h1>検索</h1>',
 	'action="/search/results"',
 	'data-turbo-frame="search-results"',
+	'data-search-filters="{&quot;status&quot;:[&quot;0&quot;,&quot;3&quot;],&quot;operator&quot;:[&quot;c-nexco-1&quot;],&quot;logic&quot;:&quot;and&quot;}"',
+	'name="type" id="searchTypeInput" value="station"',
+	'name="status[]" value="0"',
+	'name="status[]" value="3"',
+	'name="operator[]" value="c-nexco-1"',
+	'name="logic" value="and"',
 	'<turbo-frame id="search-results">',
 	'id="prefGrid"',
 	'class="tile pref-heat"',
@@ -362,8 +376,61 @@ renderCase('search-results', 'pages/search', '/search', [
 	'q=%E6%9D%B1%E5%90%8D&amp;page=3',
 	'2 / 2 ページ（全 25件）',
 	'id="searchStationList"',
+	'data-turbo-frame="_top"',
 ], [
 	'検索キーワードを入力してください。',
+]);
+
+// ユーザー検索結果（kind='user'）
+$userResultsShape = [
+	'kind' => 'user',
+	'q' => 'yu',
+	'pref_name' => null,
+	'total' => 1,
+	'page' => 1,
+	'per_page' => 20,
+	'items' => [
+		['name' => '𛃤ー / yu-', 'user_id' => 'yu-', 'description' => 'ハイウェイラジオ 情報まとめの管理人です。', 'url' => '/user/yu-'],
+	],
+	'pagination' => ['prev' => null, 'next' => null, 'page_count' => 1],
+	'filters' => [],
+];
+renderCase('search-results-user', 'pages/search', '/search?type=user&q=yu', [
+	'title' => '検索',
+	'status_panel_html' => '',
+	'prefs' => [$prefTile],
+	'q' => 'yu',
+	'pref' => null,
+	'mode' => 'free',
+	'results' => $userResultsShape,
+	'searchType' => 'user',
+	'filters' => [],
+], [
+	'class="tile flex user-search-tile"',
+	'href="/user/yu-"',
+	'data-turbo-frame="_top"',
+	'@yu-',
+	'ハイウェイラジオ 情報まとめの管理人です。',
+	'class="thumbnail user-search-avatar"',
+	'name="type" id="searchTypeInput" value="user"',
+], [
+	'該当する放送局が見つかりませんでした。',
+]);
+
+// ユーザー検索 0件
+renderCase('search-results-user-empty', 'pages/search', '/search?type=user&q=nobody', [
+	'title' => '検索',
+	'status_panel_html' => '',
+	'prefs' => [],
+	'q' => 'nobody',
+	'pref' => null,
+	'mode' => 'free',
+	'results' => array_merge($userResultsShape, ['total' => 0, 'items' => []]),
+	'type' => 'user',
+], [
+	'該当するユーザーが見つかりませんでした。',
+], [
+	'該当する放送局が見つかりませんでした。',
 ]);
 
 // pref モードの SSR 結果（pref ペイン内に frame 無しで表示される）
@@ -453,6 +520,12 @@ renderCase('detail', 'pages/detail', '/detail/E38-%E7%94%B1%E4%BB%81', [
 	'<h2>地図</h2>',
 	'<strong>上り線</strong>: 2.27 km',
 	'id="detail-map"',
+	'【上り線】世代（標識 / 電光掲示板）</th>',
+	'第4世代 / 第4世代',
+	'class="badge station-updated-badge"',
+	'<i class="fa-regular fa-clock"></i> 2026/08/06 19:08:45',
+	'<th>施設更新年</th>',
+	'<td>2023</td>',
 	'data-detail-up="',
 	'LineString',
 	'data-lat="42.895607"',
@@ -461,6 +534,7 @@ renderCase('detail', 'pages/detail', '/detail/E38-%E7%94%B1%E4%BB%81', [
 	'お気に入り',
 	'現地調査を追加',
 	'comment-form',
+	'<th>最終更新日</th>',
 ]);
 
 // map が null のときは地図セクションを出さず、基本情報を全幅にする

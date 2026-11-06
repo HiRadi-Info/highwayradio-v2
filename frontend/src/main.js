@@ -438,6 +438,22 @@ const MAP_OPERATOR_TEXT = {
 	"unknown": "不明",
 };
 
+/** V1 map.js と同じ管制ロゴ（NEXCO 3社のみ画像あり）。 */
+const MAP_OPERATOR_LOGOS = {
+	"e-nexco-1": "E_NEXCO_2.avif",
+	"e-nexco-2": "E_NEXCO_2.avif",
+	"e-nexco-3": "E_NEXCO_2.avif",
+	"e-nexco-4": "E_NEXCO_2.avif",
+	"c-nexco-1": "C_NEXCO_2.avif",
+	"c-nexco-2": "C_NEXCO_2.avif",
+	"c-nexco-3": "C_NEXCO_2.avif",
+	"c-nexco-4": "C_NEXCO_2.avif",
+	"w-nexco-1": "W_NEXCO_2.avif",
+	"w-nexco-2": "W_NEXCO_2.avif",
+	"w-nexco-3": "W_NEXCO_2.avif",
+	"w-nexco-4": "W_NEXCO_2.avif",
+};
+
 let mapState = null;
 let detailMapState = null;
 let leafletWaitTimer = null;
@@ -551,7 +567,12 @@ function mapStationIcon(station) {
 function mapStationPopupHtml(station) {
 	const status = Number(station?.status);
 	const statusText = MAP_STATUS_TEXT[String(status)] ?? "不明";
-	const operatorText = MAP_OPERATOR_TEXT[String(station?.operator ?? "")] ?? String(station?.operator ?? "不明");
+	const operatorKey = String(station?.operator ?? "");
+	const operatorText = MAP_OPERATOR_TEXT[operatorKey] ?? (operatorKey !== "" ? operatorKey : "不明");
+	const operatorLogo = MAP_OPERATOR_LOGOS[operatorKey] ?? "";
+	const operatorLogoImg = operatorLogo !== ""
+		? `<img src="${escHtml(`${base}/data/img/${operatorLogo}`)}" class="img-radius-0" alt="NEXCOロゴ"> `
+		: "";
 	const roadCode = String(station?.road_code ?? "").trim();
 	const title = `[${roadCode}] ${String(station?.road_name ?? "")} - ${String(station?.name ?? "")}局`;
 	// ナンバリング画像（data/img/numbering/{road_code}.avif）。道路コードは URL エンコードして安全に埋め込む
@@ -564,7 +585,7 @@ function mapStationPopupHtml(station) {
 			<small class="badge status-${status} badge-sm">${escHtml(statusText)}</small>
 			<p>
 				<small>${numberingImg}${escHtml(station?.road_name ?? "")}</small><br>
-				<small>管制: ${escHtml(operatorText)}</small>
+				<small><span class="auto-img">${operatorLogoImg}管制: ${escHtml(operatorText)}</span></small>
 			</p>
 			<a href="${detailPath(station)}" class="btn teal" title="${escHtml(title)}"><i class="fa-solid fa-eye"></i> 詳細を見る</a>
 		</div>
@@ -694,23 +715,10 @@ function waitForLeaflet(mapEl, initFn) {
 	});
 }
 
-function initMapPage() {
-	const mapEl = document.querySelector("#map");
-	if (!mapEl || initializedMapElements.has(mapEl)) return;
-	if (!window.L) {
-		waitForLeaflet(mapEl, initMapPage);
-		return;
-	}
-	initializedMapElements.add(mapEl);
-
+/** V1 js/map.js と同じベースマップ定義（既定は OpenStreetMap）。 */
+function createBaseMaps() {
 	const L = window.L;
-	const map = L.map("map", {
-		center: [35.652832, 139.839478],
-		zoom: 5,
-	});
-	L.control.scale({ position: "topleft", imperial: false }).addTo(map);
-
-	const baseMaps = {
+	return {
 		"OpenStreetMap": L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
 			attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors',
 			subdomains: "abc",
@@ -738,6 +746,25 @@ function initMapPage() {
 			maxNativeZoom: 20,
 		}),
 	};
+}
+
+function initMapPage() {
+	const mapEl = document.querySelector("#map");
+	if (!mapEl || initializedMapElements.has(mapEl)) return;
+	if (!window.L) {
+		waitForLeaflet(mapEl, initMapPage);
+		return;
+	}
+	initializedMapElements.add(mapEl);
+
+	const L = window.L;
+	const map = L.map("map", {
+		center: [35.652832, 139.839478],
+		zoom: 5,
+	});
+	L.control.scale({ position: "topleft", imperial: false }).addTo(map);
+
+	const baseMaps = createBaseMaps();
 	L.control.layers(baseMaps).addTo(map);
 	baseMaps["OpenStreetMap"].addTo(map);
 
@@ -821,12 +848,9 @@ function initDetailMap() {
 	const center = hasFallback ? [fallbackLat, fallbackLng] : [35.652832, 139.839478];
 	const map = L.map("detail-map", { center, zoom: 5 });
 
-	L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-		attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors',
-		subdomains: "abc",
-		maxZoom: 20,
-		maxNativeZoom: 19,
-	}).addTo(map);
+	const baseMaps = createBaseMaps();
+	L.control.layers(baseMaps).addTo(map);
+	baseMaps["OpenStreetMap"].addTo(map);
 	L.control.scale({ position: "topleft", imperial: false }).addTo(map);
 
 	const bounds = L.latLngBounds([]);
@@ -893,8 +917,25 @@ function initSearchFrame() {
 }
 
 /* ============================================================
-   検索ページ: ペイン切替（都道府県 / 検索）・モード切替・フィルター表示
+   検索ページ: ペイン切替（都道府県 / 検索）・放送局/ユーザー・フィルターモーダル
    ============================================================ */
+
+/** フィルターモーダルのステータス定義（V1 js/main.js と同じ）。 */
+const SEARCH_FILTER_STATUS_DEFS = [
+	{ value: "0", label: "運用中" },
+	{ value: "1", label: "準備中" },
+	{ value: "2", label: "休止中" },
+	{ value: "-1", label: "廃止" },
+	{ value: "3", label: "統合" },
+	{ value: "-2", label: "不明" },
+];
+
+/** 管理会社グループのロゴ（V1 js/main.js と同じ）。 */
+const SEARCH_FILTER_GROUP_LOGOS = {
+	"NEXCO東日本": "E_NEXCO_2.avif",
+	"NEXCO中日本": "C_NEXCO_2.avif",
+	"NEXCO西日本": "W_NEXCO_2.avif",
+};
 
 /** [data-search-pane] のタブで #searchPanePref / #searchPaneFree を切り替える（V1 と同じ）。 */
 function initSearchPaneTabs() {
@@ -913,47 +954,219 @@ function initSearchPaneTabs() {
 	});
 }
 
-/** 検索ペイン内のモードタブ（放送局 / ユーザー）の active を切り替える（V1 と同じ見た目）。 */
-function initSearchModeTabs() {
-	const tabs = Array.from(document.querySelectorAll("#searchPaneFree .search-mode-tab"));
-	if (tabs.length === 0) return;
+/** 検索フォームを Turbo Frame で送信する（二重送信防止のため requestSubmit を優先）。 */
+function requestSearchSubmit(form) {
+	if (typeof form.requestSubmit === "function") {
+		form.requestSubmit();
+	} else {
+		form.submit();
+	}
+}
 
-	const searchInput = document.getElementById("searchInput");
-	const filterButton = document.getElementById("filterBtn");
-	const setMode = (mode) => {
-		tabs.forEach((tab) => tab.classList.toggle("active", tab.dataset.mode === mode));
-		if (filterButton) filterButton.style.display = mode === "station" ? "" : "none";
-		if (searchInput) {
-			searchInput.placeholder = mode === "station"
-				? "局名、路線名、ナンバリング、説明など..."
-				: "ユーザー名、ユーザーID、自己紹介など...";
+/** 検索フォームの現在のフィルタ状態を読む（data-search-filters → hidden input → URL の順）。 */
+function readSearchFilters(form) {
+	const empty = { status: [], operator: [], logic: "and" };
+	const raw = form.dataset?.searchFilters ?? "";
+	if (raw !== "") {
+		try {
+			const parsed = JSON.parse(raw);
+			if (Array.isArray(parsed?.status)) empty.status = parsed.status.map((value) => String(value));
+			if (Array.isArray(parsed?.operator)) empty.operator = parsed.operator.map((value) => String(value));
+			const logic = parsed?.logic ?? parsed?.mode;
+			if (logic === "or" || logic === "and") empty.logic = logic;
+			return empty;
+		} catch (error) {
+			console.warn("[search] data-search-filters の JSON を解析できませんでした", error);
 		}
+	}
+
+	const hiddenInputsByName = (name) => Array.from(form.elements).filter((element) => element.tagName === "INPUT" && element.name === name);
+	empty.status = hiddenInputsByName("status[]").map((input) => input.value).filter((value) => value !== "");
+	empty.operator = hiddenInputsByName("operator[]").map((input) => input.value).filter((value) => value !== "");
+	if (empty.status.length === 0) {
+		empty.status = hiddenInputsByName("status").flatMap((input) => input.value.split(",")).filter(Boolean);
+	}
+	if (empty.operator.length === 0) {
+		empty.operator = hiddenInputsByName("operator").flatMap((input) => input.value.split(",")).filter(Boolean);
+	}
+	const logicInput = hiddenInputsByName("logic")[0];
+	if (logicInput && logicInput.value === "or") empty.logic = "or";
+
+	// hidden input も data 属性も無い場合は URL から復元（リロード・直リンク向けフォールバック）
+	if (empty.status.length === 0 && empty.operator.length === 0) {
+		const params = new URLSearchParams(window.location.search);
+		const urlStatus = params.getAll("status[]");
+		const urlOperator = params.getAll("operator[]");
+		empty.status = urlStatus.length > 0 ? urlStatus : (params.get("status") ?? "").split(",").filter(Boolean);
+		empty.operator = urlOperator.length > 0 ? urlOperator : (params.get("operator") ?? "").split(",").filter(Boolean);
+		if (params.get("logic") === "or") empty.logic = "or";
+	}
+	return empty;
+}
+
+/** フィルタ状態を #searchForm の hidden input（status[] / operator[] / logic）へ書き戻す。 */
+function writeSearchFilters(form, filters) {
+	const hiddenInputsByName = (name) => Array.from(form.elements).filter((element) => element.tagName === "INPUT" && element.name === name);
+	for (const name of ["status[]", "operator[]", "logic"]) {
+		hiddenInputsByName(name).forEach((input) => input.remove());
+	}
+	const appendHidden = (name, value) => {
+		const input = document.createElement("input");
+		input.type = "hidden";
+		input.name = name;
+		input.value = value;
+		form.appendChild(input);
 	};
-	tabs.forEach((tab) => {
-		tab.addEventListener("click", () => setMode(tab.dataset.mode));
+	filters.status.forEach((value) => appendHidden("status[]", value));
+	filters.operator.forEach((value) => appendHidden("operator[]", value));
+	appendHidden("logic", filters.logic);
+	form.dataset.searchFilters = JSON.stringify(filters);
+}
+
+/** #filterOperator の option / optgroup から管理会社チェックボックスの HTML を作る（V1 と同じ）。 */
+function buildOperatorFilterChecks(filters) {
+	const source = document.getElementById("filterOperator");
+	if (!source) return "";
+	let html = "";
+	source.querySelectorAll("optgroup, option").forEach((element) => {
+		if (element.tagName === "OPTGROUP") {
+			const label = element.getAttribute("label") ?? "";
+			const logoFile = SEARCH_FILTER_GROUP_LOGOS[label] ?? "";
+			const logo = logoFile !== ""
+				? `<img src="${escHtml(`${base}/data/img/${logoFile}`)}" class="filter-group-logo" alt="">`
+				: "";
+			html += `<div class="filter-check-group">${logo}${escHtml(label)}</div>`;
+			return;
+		}
+		const value = element.value;
+		if (!value) return;
+		const text = (element.textContent ?? "").trim();
+		html += `<label class="filter-check"><input type="checkbox" value="${escHtml(value)}" ${filters.operator.includes(value) ? "checked" : ""}> ${escHtml(text)}</label>`;
+	});
+	return html;
+}
+
+/** V1 と同じフィルターモーダルを開く。適用で hidden input を更新し、q があれば Frame を再検索する。 */
+function openSearchFilterModal(form) {
+	const filters = readSearchFilters(form);
+	const statusChecks = SEARCH_FILTER_STATUS_DEFS.map((definition) => `
+		<label class="filter-check">
+			<input type="checkbox" value="${definition.value}" ${filters.status.includes(definition.value) ? "checked" : ""}>
+			${definition.label}
+		</label>
+	`).join("");
+	const operatorChecks = buildOperatorFilterChecks(filters);
+
+	modalControl(true, "フィルター", /* html */ `
+		<div class="input-group">
+			<label for="modalFilterLogic">検索方法</label>
+			<select id="modalFilterLogic">
+				<option value="and" ${filters.logic === "and" ? "selected" : ""}>AND</option>
+				<option value="or" ${filters.logic === "or" ? "selected" : ""}>OR</option>
+			</select>
+		</div>
+		<div class="input-group">
+			<label>ステータス（複数選択可・すべて外すとフィルタなし）</label>
+			<div class="filter-check-grid" id="modalFilterStatusChecks">${statusChecks}</div>
+		</div>
+		<div class="input-group">
+			<label>管理会社（複数選択可・すべて外すとフィルタなし）</label>
+			<div class="filter-check-grid" id="modalFilterOperatorChecks">${operatorChecks}</div>
+		</div>
+		<div style="display:flex;gap:8px;justify-content:center;margin-top:16px;">
+			<button class="btn blue" type="button" data-btn="filter-apply"><i class="fa-solid fa-check"></i> 適用</button>
+			<button class="btn light" type="button" data-btn="filter-cancel">キャンセル</button>
+		</div>
+	`);
+
+	const modalBody = document.querySelector(".modal-body");
+	modalBody?.querySelector('[data-btn="filter-apply"]')?.addEventListener("click", () => {
+		applySearchFilterModal(form);
+	});
+	modalBody?.querySelector('[data-btn="filter-cancel"]')?.addEventListener("click", () => {
+		modalControl(false);
+	});
+}
+
+/** フィルターモーダルの「適用」。hidden input を更新し、キーワードがあれば Frame を再検索する。 */
+function applySearchFilterModal(form) {
+	const filters = {
+		status: Array.from(document.querySelectorAll("#modalFilterStatusChecks input:checked"), (checkbox) => checkbox.value),
+		operator: Array.from(document.querySelectorAll("#modalFilterOperatorChecks input:checked"), (checkbox) => checkbox.value),
+		logic: document.getElementById("modalFilterLogic")?.value === "or" ? "or" : "and",
+	};
+	writeSearchFilters(form, filters);
+	modalControl(false);
+	const query = document.getElementById("searchInput")?.value.trim() ?? "";
+	if (query !== "") {
+		requestSearchSubmit(form);
+	}
+}
+
+/** #filterBtn でフィルターモーダルを開く（V1 と同じ操作）。 */
+function initSearchFilterButton() {
+	const filterButton = document.getElementById("filterBtn");
+	const form = document.getElementById("searchForm");
+	if (!filterButton || !form) return;
+	filterButton.addEventListener("click", () => {
+		openSearchFilterModal(form);
 	});
 }
 
 /**
- * #filterBtn は #filterOperator（管理会社オプションの隠しデータ）の表示をトグルする。
- * フェーズ1の /search/results は status / operator を受け付けないため、
- * V1 のようなフィルターモーダル（適用しても結果に反映されない）は実装しない。
+ * 検索ペイン内の「放送局 / ユーザー」タブ。#searchTypeInput（hidden: type）を
+ * station | user に切り替え、ユーザー検索時はフィルタボタンを隠す（V1 と同じ）。
+ * キーワードが入力済みなら Frame を再検索する。mode(pref/free) には触らない。
  */
-function initSearchFilterToggle() {
-	const filterButton = document.getElementById("filterBtn");
-	const filterOperator = document.getElementById("filterOperator");
-	if (!filterButton || !filterOperator) return;
+function initSearchModeTabs() {
+	const tabs = Array.from(document.querySelectorAll("#searchPaneFree .search-mode-tab[data-mode]"));
+	if (tabs.length === 0) return;
 
-	filterButton.addEventListener("click", () => {
-		const hidden = window.getComputedStyle(filterOperator).display === "none";
-		filterOperator.style.display = hidden ? "" : "none";
+	const form = document.getElementById("searchForm");
+	const searchInput = document.getElementById("searchInput");
+	const filterButton = document.getElementById("filterBtn");
+	let typeInput = document.getElementById("searchTypeInput");
+	if (!typeInput && form) {
+		typeInput = document.createElement("input");
+		typeInput.type = "hidden";
+		typeInput.id = "searchTypeInput";
+		typeInput.name = "type";
+		typeInput.value = new URLSearchParams(window.location.search).get("type") === "user" ? "user" : "station";
+		form.appendChild(typeInput);
+	}
+
+	const currentType = () => (typeInput?.value === "user" ? "user" : "station");
+	const applyTypeUi = (type) => {
+		tabs.forEach((tab) => tab.classList.toggle("active", tab.dataset.mode === type));
+		if (filterButton) filterButton.style.display = type === "user" ? "none" : "";
+		if (searchInput) {
+			searchInput.placeholder = type === "station"
+				? "局名、路線名、ナンバリング、説明など..."
+				: "ユーザー名、ユーザーID、自己紹介など...";
+		}
+	};
+	const setType = (type, { submit = false } = {}) => {
+		if (typeInput) typeInput.value = type;
+		applyTypeUi(type);
+		const query = searchInput?.value.trim() ?? "";
+		if (submit && form && query !== "") {
+			requestSearchSubmit(form);
+		}
+	};
+
+	tabs.forEach((tab) => {
+		tab.addEventListener("click", () => {
+			setType(tab.dataset.mode === "user" ? "user" : "station", { submit: true });
+		});
 	});
+
+	applyTypeUi(currentType());
 }
 
 function initSearchPage() {
 	initSearchPaneTabs();
 	initSearchModeTabs();
-	initSearchFilterToggle();
+	initSearchFilterButton();
 }
 
 /* ============================================================

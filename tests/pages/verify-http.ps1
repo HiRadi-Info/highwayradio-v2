@@ -152,6 +152,29 @@ Assert 'map status panel real values' ($map6.body.Contains('<strong class="statu
 $search6 = Get-Http '/search'
 Assert 'pref tile survey counts' ($search6.body.Contains('title="現地調査数"') -and $search6.body.Contains('title="写真数"') -and $search6.body.Contains('title="音声数"'))
 
+# --- task-10: 詳細基本情報 / 検索フィルタ / ユーザー検索 ---
+$detail10 = Get-Http ('/detail/' + $encodedIchikawa)
+Assert 'detail generation rows' ($detail10.body.Contains('【上り線】世代') -and $detail10.body.Contains('【下り線】世代') -and $detail10.body.Contains('第5世代'))
+Assert 'detail updated fields' ($detail10.body.Contains('施設更新年') -and ([regex]::IsMatch($detail10.body, '2026/\d{2}/\d{2} \d{2}:\d{2}:\d{2}')))
+
+$filteredStatus = Get-Http '/search/results?status=0'
+Assert 'search status filter' ($filteredStatus.body.Contains('69件見つかりました'))
+$filteredCombo = Get-Http '/search/results?status=0&operator=e-nexco-4&logic=and'
+Assert 'search status+operator filter' ($filteredCombo.body.Contains('39件見つかりました') -and $filteredCombo.body.Contains('絞り込み中'))
+$filteredPage = Get-Http '/search/results?status=0&operator=e-nexco-4&logic=and&page=2'
+Assert 'search filter pagination keeps params' ($filteredPage.body.Contains('status=0') -and $filteredPage.body.Contains('operator=e-nexco-4') -and $filteredPage.body.Contains('logic=and'))
+$searchForm = Get-Http '/search?status=0&operator=e-nexco-4&logic=or&mode=free'
+Assert 'search form filter state' ($searchForm.body.Contains('name="status[]"') -and $searchForm.body.Contains('name="operator[]"'))
+
+$userResult = Get-Http '/search/results?type=user&q=yu'
+Assert 'user search by q' ($userResult.body.Contains('user-search-tile') -and $userResult.body.Contains('yu-') -and $userResult.body.Contains('/user/yu-'))
+$userAll = Get-Http '/search/results?type=user'
+Assert 'user search all' ($userAll.body.Contains('なくいー') -and $userAll.body.Contains('2件見つかりました'))
+$userIndex = Get-Http '/search?mode=free&type=user&q=yu'
+Assert 'search page user results' ($userIndex.body.Contains('検索結果') -and $userIndex.body.Contains('yu-'))
+$userPage = Get-Http '/user/yu-'
+Assert 'coming-soon /user/{id}' ($userPage.code -eq 200 -and $userPage.body.Contains('準備中') -and $userPage.body.Contains('ユーザー'))
+
 $homePage = Get-Http '/'
 Assert 'home topic' ($homePage.body.Contains('今日のトピック'))
 Assert 'home notices' ($homePage.body.Contains('お知らせ'))

@@ -99,6 +99,7 @@ try {
 	check('map: leaflet container', mapState.container);
 	check('map: station polylines drawn', mapState.pathCount > 0, 'paths=' + mapState.pathCount);
 	check('map: tile layer loaded', mapState.tileCount > 0, 'tiles=' + mapState.tileCount);
+	check('map: layer control present', await page.evaluate(() => !!document.querySelector('.leaflet-control-layers')), 'base map switch');
 	try {
 		await page.locator('.station-icon').first().click({ force: true, timeout: 8000 });
 		await page.waitForTimeout(600);
@@ -115,6 +116,27 @@ try {
 	} catch (e) {
 		check('map: popup opens with detail link', false, e.message);
 	}
+	let operatorLogoFound = false;
+	let lastPopupText = '';
+	for (let i = 0; i < 8 && !operatorLogoFound; i++) {
+		const marker = page.locator('.station-icon').nth(i);
+		if ((await marker.count()) === 0) { break; }
+		await marker.click({ force: true, timeout: 5000 }).catch(() => {});
+		await page.waitForTimeout(350);
+		const popupInfo = await page.evaluate(() => {
+			const el = document.querySelector('.leaflet-popup');
+			if (!el) { return null; }
+			return {
+				text: el.textContent.slice(0, 120),
+				logos: el.querySelectorAll('img[src*="/data/img/E_NEXCO_2"], img[src*="/data/img/C_NEXCO_2"], img[src*="/data/img/W_NEXCO_2"]').length,
+			};
+		});
+		if (popupInfo) {
+			lastPopupText = popupInfo.text;
+			if (popupInfo.logos > 0) { operatorLogoFound = true; }
+		}
+	}
+	check('map: popup has operator logo', operatorLogoFound, lastPopupText);
 	const beforeFilter = await page.evaluate(() => document.querySelectorAll('path.leaflet-interactive').length);
 	await page.evaluate(() => {
 		document.querySelectorAll('#mapFilterStatus input[type=checkbox]').forEach((cb) => {
@@ -210,18 +232,28 @@ try {
 		const statusAll = document.querySelector('.right .status-grid .status-all');
 		const sidebarTiles = document.querySelectorAll('.right .latest-tile').length;
 		const historyLink = document.querySelector('a[href^="/history/"]');
+		const updatedBadge = document.querySelector('.station-updated-badge');
+		const thTexts = Array.from(document.querySelectorAll('.detail-section table th')).map((th) => th.textContent.trim());
 		return {
 			mapLeaflet: !!(mapEl && (mapEl.classList.contains('leaflet-container') || mapEl.querySelector('.leaflet-container'))),
 			mapPaths: mapEl ? mapEl.querySelectorAll('path.leaflet-interactive').length : 0,
 			statusAll: statusAll ? statusAll.textContent.trim() : '',
 			sidebarTiles,
 			historyHref: historyLink ? historyLink.getAttribute('href') : '',
+			layerControl: !!document.querySelector('#detail-map .leaflet-control-layers'),
+			updatedBadge: updatedBadge ? updatedBadge.textContent.trim() : '',
+			thTexts,
 		};
 	});
 	check('detail: leaflet map rendered', detailEnh.mapLeaflet && detailEnh.mapPaths > 0, 'paths=' + detailEnh.mapPaths);
 	check('detail: status sidebar filled', /^[0-9]+$/.test(detailEnh.statusAll), detailEnh.statusAll);
 	check('detail: sidebar latest updates', detailEnh.sidebarTiles > 0, 'tiles=' + detailEnh.sidebarTiles);
 	check('detail: history link exists', detailEnh.historyHref.startsWith('/history/'), detailEnh.historyHref);
+	check('detail: map layer control present', detailEnh.layerControl, 'base map switch');
+	check('detail: updated badge with datetime', /^\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2}$/.test(detailEnh.updatedBadge.replace(/\s+/g, ' ').trim()), detailEnh.updatedBadge);
+	check('detail: generation rows', detailEnh.thTexts.some((t) => t.includes('世代')), JSON.stringify(detailEnh.thTexts));
+	check('detail: facility updated year row', detailEnh.thTexts.some((t) => t.includes('施設更新年') || t.includes('施設廃止年') || t.includes('施設統合年')), JSON.stringify(detailEnh.thTexts));
+	check('detail: last-updated row removed', !detailEnh.thTexts.includes('最終更新日'), JSON.stringify(detailEnh.thTexts));
 	await shot(page, 'detail');
 	if (detailEnh.historyHref) {
 		const historyResp = await page.goto(BASE + detailEnh.historyHref, { waitUntil: 'load' });
@@ -252,6 +284,95 @@ try {
 	}
 	const apiDocsType = (await context.request.fetch(BASE + '/api-docs')).headers()['content-type'] || '';
 	check('coming-soon /api-docs: HTML not JSON', apiDocsType.includes('text/html'), apiDocsType);
+
+	// ---------- Link page images ----------
+	const linkResp = await page.goto(BASE + '/link', { waitUntil: 'load' });
+	await page.waitForTimeout(1500);
+	check('link: status 200', !!linkResp && linkResp.status() === 200, String(linkResp && linkResp.status()));
+	const linkImgs = await page.evaluate(() => {
+		const imgs = Array.from(document.querySelectorAll('img[src*="/data/img/link/"]'));
+		return { total: imgs.length, broken: imgs.filter((img) => img.complete && img.naturalWidth === 0).length };
+	});
+	check('link: all images loaded', linkImgs.total > 0 && linkImgs.broken === 0, JSON.stringify(linkImgs));
+	await shot(page, 'link');
+
+	// ---------- Search: station link top navigation / filter modal / user tab ----------
+	await page.goto(BASE + '/search', { waitUntil: 'load' });
+	await waitTurbo(page);
+	await page.locator('[data-search-pane="free"]').first().click();
+	await page.waitForTimeout(400);
+	const searchInput = page.locator('#searchInput');
+	if (await searchInput.isVisible()) {
+		await searchInput.fill('市川');
+		await page.locator('#searchForm button[type=submit], #searchForm button.btn.blue').first().click();
+		await page.waitForFunction(() => {
+			const frame = document.querySelector('turbo-frame#search-results');
+			return !!frame && frame.textContent.includes('市川');
+		}, null, { timeout: 20000 }).catch(() => {});
+		const stationTop = await page.evaluate(() => {
+			const link = document.querySelector('turbo-frame#search-results a.tile[href*="/detail/"]');
+			return link ? link.getAttribute('data-turbo-frame') : null;
+		});
+		check('search: station result targets _top', stationTop === '_top', String(stationTop));
+		if (stationTop) {
+			await page.locator('turbo-frame#search-results a.tile[href*="/detail/"]').first().click();
+			await page.waitForFunction(() => location.pathname.startsWith('/detail/'), null, { timeout: 20000 }).catch(() => {});
+			const searchNav = await page.evaluate(() => ({ url: location.pathname, hasContentMissing: document.body.textContent.includes('Content missing') }));
+			check('search: station click navigates top', searchNav.url.startsWith('/detail/') && !searchNav.hasContentMissing, JSON.stringify(searchNav));
+		}
+
+		// filter modal
+		await page.goto(BASE + '/search', { waitUntil: 'load' });
+		await waitTurbo(page);
+		await page.locator('[data-search-pane="free"]').first().click();
+		await page.waitForTimeout(300);
+		await page.locator('#searchInput').fill('E');
+		await page.locator('#searchForm button[type=submit], #searchForm button.btn.blue').first().click();
+		await page.waitForTimeout(1500);
+		const beforeCount = await page.evaluate(() => document.querySelectorAll('turbo-frame#search-results .pref-station-list a.tile').length);
+		await page.locator('#filterBtn').click();
+		await page.waitForTimeout(500);
+		const filterModal = await page.evaluate(() => ({
+			open: document.getElementById('modal-terms')?.checked === true,
+			statusInputs: document.querySelectorAll('#modalFilterStatusChecks input[type=checkbox]').length,
+			operatorInputs: document.querySelectorAll('#modalFilterOperatorChecks input[type=checkbox]').length,
+		}));
+		check('search: filter modal opens', filterModal.open && filterModal.statusInputs > 0 && filterModal.operatorInputs > 0, JSON.stringify(filterModal));
+		if (filterModal.open) {
+			await page.evaluate(() => {
+				document.querySelectorAll('#modalFilterStatusChecks input[type=checkbox]').forEach((cb) => { cb.checked = cb.value === '1'; });
+				document.querySelector('.modal-body [data-btn="filter-apply"]')?.click();
+			});
+			await page.waitForTimeout(1800);
+			const afterCount = await page.evaluate(() => document.querySelectorAll('turbo-frame#search-results .pref-station-list a.tile').length);
+			const filterState = await page.evaluate(() => ({
+				frameText: (document.querySelector('turbo-frame#search-results')?.textContent || '').slice(0, 120),
+				hasHidden: !!document.querySelector('#searchForm input[name="status[]"]'),
+			}));
+			check('search: filter applied to frame', afterCount !== beforeCount || filterState.hasHidden, 'before=' + beforeCount + ' after=' + afterCount + ' hidden=' + filterState.hasHidden);
+		}
+
+		// user tab
+		await page.goto(BASE + '/search', { waitUntil: 'load' });
+		await waitTurbo(page);
+		await page.locator('[data-search-pane="free"]').first().click();
+		await page.waitForTimeout(300);
+		await page.locator('[data-mode="user"]').first().click();
+		await page.waitForTimeout(300);
+		const typeValue = await page.evaluate(() => document.getElementById('searchTypeInput')?.value || '');
+		check('search: user tab sets type=user', typeValue === 'user', typeValue);
+		await page.locator('#searchInput').fill('yu');
+		await page.locator('#searchForm button[type=submit], #searchForm button.btn.blue').first().click();
+		await page.waitForTimeout(1800);
+		const userResults = await page.evaluate(() => ({
+			frameText: (document.querySelector('turbo-frame#search-results')?.textContent || '').slice(0, 200),
+			tiles: document.querySelectorAll('turbo-frame#search-results .user-search-tile').length,
+			top: document.querySelector('turbo-frame#search-results .user-search-tile')?.getAttribute('data-turbo-frame') || null,
+		}));
+		check('search: user results rendered', userResults.tiles > 0 && userResults.frameText.includes('yu'), JSON.stringify(userResults).slice(0, 220));
+		check('search: user tile targets _top', userResults.top === '_top', String(userResults.top));
+	}
+	await shot(page, 'search-filter');
 
 	// ---------- Docs Turbo navigation (no full reload) ----------
 	await page.goto(BASE + '/', { waitUntil: 'load' });

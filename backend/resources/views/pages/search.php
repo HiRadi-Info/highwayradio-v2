@@ -11,9 +11,11 @@ declare(strict_types=1);
  * @var string $q
  * @var int|null $pref
  * @var string $mode 'pref'|'free'
- * @var array<string,mixed>|null $results CONTRACT §6.4 resultsShape
+ * @var array<string,mixed>|null $results CONTRACT §6.4 resultsShape（kind='station'|'user'、filters を含みうる）
  * @var string $status_panel_html 信頼済みHTML
  * @var string $base
+ * @var string $searchType 'station'|'user'（任意。既定 station）
+ * @var array{status?:array<int,string>,operator?:array<int,string>,logic?:string,mode?:string} $filters 現在の絞り込み（任意）
  */
 $prefs = is_array($prefs ?? null) ? $prefs : [];
 $q = (string) ($q ?? '');
@@ -21,6 +23,29 @@ $mode = ((string) ($mode ?? 'pref')) === 'free' ? 'free' : 'pref';
 $prefCode = isset($pref) && $pref !== null && $pref !== '' ? (int) $pref : null;
 $results = is_array($results ?? null) ? $results : null;
 $statusPanelHtml = (string) ($status_panel_html ?? '');
+
+// pages は 'searchType'（推奨）または 'type' で渡す。results['kind'] からも補完する。
+$searchType = (string) ($searchType ?? ($type ?? 'station'));
+if ($searchType !== 'user' && (($results['kind'] ?? '') === 'user')) {
+	$searchType = 'user';
+}
+if ($searchType !== 'user') {
+	$searchType = 'station';
+}
+
+// 現在の絞り込みは pages がトップレベル $filters か results['filters'] で渡す
+$filters = is_array($filters ?? null) ? $filters : [];
+if ($filters === [] && is_array($results['filters'] ?? null)) {
+	$filters = $results['filters'];
+}
+$filterStatuses = is_array($filters['status'] ?? null) ? $filters['status'] : [];
+$filterOperators = is_array($filters['operator'] ?? null) ? $filters['operator'] : [];
+$filterLogic = (string) ($filters['logic'] ?? ($filters['mode'] ?? ''));
+$filtersJson = '{}';
+if ($filterStatuses !== [] || $filterOperators !== [] || $filterLogic === 'or') {
+	$encodedFilters = json_encode($filters, JSON_UNESCAPED_UNICODE);
+	$filtersJson = is_string($encodedFilters) ? $encodedFilters : '{}';
+}
 
 $prefResults = $prefCode !== null && $results !== null;
 $prefPaneStyle = $mode === 'pref' ? '' : ' style="display:none;"';
@@ -68,10 +93,20 @@ $searchResultsUrl = url('search.results');
 							<button class="search-mode-tab active" data-mode="station" type="button"><i class="fa-solid fa-radio"></i> 放送局</button>
 							<button class="search-mode-tab" data-mode="user" type="button"><i class="fa-solid fa-user"></i> ユーザー</button>
 						</div>
-						<form class="search-form" id="searchForm" action="<?= e($searchResultsUrl) ?>" method="get" data-turbo-frame="search-results">
+						<form class="search-form" id="searchForm" action="<?= e($searchResultsUrl) ?>" method="get" data-turbo-frame="search-results" data-search-filters="<?= e($filtersJson) ?>">
+							<input type="hidden" name="type" id="searchTypeInput" value="<?= e($searchType) ?>">
 							<input type="text" class="input" id="searchInput" name="q" value="<?= e($q) ?>" placeholder="局名、路線名、ナンバリング、説明など..." aria-label="検索キーワード">
 <?php if ($prefCode !== null): ?>
 							<input type="hidden" name="pref" value="<?= e($prefCode) ?>">
+<?php endif; ?>
+<?php foreach ($filterStatuses as $filterStatus): ?>
+							<input type="hidden" name="status[]" value="<?= e((string) $filterStatus) ?>">
+<?php endforeach; ?>
+<?php foreach ($filterOperators as $filterOperator): ?>
+							<input type="hidden" name="operator[]" value="<?= e((string) $filterOperator) ?>">
+<?php endforeach; ?>
+<?php if ($filterLogic !== '' && $filtersJson !== '{}'): ?>
+							<input type="hidden" name="logic" value="<?= e($filterLogic) ?>">
 <?php endif; ?>
 							<button type="button" class="btn outline light" id="filterBtn"><i class="fa-solid fa-filter"></i></button>
 							<button class="btn blue" type="submit"><i class="fa-solid fa-magnifying-glass"></i> 検索</button>

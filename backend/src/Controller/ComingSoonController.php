@@ -73,6 +73,12 @@ final class ComingSoonController
 		return $this->render('ロゴライセンス情報');
 	}
 
+	#[Route('/user/{user_id}', name: 'user', methods: ['GET'])]
+	public function user(Request $request, string $user_id): Response
+	{
+		return $this->render('ユーザー');
+	}
+
 	private function render(string $feature): Response
 	{
 		return View::render('pages/coming-soon', [

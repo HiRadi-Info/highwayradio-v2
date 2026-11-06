@@ -509,3 +509,44 @@ V1 の参照ファイル索引:
 
 ### 12.7 404/500 のちらつき対策
 - Turbo は非2xx応答で head を丸ごと差し替えるため、CSS再読込中に素のモーダルが見える。main.js の turbo:before-fetch-response で status>=400 のとき preventDefault し window.location.assign(url) でフルロードにフォールバックする。
+---
+
+## 13. フェーズ1.6 追加変更（2026-11-06 / ユーザー指摘 第2弾）
+
+### 13.1 詳細ページの基本情報
+- 基本情報テーブルは V1 と同じ項目を表示する:
+  管理会社 / 道路名 / 都道府県 / 世代（上り・下り: 標識 / 電光掲示板。88/89 は路側情報板）/ 漏洩同軸ケーブル / キロポスト / 施設 / 放送開始年 / 放送終了年 / 施設{更新|廃止|統合}年
+- 世代表示は generation_rows として pages が組み立てる:
+  generation_map = [1=>初代,2=>第2世代,3=>第3世代,4=>第4世代,5=>第5世代,88=>路側情報板（縦）,89=>路側情報板（横）,99=>なし]（不明は非分類・不明）
+  上り: generation2 が 88/89 のとき label='【上り線】世代' value=generation2 の表示
+        それ以外で generation!=99 || generation2!=99 のとき label='【上り線】世代（標識 / 電光掲示板）' value='generation / generation2'
+  下りも generation_2 / generation2_2 で同様。
+- 「最終更新日」テーブル行は廃止し、本データバッジの横に更新バッジを表示する:
+  <span class="badge station-updated-badge"><i class="fa-regular fa-clock"></i> YYYY/MM/DD HH:II:SS</span>
+  station['updated_at'] は 'Y/m/d H:i:s' 形式（V1と同じ date フォーマット）。
+- station['updated_at_map']（施設更新年。年または '—'）と station['updated_name']（更新/廃止/統合）を追加。
+
+### 13.2 検索（絞り込み・ユーザー）
+- 検索フォームのクエリパラメータ:
+  - type: station | user（結果種別。既定 station。ページ内ペインの mode=pref|free とは別物）
+  - status[] または status=0,1,...（局の状態フィルタ）
+  - operator[] または operator=e-nexco-1,...（管理会社フィルタ）
+  - logic: and | or（複数キーワードの結合。UI上は検索方法）
+- resultsShape 追加: 'kind' => 'station'|'user', 'filters' => ['status'=>list<int>, 'operator'=>list<string>, 'logic'=>'and'|'or']
+- type=user の resultsShape:
+  ['kind'=>'user','q'=>string,'total'=>int,'page'=>int,'per_page'=>20,
+   'items'=>[['id'=>string,'user_id'=>string,'name'=>string,'description'=>string,'url'=>url('user',['user_id'=>...])]],
+   'pagination'=>['prev'=>?string,'next'=>?string,'page_count'=>int]]
+- 検索結果（Turbo Frame内）の局・ユーザータイルは data-turbo-frame="_top" を付与し、クリックでトップレベル遷移させる（Content missing 防止）。ページネーションは Frame 内のまま。
+- 検索フォームに type の隠し input、現在の filters を保持する隠し input（status[]/operator[]/logic）、data-search-filters 属性（JSON）を追加。
+- #filterBtn は V1 同様のモーダル（#modalFilterStatusChecks / #modalFilterOperatorChecks / #modalFilterMode=logic / #modalFilterApply）を開き、適用時に form の hidden を更新して requestSubmit() する。
+- ユーザータブは type=user に切替。filterBtn はユーザー時非表示。
+
+### 13.3 地図
+- /map と #detail-map の両方に V1 と同じベースマップ切替（L.control.layers）を追加:
+  OpenStreetMap / 地理院地図 / 地理院地図 航空写真 / Google マップ / Google 航空写真
+- /map の局popupに管制ロゴ（E_NEXCO_2.avif / C_NEXCO_2.avif / W_NEXCO_2.avif）を追加。
+
+### 13.4 その他
+- /user/{user_id} を準備中ページ（200）として追加（name: user）。
+- scripts/dev-router.php: URLエンコードされた日本語ファイル名を rawurldecode してから静的ファイル判定する（相互リンク画像の404解消。Apache本番は従来通り）。

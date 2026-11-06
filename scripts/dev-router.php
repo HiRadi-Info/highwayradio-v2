@@ -9,6 +9,8 @@ declare(strict_types=1);
 $publicDir = realpath(dirname(__DIR__) . '/public');
 $requestPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
 $requestPath = is_string($requestPath) && $requestPath !== '' ? $requestPath : '/';
+// 日本語ファイル名などは URL エンコードされて届くため、静的ファイル判定の前にデコードする
+$requestPath = rawurldecode($requestPath);
 
 if ($publicDir !== false && $requestPath !== '/' && !str_contains($requestPath, '..')) {
 	$file = $publicDir . str_replace('/', DIRECTORY_SEPARATOR, $requestPath);

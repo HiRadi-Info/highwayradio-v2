@@ -13,6 +13,7 @@ use App\Repository\DetailRepository;
 use App\Repository\DocsRepository;
 use App\Repository\EditHistoryRepository;
 use App\Repository\NoticeRepository;
+use App\Data\StatusData;
 use App\Repository\StationRepository;
 use App\Repository\UserRepository;
 use App\Support\DocsRenderer;
@@ -213,6 +214,45 @@ check('EditHistory::presentChanges', function (): string {
 	return json_encode($changes, JSON_UNESCAPED_UNICODE);
 });
 check('EditHistory::time', fn (): string => EditHistory::time('2026-08-15 23:10:00'));
+
+// --- task-10: 詳細基本情報・検索フィルタ・ユーザー検索 ---
+check('findById generation columns', function (): string {
+	$row = StationRepository::findById('019dfd72-89d7-7013-a6c3-63a72bf3da76');
+	if ($row === null) {
+		return 'null';
+	}
+	foreach (['generation', 'generation2', 'generation_2', 'generation2_2', 'updated_at_map'] as $key) {
+		if (!array_key_exists($key, $row)) {
+			return 'missing:' . $key;
+		}
+	}
+	return 'gen=' . $row['generation'] . '/' . $row['generation2'] . ' updated_at_map=' . $row['updated_at_map'];
+});
+check('StatusData::generationText', function (): string {
+	return StatusData::generationText(1) . ' / ' . StatusData::generationText(88) . ' / '
+		. StatusData::generationText(99) . ' / ' . StatusData::generationText(null) . ' / ' . StatusData::generationText('3');
+});
+check('search status filter', function (): string {
+	$all = StationRepository::search('', null, 1);
+	$status0 = StationRepository::search('', null, 1, 20, [0]);
+	$status3 = StationRepository::search('', null, 1, 20, [3]);
+	return 'all=' . $all['total'] . ' status0=' . $status0['total'] . ' status3=' . $status3['total'];
+});
+check('search operator filter', fn (): int => StationRepository::search('', null, 1, 20, [], ['e-nexco-4'])['total']);
+check('search status+operator filter', fn (): int => StationRepository::search('', null, 1, 20, [0], ['e-nexco-4'])['total']);
+check('search logic and/or', function (): string {
+	return 'and=' . StationRepository::search('市川 千葉', null, 1, 20, [], [], 'and')['total']
+		. ' or=' . StationRepository::search('市川 千葉', null, 1, 20, [], [], 'or')['total'];
+});
+check('UserRepository::search all', function (): string {
+	$r = UserRepository::search('', 1);
+	return 'total=' . $r['total'] . ' rows=' . count($r['rows']) . ' page=' . $r['page'] . ' page_count=' . $r['page_count'];
+});
+check('UserRepository::search(yu)', function (): string {
+	$r = UserRepository::search('yu', 1);
+	return 'total=' . $r['total'] . ' ids=' . json_encode(array_column($r['rows'], 'user_id'));
+});
+check('UserRepository::search(escape %)', fn (): int => UserRepository::search('%', 1)['total']);
 
 echo "\n--- OK: {$ok} / NG: {$ng} ---\n";
 exit($ng === 0 ? 0 : 1);

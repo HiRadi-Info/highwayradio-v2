@@ -35,6 +35,18 @@ final class StatusData
 		3 => 'その他',
 	];
 
+	/** @var array<int,string> 世代（V1 Detail.php の generationMap） */
+	public const GENERATIONS = [
+		1 => '初代',
+		2 => '第2世代',
+		3 => '第3世代',
+		4 => '第4世代',
+		5 => '第5世代',
+		88 => '路側情報板（縦）',
+		89 => '路側情報板（横）',
+		99 => 'なし',
+	];
+
 	public static function stationText(int $status): string
 	{
 		return self::STATION_STATUS[$status] ?? '不明';
@@ -51,5 +63,17 @@ final class StatusData
 			return '不明';
 		}
 		return self::CABLE[$cable] ?? '不明';
+	}
+
+	/**
+	 * 世代コードを表示文言にする（V1 generationMap と同じ・不明は「非分類・不明」）。
+	 */
+	public static function generationText(mixed $generation): string
+	{
+		if ($generation === null || $generation === '') {
+			return '非分類・不明';
+		}
+		$code = (int) $generation;
+		return self::GENERATIONS[$code] ?? '非分類・不明';
 	}
 }

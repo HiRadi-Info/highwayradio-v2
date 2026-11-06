@@ -12,6 +12,8 @@ declare(strict_types=1);
  * @var array<string,mixed>|null $results
  * @var bool $with_frame false のとき <turbo-frame> を含めず中身だけを出力する
  *                    （pages/search.php の pref ペインで使う）
+ *
+ * $results['kind'] が 'user' のときはユーザー検索結果として描画する。
  */
 $results = is_array($results ?? null) ? $results : null;
 $withFrame = (bool) ($with_frame ?? true);
@@ -33,14 +35,21 @@ $withFrame = (bool) ($with_frame ?? true);
 	$prevUrl = (string) ($pagination['prev'] ?? '');
 	$nextUrl = (string) ($pagination['next'] ?? '');
 	$pageCount = (int) ($pagination['page_count'] ?? 0);
+
+	$resultKind = (string) ($results['kind'] ?? 'station');
+	if ($resultKind !== 'user') {
+		$resultKind = 'station';
+	}
+	$resultFilters = is_array($results['filters'] ?? null) ? $results['filters'] : [];
+	$hasFilter = !empty($resultFilters['status']) || !empty($resultFilters['operator']);
 ?>
 	<h2>検索結果: <span id="searchQuery"><?= e($resultQ) ?></span></h2>
 <?php if ($resultPrefName !== ''): ?>
 	<p class="search-pref-label">都道府県: <strong><?= e($resultPrefName) ?></strong></p>
 <?php endif; ?>
-	<p id="searchCount"><?= e($resultTotal) ?>件見つかりました</p>
+	<p id="searchCount"><?= e($resultTotal) ?>件見つかりました<?php if ($hasFilter): ?> <span class="badge">絞り込み中</span><?php endif; ?></p>
 <?php if ($resultTotal === 0 || $resultItems === []): ?>
-	<div class="alert2 warning"><i class="fa-solid fa-triangle-exclamation"></i> 該当する放送局が見つかりませんでした。</div>
+	<div class="alert2 warning"><i class="fa-solid fa-triangle-exclamation"></i> <?= $resultKind === 'user' ? '該当するユーザーが見つかりませんでした。' : '該当する放送局が見つかりませんでした。' ?></div>
 	<div class="pagination"><span>0 / 0 ページ（全 0件）</span></div>
 <?php else: ?>
 	<div id="searchPagination" class="pagination">
@@ -53,9 +62,36 @@ $withFrame = (bool) ($with_frame ?? true);
 <?php endif; ?>
 	</div>
 	<div id="searchStationList" class="pref-station-list">
+<?php if ($resultKind === 'user'): ?>
 <?php foreach ($resultItems as $item): ?>
-<?= partial('components/station-tile', ['station' => $item]) ?>
+<?php
+	$userItem = is_array($item) ? $item : [];
+	$userName = (string) ($userItem['name'] ?? '');
+	$userId = (string) ($userItem['user_id'] ?? ($userItem['id'] ?? ''));
+	$userUrl = (string) ($userItem['url'] ?? '');
+	$userDescription = (string) ($userItem['description'] ?? '');
+	if ($userDescription === '') {
+		$userDescription = '（説明なし）';
+	} elseif (mb_strlen($userDescription) > 60) {
+		$userDescription = mb_substr($userDescription, 0, 60) . '…';
+	}
+?>
+				<a class="tile flex user-search-tile" href="<?= e($userUrl) ?>" data-turbo-frame="_top">
+					<img src="<?= e(img_url('no-image.avif')) ?>" class="thumbnail user-search-avatar" alt="アバター">
+					<div class="info flex">
+						<h3><?= e($userName) ?></h3>
+					</div>
+					<div class="station-meta flex">
+						<p class="user-search-desc"><?= e($userDescription) ?></p>
+						<small class="badge user-0">@<?= e($userId) ?></small>
+					</div>
+				</a>
 <?php endforeach; ?>
+<?php else: ?>
+<?php foreach ($resultItems as $item): ?>
+<?= partial('components/station-tile', ['station' => $item, 'turbo_frame' => '_top']) ?>
+<?php endforeach; ?>
+<?php endif; ?>
 	</div>
 	<div id="searchPaginationBottom" class="pagination">
 <?php if ($prevUrl !== ''): ?>

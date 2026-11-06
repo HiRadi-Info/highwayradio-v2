@@ -4816,3 +4816,18 @@ APIドキュメント
 
 /* 注: V1 の .page-fade / #loading は Turbo と競合するため V2 レイアウトでは使わない。
    CSS 定義は V1 互換のため残している。 */
+
+/* V2: 局タイルの更新バッジ（更新日時など） */
+.station-updated-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	background: #eef2f7;
+	color: #334;
+	border-radius: 20px;
+	padding: 2px 8px;
+	font-size: .8rem;
+	line-height: 1.4;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}

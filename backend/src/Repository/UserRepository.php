@@ -33,4 +33,52 @@ final class UserRepository
 		}
 		return $result;
 	}
+
+	/**
+	 * ユーザー検索（V1 Api/Search/User.php 相当）。
+	 * 退会・BAN 済み（status=-2）は除外する。
+	 *
+	 * @return array{rows:list<array<string,mixed>>,total:int,page:int,page_count:int}
+	 */
+	public static function search(string $q, int $page = 1, int $perPage = 20): array
+	{
+		$q = trim($q);
+		$page = max(1, $page);
+		$perPage = max(1, $perPage);
+
+		$where = ['status != -2'];
+		$bind = [];
+		if ($q !== '') {
+			// % _ をエスケープして LIKE 検索する（ESCAPE '!'）
+			$escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $q);
+			$where[] = "(name LIKE ? ESCAPE '!' OR user_id LIKE ? ESCAPE '!')";
+			$like = '%' . $escaped . '%';
+			$bind = [$like, $like];
+		}
+
+		$whereSql = implode(' AND ', $where);
+		$pdo = Database::act();
+
+		$stmt = $pdo->prepare('SELECT COUNT(*) FROM users WHERE ' . $whereSql);
+		$stmt->execute($bind);
+		$total = (int) $stmt->fetchColumn();
+
+		$pageCount = max(1, (int) ceil($total / $perPage));
+		$page = min($page, $pageCount);
+		$offset = ($page - 1) * $perPage;
+
+		$stmt = $pdo->prepare(
+			'SELECT id, user_id, name, description FROM users WHERE ' . $whereSql
+			. ' ORDER BY point DESC, name ASC LIMIT ' . $perPage . ' OFFSET ' . $offset
+		);
+		$stmt->execute($bind);
+		$rows = $stmt->fetchAll();
+
+		return [
+			'rows' => is_array($rows) ? $rows : [],
+			'total' => $total,
+			'page' => $page,
+			'page_count' => $pageCount,
+		];
+	}
 }
