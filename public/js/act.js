@@ -1,3 +1,12 @@
+/** パスキー(WebAuthn)は RP ID がドメイン名である必要があり、IPアドレスでは利用できない。 */
+function passkeyHostAllowed() {
+	const host = window.location.hostname;
+	if (host === "localhost" || host === "[::1]" || host === "::1") return true;
+	const ipv4 = /^(?:\d{1,3}\.){3}\d{1,3}$/;
+	if (ipv4.test(host) || host.startsWith("[")) return false;
+	return true;
+}
+
 async function initActPage() {
 	const base = document.querySelector(`meta[name="site-base"]`)?.content ?? "";
 
@@ -419,6 +428,10 @@ async function initActPage() {
 	});
 
 	document.querySelector(".create-authn")?.addEventListener("click",() => {
+		if (!passkeyHostAllowed()) {
+			showAlert("パスキーは「localhost」または本番ドメインでのみ利用できます。127.0.0.1 などのIPアドレスではご利用いただけません。");
+			return;
+		}
 		modalControl(true,"パスキーの作成",/* html */ `
 			<div class="input-group">
 				<label for="passkey-name">パスキーの名前</label>
@@ -470,7 +483,7 @@ async function initActPage() {
 				showAlert(`「${passkeyName}」を作成しました！`,"success");
 			} catch(e) {
 				console.error(e);
-				showAlert("パスキーの作成に失敗しました。");
+				showAlert(e && e.name === "SecurityError" ? "パスキーは「localhost」または本番ドメインでのみ利用できます。" : "パスキーの作成に失敗しました。");
 			}
 			await getAuthnList();
 		});
@@ -482,6 +495,10 @@ async function initActPage() {
 		});
 	});
 	document.querySelector(".get-authn")?.addEventListener("click",async() => {
+		if (!passkeyHostAllowed()) {
+			showAlert("パスキーは「localhost」または本番ドメインでのみ利用できます。127.0.0.1 などのIPアドレスではご利用いただけません。");
+			return;
+		}
 		try {
 			showAlert("認証中です。デバイスの指示に従って操作してください。","info",false,true)
 

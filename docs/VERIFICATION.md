@@ -202,3 +202,10 @@
 - docs/screenshots/v2/v2-account-login.png（ログイン）
 - docs/screenshots/v2/v2-account.png（ダッシュボード）
 - docs/screenshots/v2/v2-account-info.png（ユーザー情報）
+
+### 追加改善の検証（2026-11-07）
+- アカウントメニュー: ゲスト表示（401→ログイン/新規登録）、ログイン後表示（アバター・名前・利用者・0pt・利用中、/account・/account/info・ログアウト）、ログアウト後ゲスト復帰。コンソールエラー0。
+- Turnstile: /account/login・/account/signup でテストsitekeyウィジェット表示（成功表示・トークン生成 XXXX.DUMMY.TOKEN.XXXX）、実ログイン POST /api/act/login 200 → /account 遷移。
+- Composer: backend/composer.json + composer.lock。PHPMailer / OTPHP / WebAuthn / QR の class_exists 確認。Legacy/Router/Api/Vendor 削除済み。
+- パスキー: http://localhost:8080 で login → /account/info/security → パスキー作成（仮想認証器）→ createArgs/processCreate/list すべて200、「Windows Hello」が一覧に表示。127.0.0.1では案内メッセージ。
+- アカウントE2E: 23/23、既存E2E: 116/116、モバイル: ALL OK（前回計測から変更なし）。

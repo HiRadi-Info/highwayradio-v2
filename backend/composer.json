@@ -4,11 +4,19 @@
 	"type": "project",
 	"require": {
 		"php": ">=8.3",
-		"erusev/parsedown": "^1.8"
+		"bacon/bacon-qr-code": "3.1",
+		"dasprid/enum": "1.0.3",
+		"endroid/qr-code": "6.1",
+		"erusev/parsedown": "^1.8",
+		"lbuchs/webauthn": "2.2",
+		"paragonie/constant_time_encoding": "3.1",
+		"phpmailer/phpmailer": "7.1",
+		"spomky-labs/otphp": "11.5"
 	},
 	"autoload": {
 		"psr-4": {
-			"App\\": "src/"
+			"App\\": "src/",
+			"Router\\": "src/Legacy/Router/"
 		}
 	},
 	"config": {

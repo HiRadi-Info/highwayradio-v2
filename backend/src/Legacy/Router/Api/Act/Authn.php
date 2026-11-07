@@ -4,6 +4,13 @@ namespace Router\Api\Act;
 
 \Router\Api\LegacyVendor::ensure();
 
+/** WebAuthn の RP ID（ホスト名）。dev の localhost / 本番ドメインで一致させる。 */
+function webauthnRpId(): string {
+	$host = (string) ($_SERVER["HTTP_HOST"] ?? $_SERVER["SERVER_NAME"] ?? "localhost");
+	$host = \trim(\explode(":", $host, 2)[0]);
+	return \strtolower($host);
+}
+
 use lbuchs\WebAuthn\WebAuthn;
 
 class Authn {
@@ -13,7 +20,8 @@ class Authn {
 		$type = $_GET["type"] ?? "";
 		$_INPUT = \json_decode(\file_get_contents("php://input"),true) ?? [];
 		$pdo = \DB::getInstance("highwayradio_act");
-		$webAuthn = new WebAuthn("HighwayRadio",$_SERVER["SERVER_NAME"],null,true);
+		$rpHost = \strtolower(\trim(\explode(":", (string) ($_SERVER["HTTP_HOST"] ?? $_SERVER["SERVER_NAME"] ?? "localhost"), 2)[0]));
+		$webAuthn = new WebAuthn("HighwayRadio",$rpHost,null,true);
 		
 		switch($type) {
 			case "createArgs": {

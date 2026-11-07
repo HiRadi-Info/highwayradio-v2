@@ -51,6 +51,13 @@ return [
 			'docs.css' => 'src/styles/docs.css',
 		],
 	],
+	'legacy' => [
+		// Cloudflare Turnstile。開発は公式テストキー（常に表示・検証成功）、本番は .env で実キーに上書きする。
+		'turnstile_sitekey' => '0x4AAAAAACwV9qoZ0sWv-R_5',
+		'turnstile_secret' => '',
+		'mail_app_password' => '',
+		'valid_key' => '',
+	],
 	'img_cdn' => 'https://img.highwayradio.f5.si',
 	'base_path' => '',
 ];

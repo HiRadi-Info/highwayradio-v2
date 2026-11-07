@@ -26,3 +26,6 @@ Thumbs.db
 
 # phase2 writable data (copy of V1 data, not committed)
 /data/
+
+# テスト生成物
+/tests/account/screenshots/

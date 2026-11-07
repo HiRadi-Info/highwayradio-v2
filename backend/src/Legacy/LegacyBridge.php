@@ -40,9 +40,13 @@ final class LegacyBridge
 		if ($status >= 300 && $status < 400 && isset($headers['Location'])) {
 			return Response::redirect($headers['Location'], $status);
 		}
+		$pageHtml = (string) ($body['html'] ?? '');
+		if (\defined('TURNSTILE_SITEKEY') && TURNSTILE_SITEKEY !== '') {
+			$pageHtml = str_replace('data-sitekey="0x4AAAAAACwV9qoZ0sWv-R_5"', 'data-sitekey="' . TURNSTILE_SITEKEY . '"', $pageHtml);
+		}
 		$response = View::render('pages/legacy', [
 			'title' => (string) ($body['title'] ?? ''),
-			'legacy_html' => (string) ($body['html'] ?? ''),
+			'legacy_html' => $pageHtml,
 			'show_title' => (bool) ($body['show_title'] ?? true),
 			'legacy_scripts' => self::scriptsFor($path),
 		]);

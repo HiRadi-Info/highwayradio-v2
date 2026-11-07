@@ -644,4 +644,20 @@ V1のデータを変更しないため、V2は次の複製を使用する。
 - パスワード再設定・認証メールはSMTP認証情報が必要（開発環境では code 98/99 で安全に失敗）。
 - TOTP/パスキーは実際の端末・登録が必要なためE2E対象外（APIの入力検証・401/400は確認済み）。
 - 管理画面の一部POST（メール返信・削除等）はPHPMailer設定とV1依存のためGET表示のみ検証。
-- V1 vendor（3.7MB/488ファイル）は Legacy/Router/Api/Vendor に一時配置。恒久運用はcomposer統合を推奨。
+- V1 vendor は backend/composer.json に統合済み（backend/vendor はgitignore。デプロイ時 composer install）。
+
+### 18.6 追加改善（2026-11-07 / ユーザー指摘対応）
+- アカウントメニュー: ヘッダーのアカウントボタンで /api/act/info を取得し、ゲストはログイン/新規登録、ログイン済みはアバター・名前・役職・ポイント・状態・TOTP警告・アカウントホーム/ユーザー情報/管理/お知らせ管理/ログアウトをモーダル表示（V1同等、conpaneリンクなし）。
+- Turnstile:
+  - 開発（APP_ENV=develop）は Cloudflare 公式テストキー（sitekey 1x00000000000000000000AA / secret 1x0000000000000000000000000000000AA）を既定で使用し、ウィジェットを表示する（テストシークレットはサーバー側検証をスキップ）。
+  - 本番は .env の TURNSTILE_SITEKEY / TURNSTILE_SECRET（実キー）と APP_ENV=production を設定。config.php の既定は公開sitekeyのみでsecretは空のため、未設定のまま本番公開するとログインは失敗する（安全側）。
+  - ページHTMLの data-sitekey は LegacyBridge が TURNSTILE_SITEKEY 定数へ置換。account-auth.js が ?render=explicit で明示レンダリング。
+- メール/セキュリティキー: .env の MAIL_APP_PASSWORD / VALID_KEY を Config legacy 経由で定数へ反映。.env.example を追加。
+- V1 vendor の Composer 統合:
+  - backend/composer.json に phpmailer/phpmailer, spomky-labs/otphp, endroid/qr-code, bacon/bacon-qr-code, paragonie/constant_time_encoding, dasprid/enum, lbuchs/webauthn を追加（composer.lock も管理）。
+  - Router 名前空間を src/Legacy/Router のPSR-4に追加。Legacy/Router/Api/Vendor のコピーと独自autoloadは廃止（LegacyVendor::ensure() は互換no-op）。
+  - デプロイ時は backend で composer install --no-dev -o が必要。
+- パスキー（WebAuthn）:
+  - RP ID を SERVER_NAME ではなく HTTP_HOST のホスト名から算出するよう修正（localhost / 本番ドメインで一致）。
+  - 127.0.0.1 などIPアドレスではWebAuthn仕様上RP IDを設定できないため、act.jsでボタン押下時に案内メッセージを表示（SecurityErrorを出さない）。
+  - localhost + 仮想認証器（CDP WebAuthn）で登録（createArgs→processCreate→一覧表示）まで確認。

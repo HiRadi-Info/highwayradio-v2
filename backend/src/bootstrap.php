@@ -103,6 +103,11 @@ $hwrEnvMap = [
 	'ROUTE_CACHE' => 'paths.route_cache',
 	'VIEWS_DIR' => 'paths.views',
 	'ASSET_MANIFEST' => 'paths.asset_manifest',
+	'TURNSTILE_SITEKEY' => 'legacy.turnstile_sitekey',
+	'TURNSTILE_SECRET' => 'legacy.turnstile_secret',
+	'CLOUDFLARE_SECRET' => 'legacy.turnstile_secret',
+	'MAIL_APP_PASSWORD' => 'legacy.mail_app_password',
+	'VALID_KEY' => 'legacy.valid_key',
 ];
 
 foreach ($hwrEnvMap as $hwrEnvKey => $hwrConfigKey) {

@@ -36,10 +36,23 @@ final class LegacyBootstrap
 		if (!\defined("IS_HALLOWEEN")) {
 			\define("IS_HALLOWEEN", false);
 		}
-		$secrets = (array) Config::get("legacy", []);
-		foreach (["CLOUDFLARE_SECRET", "MAIL_APP_PASSWORD", "VALID_KEY", "MYSQL_PASSWORD"] as $name) {
+		$legacy = (array) Config::get("legacy", []);
+		$isDev = (string) Config::get("app.env", "develop") !== "production";
+		if ($isDev && ($legacy["turnstile_sitekey"] ?? "") === "" && ($legacy["turnstile_secret"] ?? "") === "") {
+			// 開発環境（未設定）は Cloudflare 公式テストキー: 常に表示・検証成功
+			$legacy["turnstile_sitekey"] = "1x00000000000000000000AA";
+			$legacy["turnstile_secret"] = "1x0000000000000000000000000000000AA";
+		}
+		$legacyConstants = [
+			"CLOUDFLARE_SECRET" => (string) ($legacy["turnstile_secret"] ?? ""),
+			"TURNSTILE_SITEKEY" => (string) ($legacy["turnstile_sitekey"] ?? ""),
+			"MAIL_APP_PASSWORD" => (string) ($legacy["mail_app_password"] ?? ""),
+			"VALID_KEY" => (string) ($legacy["valid_key"] ?? ""),
+			"MYSQL_PASSWORD" => "",
+		];
+		foreach ($legacyConstants as $name => $value) {
 			if (!\defined($name)) {
-				\define($name, (string) ($secrets[$name] ?? ""));
+				\define($name, $value);
 			}
 		}
 

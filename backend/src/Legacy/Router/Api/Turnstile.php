@@ -17,7 +17,12 @@ final class Turnstile
 	public static function validate(string $token): array
 	{
 		$secret = \defined('CLOUDFLARE_SECRET') ? trim((string) \CLOUDFLARE_SECRET) : '';
-		if ($secret === '' && (string) \App\Config::get('app.env', '') === 'develop') {
+		$isDevelop = (string) \App\Config::get('app.env', '') !== 'production';
+		if ($secret === '' && $isDevelop) {
+			return [true, null];
+		}
+		// 開発環境のCloudflare公式テストシークレットはウィジェット表示のみで検証は素通し
+		if ($secret === '1x0000000000000000000000000000000AA' && $isDevelop) {
 			return [true, null];
 		}
 		return \validateTurnstile($token);

@@ -180,12 +180,115 @@ function openSettingsMenu() {
 	`);
 }
 
-/** アカウントメニュー（フェーズ1では準備中表示のみ）。 */
-function openAccountMenu() {
+/** アカウントメニュー（V1 js/main.js の [data-btn="actMenu"] ハンドラを移植）。 */
+async function openAccountMenu() {
 	modalControl(true, "アカウントメニュー", /* html */ `
-		<div class="alert2 info"><i class="fa-solid fa-circle-info"></i> アカウント機能は V2 準備中です。</div>
-		<p style="text-align:center;">ログイン・新規登録・通知・投稿などの機能はフェーズ2で実装予定です。</p>
-	`);
+		<p style="text-align:center;">読み込んでいます...</p>
+	`, true);
+
+	try {
+		const response = await fetch(`${base}/api/act/info`, { credentials: "same-origin" });
+		const json = await response.json().catch(() => ({}));
+
+		// ゲスト（未ログイン）: HTTP 401/403 または code -1
+		if (response.status === 401 || response.status === 403 || json.code === -1) {
+			modalControl(true, "アカウントメニュー", /* html */ `
+				<div style="text-align:center;">
+					<p><i class="fa-solid fa-circle-exclamation text-orange"></i> アカウントにログインしていません。</p>
+					<a href="${base}/account/login" class="btn blue">
+						<i class="fa-solid fa-arrow-right-to-bracket"></i> ログイン
+					</a>
+					<br>
+					<a href="${base}/account/signup" class="btn outline blue" style="margin-top:8px;">
+						<i class="fa-solid fa-user-plus"></i> 新規登録
+					</a>
+				</div>
+			`);
+			return;
+		}
+
+		if (json.status !== true || !json.data) {
+			throw new Error(`API Error (code: ${json.code ?? response.status})`);
+		}
+
+		const user = json.data;
+		const totpPending = json.totp_pending === true;
+		const roleMap = {
+			4: ["管理者", "fa-crown"],
+			3: ["モデレーター", "fa-shield-halved"],
+			2: ["データ検査者", "fa-flask"],
+			1: ["情報提供者", "fa-newspaper"],
+			0: ["利用者", "fa-user"],
+		};
+		const role = roleMap[Number(user.role)] ?? roleMap[0];
+		const statusLabel = {
+			"-2": "BAN",
+			"-1": "警告",
+			"0": "利用中",
+			"1": "未認証",
+		}[String(user.status)] ?? "不明";
+		const userId = encodeURIComponent(String(user.user_id ?? ""));
+		const point = escHtml(String(user.point ?? 0));
+
+		const tileList = [
+			/* html */ `
+				<a href="${base}/account" class="tile">
+					<h3><i class="fa-solid fa-user"></i> アカウントホームへ</h3>
+				</a>`,
+			/* html */ `
+				<a href="${base}/account/info" class="tile">
+					<h3><i class="fa-solid fa-address-card"></i> ユーザー情報</h3>
+				</a>`,
+		];
+		if (Number(user.role) >= 3) {
+			tileList.push(/* html */ `
+				<a href="${base}/account/admin" class="tile">
+					<h3><i class="fa-solid fa-shield-halved"></i> 管理画面へ</h3>
+				</a>`);
+		}
+		if (Number(user.role) >= 2) {
+			tileList.push(/* html */ `
+				<a href="${base}/account/notice/admin" class="tile">
+					<h3><i class="fa-solid fa-bullhorn"></i> お知らせ管理</h3>
+				</a>`);
+		}
+		tileList.push(/* html */ `
+			<a href="${base}/account/logout" class="tile logout" data-transition="false">
+				<h3><i class="fa-solid fa-arrow-right-from-bracket"></i> ログアウト</h3>
+			</a>`);
+
+		modalControl(true, "アカウントメニュー", /* html */ `
+			${totpPending ? /* html */ `
+			<div class="alert2 warning" style="text-align:left;">
+				<i class="fa-solid fa-shield-halved"></i> 二要素認証が未完了です。認証を完了するまで、コメントの投稿など一部の機能はご利用いただけません。
+				<a href="${base}/account/totp" class="btn blue" style="display:block;margin-top:8px;">
+					<i class="fa-solid fa-shield-halved"></i> 認証を完了する
+				</a>
+			</div>` : ""}
+			<div style="text-align:center;">
+				<img src="${base}/api/act/img?id=${userId}"
+					style="width:64px;height:64px;border-radius:50%;"
+					alt="${escHtml(String(user.name ?? ""))}">
+				<h3>${escHtml(String(user.name ?? ""))}</h3>
+				<i class="fa-solid ${role[1]}"></i> ${role[0]}<br>
+				<i class="fa-solid fa-coins"></i> ${point} pt<br>
+				<i class="fa-solid fa-circle-info"></i> ${statusLabel}<br>
+			</div>
+			<hr>
+			<div class="tile-container">
+				${tileList.join("")}
+			</div>
+		`);
+	} catch (error) {
+		console.error(error);
+		showAlert("アカウントデータの取得に失敗しました。");
+		modalControl(true, "アカウントメニュー", /* html */ `
+			<p style="text-align:center;">
+				<i class="fa-solid fa-circle-xmark text-red"></i>
+				エラーが発生しました。
+			</p>
+		`);
+	}
 }
 
 /** 検索: 色・アイコンの説明（views の <template id="searchIconHelpTemplate"> を使う）。 */

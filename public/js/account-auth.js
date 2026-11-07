@@ -5,33 +5,14 @@
  * - エラーメッセージは V1 と同じ errorMessages を使用
  * - TOTP 必須アカウントは /account/totp へ遷移
  * - Turbo 対応: DOMContentLoaded / turbo:load の両方で初期化（<body> 単位の二重初期化ガード）
- * - Turnstile スクリプトは .cf-turnstile が存在する場合のみ読み込む
+ * - Turnstile: .cf-turnstile 要素を全ホストで turnstile.render() する
+ *   （レイアウト側で読み込み済みなら描画のみ、無ければ explicit モードで読み込む）
  */
 (() => {
 	if (window.__highwayradioAccountAuthBooted === true) return;
 	window.__highwayradioAccountAuthBooted = true;
 
 	const base = document.querySelector('meta[name="site-base"]')?.content ?? "";
-
-	/**
-	 * ローカル開発ホストかどうか。
-	 * Turnstile の sitekey は本番ドメインのみ登録されているため、localhost /
-	 * プライベートIPでは読み込むと "TurnstileError: Error: 110200" が発生する
-	 * （cross-origin スクリプトのため window の error イベントでは詳細を取得できず抑止できない）。
-	 * 開発ではサーバー側の Turnstile 検証がスキップされるので、読み込み自体を省略する。
-	 */
-	function isLocalDevHost() {
-		const hostname = window.location.hostname;
-		return (
-			hostname === "localhost" ||
-			hostname === "127.0.0.1" ||
-			hostname === "[::1]" ||
-			hostname === "::1" ||
-			/^192\.168\./.test(hostname) ||
-			/^10\./.test(hostname) ||
-			/^172\.(?:1[6-9]|2\d|3[01])\./.test(hostname)
-		);
-	}
 
 	/** window.showAlert（V2 main.js）が使えない場合のフォールバック。 */
 	function showMessage(message, type = "error", bottom = false, always = false) {
@@ -237,12 +218,10 @@
 	/** Turnstile ウィジェット（.cf-turnstile）を描画する。未読込ならスクリプトを注入する。 */
 	function renderTurnstileWidgets() {
 		if (!window.turnstile || typeof window.turnstile.render !== "function") return;
-		// 開発ホストではサイトキーが未登録のため描画しない（スクリプト読み込みのみ）。
-		// 本番ドメインでは以下のとおりウィジェットを描画する。
-		if (isLocalDevHost()) return;
 		document.querySelectorAll(".cf-turnstile").forEach((element) => {
 			if (element.dataset.turnstileRendered === "1") return;
-			if (element.childElementCount > 0) {
+			if (element.childElementCount > 0 || element.querySelector("iframe")) {
+				// スクリプトの暗黙レンダリングで既に描画済み
 				element.dataset.turnstileRendered = "1";
 				return;
 			}
@@ -250,7 +229,7 @@
 			try {
 				window.turnstile.render(element, { sitekey: element.dataset.sitekey });
 			} catch (error) {
-				// すでに暗黙レンダリング済みの場合は無視
+				// すでに描画済み等の場合は無視
 			}
 		});
 	}
@@ -261,9 +240,21 @@
 			renderTurnstileWidgets();
 			return;
 		}
-		if (document.querySelector('script[src*="turnstile/v0/api.js"]')) return;
-		// 暗黙レンダリングを止めるため explicit モードで読み込む（描画は renderTurnstileWidgets で制御）。
-		// 開発ホスト（localhost 等）はサイトキー未登録のため描画しないが、V1 同様スクリプトは読み込む。
+
+		// レイアウト側で読み込み済みの場合はそのロード完了を待って描画する。
+		const existingScript = document.querySelector('script[src*="turnstile/v0/api.js"]');
+		if (existingScript) {
+			if (existingScript.dataset.accountAuthHooked !== "1") {
+				existingScript.dataset.accountAuthHooked = "1";
+				existingScript.addEventListener("load", () => {
+					// 暗黙レンダリング（?render=explicit でない場合）が走るのを待ってから描画
+					window.setTimeout(renderTurnstileWidgets, 300);
+				});
+			}
+			return;
+		}
+
+		// フォールバック: レイアウトが読み込まないページでは explicit モードで読み込む
 		const script = document.createElement("script");
 		script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 		script.async = true;

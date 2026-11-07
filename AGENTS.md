@@ -21,6 +21,7 @@
 - ルートキャッシュ: php backend/bin/route-cache.php
 - 開発サーバー: php -S 127.0.0.1:8080 -t public scripts/dev-router.php
 - フロントビルド: cd frontend; npm install; npm run build
+- バックエンド依存: cd backend; composer install --no-dev -o（vendored V1ライブラリはcomposer管理）
 - ルーター単体テスト: php tests/run.php
 - ルーターベンチ: php backend/bin/bench-router.php
 - 静的チェック: Get-ChildItem -Recurse -Filter *.php | ForEach-Object { php -l $_.FullName }

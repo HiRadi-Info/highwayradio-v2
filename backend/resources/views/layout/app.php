@@ -72,8 +72,8 @@ $headTitle = $pageTitle !== '' ? $pageSiteName . ' | ' . $pageTitle : $pageSiteN
 		<link rel="manifest" href="<?= e(static_url('manifest.webmanifest')) ?>">
 		<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js" defer></script>
 		<script type="module" src="<?= e(asset('app.js')) ?>"></script>
-<?php if (in_array(($requestPath ?? ""), ["/account/login", "/account/signup"], true) && !\App\Config::isDevelop()): ?>
-		<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<?php if (in_array(($requestPath ?? ""), ["/account/login", "/account/signup"], true)): ?>
+		<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 <?php endif; ?>
 	</head>
 	<body>
