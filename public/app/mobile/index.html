@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ja">
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<meta name="theme-color" content="#006432">
+		<meta name="description" content="ハイウェイラジオの放送局一覧・現在地周辺の受信区間・GPS記録ができるオフライン対応アプリです。">
+		<meta name="mobile-web-app-capable" content="yes">
+		<meta name="apple-mobile-web-app-capable" content="yes">
+		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+		<meta name="apple-mobile-web-app-title" content="ハイラジ受信マップ">
+		<title>ハイウェイラジオ 受信マップ アプリ</title>
+		<link rel="manifest" href="./manifest.webmanifest">
+		<link rel="icon" type="image/png" href="./icons/icon-192.png">
+		<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+		<link rel="preconnect" href="https://fonts.googleapis.com">
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+		<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&family=IBM+Plex+Sans+JP&family=Noto+Serif+Hentaigana&display=swap">
+		<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css">
+		<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css">
+		<link rel="stylesheet" href="./app.css">
+		<script>
+			(function() {
+				let dark = null;
+				try {
+					let s = JSON.parse(localStorage.getItem("hw-mobile-settings") || "{}");
+					if(typeof s.dark === "boolean") dark = s.dark;
+				} catch(e) {}
+				if(dark === null) dark = document.cookie.indexOf("isDark=true") !== -1;
+				if(dark === null) dark = matchMedia("(prefers-color-scheme: dark)").matches;
+				if(dark) document.documentElement.classList.add("dark");
+			})();
+		</script>
+	</head>
+	<body>
+		<div id="app-loading" class="app-loading" hidden>
+			<span><i class="fa-solid fa-radio"></i> 読み込み中…</span>
+		</div>
+		<header class="app-header">
+			<div class="header-inner">
+				<div class="logo">
+					<a href="#/top" title="Top">
+						<img src="/data/img/Header.avif" alt="ハイウェイラジオ 情報まとめ" fetchpriority="high">
+					</a>
+				</div>
+				<button class="hamburger" id="menuToggle" aria-label="メニュー" aria-expanded="false">
+					<span class="hamburger-line"></span>
+					<span class="hamburger-line"></span>
+					<span class="hamburger-line"></span>
+				</button>
+			</div>
+			<nav class="navbar" id="appNav">
+				<ul class="nav-menu" id="navMenu">
+					<li><a href="#/top" data-nav="top"><i class="fa-solid fa-house"></i> Top</a></li>
+					<li><a href="#/search" data-nav="search"><i class="fa-solid fa-magnifying-glass"></i> 局を検索</a></li>
+					<li><a href="#/gps" data-nav="gps"><i class="fa-solid fa-satellite-dish"></i> GPS</a></li>
+					<li><a href="#/notices" data-nav="notices"><i class="fa-solid fa-bell"></i> お知らせ<span class="nav-badge" id="navNoticeBadge" hidden></span></a></li>
+					<li><a href="#/favorites" data-nav="favorites"><i class="fa-solid fa-star"></i> お気に入り</a></li>
+					<li><a href="#/my" data-nav="my"><i class="fa-solid fa-user"></i> マイページ</a></li>
+					<li><a href="#/settings" data-nav="settings"><i class="fa-solid fa-gear"></i> 設定</a></li>
+					<li><a href="#/about" data-nav="about"><i class="fa-solid fa-circle-info"></i> このアプリについて</a></li>
+				</ul>
+			</nav>
+		</header>
+		<main id="app" class="app-main" aria-live="polite"></main>
+		<footer class="app-footer">
+			<div class="footer-inner">
+				<ul class="footer-links">
+					<li><a href="#/top"><i class="fa-solid fa-house"></i> Top</a></li>
+				</ul>
+				<div id="receptionZone" class="reception-zone"></div>
+				<div class="copyright">
+					&copy; 2025-<span id="copyYear"></span> 𛃤ー / yu-., &copy; 2026 ハイウェイラジオ 情報まとめ.
+				</div>
+			</div>
+		</footer>
+		<div id="modal" class="app-modal" hidden>
+			<div class="app-modal-backdrop" data-modal-close></div>
+			<div class="app-modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+				<div class="app-modal-header">
+					<h3 id="modalTitle"></h3>
+					<button class="app-modal-close" data-modal-close aria-label="閉じる"><i class="fa-solid fa-xmark"></i></button>
+				</div>
+				<div class="app-modal-body" id="modalBody"></div>
+				<div class="app-modal-footer">
+					<button class="btn secondary" id="modalCancel">キャンセル</button>
+					<button class="btn" id="modalOk">OK</button>
+				</div>
+			</div>
+		</div>
+		<div id="toast" class="toast" role="status" aria-live="polite"></div>
+		<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js" defer></script>
+		<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+		<script src="./detect.js" defer></script>
+		<script src="./app.js" defer></script>
+	</body>
+</html>

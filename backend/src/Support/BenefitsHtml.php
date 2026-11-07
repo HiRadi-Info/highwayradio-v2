@@ -11,8 +11,8 @@ final class BenefitsHtml
 {
 	public static function cta(): string
 	{
-		return '<a href="' . e(url('account-signup')) . '" class="btn blue"><i class="fa-solid fa-user-plus"></i> 新規登録する</a> '
-			. '<a href="' . e(url('account-login')) . '" class="btn yellow"><i class="fa-solid fa-right-to-bracket"></i> ログイン</a>';
+		return '<a href="' . e(\App\App::basePath() . '/account/signup') . '" class="btn blue"><i class="fa-solid fa-user-plus"></i> 新規登録する</a> '
+			. '<a href="' . e(\App\App::basePath() . '/account/login') . '" class="btn yellow"><i class="fa-solid fa-right-to-bracket"></i> ログイン</a>';
 	}
 
 	public static function rows(): string

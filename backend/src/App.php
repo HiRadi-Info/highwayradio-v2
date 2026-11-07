@@ -6,6 +6,7 @@ namespace App;
 use App\Asset\AssetManager;
 use App\Http\Request;
 use App\Http\Response;
+use App\Legacy\LegacyBridge;
 use App\Routing\MethodNotAllowedException;
 use App\Routing\RouteCache;
 use App\Routing\RouteNotFoundException;
@@ -32,6 +33,8 @@ final class App
 
 		self::sendSecurityHeaders();
 		self::checkOrigin($request);
+		// アカウント/モバイルAPIなど、V1由来コードはセッションを使う
+		self::startSession();
 
 		// ルート表を読み込む（develop 時はコントローラ更新で自動再コンパイル）
 		$prefixToDir = ['App\\Controller\\' => HWR_BACKEND . '/src/Controller'];
@@ -52,7 +55,20 @@ final class App
 		try {
 			$response = self::$router->handle($request);
 		} catch (RouteNotFoundException $e) {
-			$response = self::errorResponse($request, 'errors/404', '404 Not Found', 404);
+			$path = $request->path();
+			$legacy = null;
+			if (preg_match('~^/account(?:/|$)~', $path) === 1) {
+				$legacy = LegacyBridge::handlePage($path);
+			} elseif (str_starts_with($path, '/api/')) {
+				$legacy = LegacyBridge::handleApi($path);
+			}
+			if ($legacy !== null) {
+				$response = $legacy;
+			} elseif (str_starts_with($path, '/api/')) {
+				$response = Response::json(['status' => false, 'code' => 404], 404);
+			} else {
+				$response = self::errorResponse($request, 'errors/404', '404 Not Found', 404);
+			}
 		} catch (MethodNotAllowedException $e) {
 			$response = self::errorResponse(
 				$request,

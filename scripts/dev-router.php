@@ -17,6 +17,16 @@ if ($publicDir !== false && $requestPath !== '/' && !str_contains($requestPath, 
 	if (is_file($file)) {
 		return false;
 	}
+
+	// ディレクトリ直下の index.html（モバイルPWAの /app/mobile/ など）
+	if (is_dir($file) && is_file(rtrim($file, '/\\') . '/index.html')) {
+		$index = rtrim($file, '/\\') . '/index.html';
+		$ext = strtolower(pathinfo($index, PATHINFO_EXTENSION));
+		$types = ['html' => 'text/html; charset=UTF-8', 'js' => 'application/javascript', 'css' => 'text/css', 'json' => 'application/json', 'webmanifest' => 'application/manifest+json', 'png' => 'image/png', 'svg' => 'image/svg+xml'];
+		header('Content-Type: ' . ($types[$ext] ?? 'application/octet-stream'));
+		readfile($index);
+		return true;
+	}
 }
 
 require dirname(__DIR__) . '/public/index.php';

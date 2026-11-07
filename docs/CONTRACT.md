@@ -607,3 +607,41 @@ V1 の参照ファイル索引:
 - /app/ai（V1のAIチャット。外部AI API・V1 ai.php が必要）
 - /app/mobile（V1のPWA。モバイル向けAPI群が必要）
 - /account, /account/login, /account/signup, /account/help, /account/recover（認証・書き込み系。V2は読み取り専用フェーズ）
+
+---
+
+## 18. フェーズ2（/account/* と /app/mobile のV2移行）
+
+### 18.1 書き込み可能環境
+V1のデータを変更しないため、V2は次の複製を使用する。
+- MySQL: highwayradio_{map,detail,notice,act,comment}_v2（V1と同一スキーマ・初期データ）
+- data/: V1 data の複製（V2/data。.env の DATA_DIR で指定）
+- セットアップ: pwsh -File scripts/setup-phase2.ps1（既存V2 DBへは INSERT IGNORE、-Force で再同期）
+- 接続先は backend/config.php / .env の DB_* と DATA_DIR で切替。V1のDB・data・Apacheは変更しない。
+
+### 18.2 レガシー移行基盤
+- backend/src/Legacy/: V1の function.php / class.php / docs.php を移植（DBシムはV2複製DBへ接続、dataパスは HWR_ROOT/data）。
+- LegacyBootstrap: BASE / VERSION / $prefList などの定数、Router\\* オートローダー、V1 vendor autoload。
+- LegacyBridge: V1 Router\\* クラスをV2のResponseへ変換。
+  - ページ: pages/legacy ビューでV2レイアウトに埋め込み。非2xxはステータス・ヘッダ（WWW-Authenticate等）を保持。
+  - API: 出力バッファとヘッダをキャプチャしてJSON Responseへ。
+- App: ルート未登録時、/account* は handlePage、/api/* は handleApi へフォールバック（V2既存APIが優先）。
+- セッションは Highway1620（V1互換）。originチェックはV2既存実装。
+- V1 JS: public/js/act.js（アカウント情報編集・お気に入り・通知・TOTP・パスキー等）、account-auth.js（ログイン/新規登録フォーム）、line-editor.js（予備調査・現地調査ページ）。V2 main.js が window.showAlert / modalControl / modalConfirm / PREF_GROUPS を提供。
+- Turnstile: 開発環境（secret未設定かつ app.env != production）はサーバー側検証をスキップ。本番は CLOUDFLARE_SECRET 設定でV1同様の検証。localhostではウィジェット描画をスキップして110200エラーを回避し、本番ドメインでは明示レンダリング。
+
+### 18.3 移行対象
+- /account/*（V1 Account.php + Account/ 全23ページ）: ダッシュボード、ログイン/ログアウト/新規登録/認証、パスワード再設定、ユーザー情報（編集・セキュリティ・グラフ・通知・お気に入り・退会）、ポイント、お知らせ、リンク共有、予備調査（check）、現地調査（survey）、TOTP、Basic認証、管理パネル（role>=3）、お知らせ管理（role>=2）。
+- /api/act/*（18）、/api/check/*（4）、/api/survey/*（4）、/api/info、/api/detail、/api/status、/api/mobile/*（13）、/api/reception*（3）
+- /app/mobile: public/app/mobile にPWAを静的配置し、/app/mobile/ で配信（manifest/SW/オフライン対応、APIはLegacyBridge経由）。
+- /app/ai はV1で廃止のため削除。
+
+### 18.4 テスト用アカウント
+- php tests/account/setup-test-user.php [role] で highwayradio_act_v2 に test-account / test@example.com / testpass123 を作成（冪等）。
+- 検証: tests/account/probe-http.ps1（GET）、tests/account/account-e2e.mjs（Playwrightログイン→ダッシュボード→ユーザー情報→ログアウト）、tests/pages/verify-legacy-api.php（API 21項目）、tools/legacy/verify-mobile.mjs（PWA 29項目）。
+
+### 18.5 既知の制約
+- パスワード再設定・認証メールはSMTP認証情報が必要（開発環境では code 98/99 で安全に失敗）。
+- TOTP/パスキーは実際の端末・登録が必要なためE2E対象外（APIの入力検証・401/400は確認済み）。
+- 管理画面の一部POST（メール返信・削除等）はPHPMailer設定とV1依存のためGET表示のみ検証。
+- V1 vendor（3.7MB/488ファイル）は Legacy/Router/Api/Vendor に一時配置。恒久運用はcomposer統合を推奨。

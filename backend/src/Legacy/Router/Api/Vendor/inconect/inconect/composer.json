@@ -1,0 +1,28 @@
+{
+	"name": "inconect/inconect",
+	"description": "OAuth2.0風の認証・認可フレームワーク - HTML非生成のPHPライブラリ",
+	"type": "library",
+	"license": "MIT",
+	"authors": [
+		{
+			"name": "yu-",
+			"email": "sagashi0120@gmail.com"
+		}
+	],
+	"require": {
+		"php": ">=8.0"
+	},
+	"autoload": {
+		"classmap": [
+			"src/"
+		],
+		"files": [
+			"src/InConect.php"
+		]
+	},
+	"config": {
+		"optimize-autoloader": true
+	},
+	"minimum-stability": "stable",
+	"prefer-stable": true
+}

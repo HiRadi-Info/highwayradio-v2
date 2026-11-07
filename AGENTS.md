@@ -10,8 +10,9 @@
 ## 守ること
 - 担当外のファイルは編集しない（所有権は docs/CONTRACT.md の表に従う）。変更が必要なら Lead へメッセージ。
 - PHP は declare(strict_types=1)、インデントはタブ、日本語コメント可。
-- ビューでは必ず e() でエスケープする。DB へは書かない（フェーズ1は読み取り専用）。
+- ビューでは必ず e() でエスケープする。V1 DBへは書き込まない（V2複製DBへの書き込みは可）。
 - public/assets/ と public/data/ は生成物・コピー。手で直さない。
+- フェーズ2以降はV2専用の複製DB（highwayradio_*_v2）と V2/data へ書き込む。V1のMySQL・data・Apacheは変更しない（scripts/setup-phase2.ps1 で複製）。
 - JS 内で HTML を書く場合は V1 同様 /* html */ を先頭に付ける（AGENTS.md の流儀）。
 - 検証は「php -l」「php backend/bin/route-cache.php」「HTTP 200」まで最低限実施し、結果を Task 完了時に報告する。
 - 完了報告は send_message で Lead へ。何を変えたか・検証コマンドと結果・残課題を簡潔に。
@@ -26,5 +27,5 @@
 
 ## 禁止
 - 承認プロンプトは無効。sandbox_permissions を要求しない。
-- V1 ディレクトリ（C:\Users\user\Documents\highwayradio）を編集しない（参照のみ）。
+- V1 ディレクトリ（C:\Users\user\Documents\highwayradio）を編集しない（参照のみ。ただしLegacy移植のための参照コピーは可）。
 - 既存の V1 Apache（ポート80）や MySQL データを変更しない。

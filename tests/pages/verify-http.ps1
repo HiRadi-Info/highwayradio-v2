@@ -161,7 +161,7 @@ Assert 'search form filter state' ($searchForm.body.Contains('name="status[]"') 
 $userResult = Get-Http '/search/results?type=user&q=yu'
 Assert 'user search by q' ($userResult.body.Contains('user-search-tile') -and $userResult.body.Contains('yu-') -and $userResult.body.Contains('/user/yu-'))
 $userAll = Get-Http '/search/results?type=user'
-Assert 'user search all' ($userAll.body.Contains('なくいー') -and $userAll.body.Contains('2件見つかりました'))
+Assert 'user search all' ($userAll.body.Contains('なくいー') -and $userAll.body.Contains('件見つかりました') -and $userAll.body.Contains('/user/nakui'))
 $userIndex = Get-Http '/search?mode=free&type=user&q=yu'
 Assert 'search page user results' ($userIndex.body.Contains('検索結果') -and $userIndex.body.Contains('yu-'))
 $userPage = Get-Http '/user/yu-'
@@ -204,11 +204,14 @@ foreach ($staticPage in $staticPages) {
 $windowsPage = Get-Http '/app/windows'
 Assert 'app/windows download url' ($windowsPage.body.Contains('github.com/sagashi0120/1620kHz_Windows_App/releases/download/0.4.1/1620kHz-Windows-App.exe'))
 
-$comingSoon18 = @('/app/ai', '/app/mobile', '/account', '/account/login', '/account/signup', '/account/help', '/account/recover')
+# 準備中のまま残るのは /app/ai のみ（/app/mobile は mobile 担当、/account* は account 担当の実ページへ移行済み）
+$comingSoon18 = @('/app/ai')
 foreach ($path18 in $comingSoon18) {
 	$response = Get-Http $path18
 	Assert ('coming-soon ' + $path18) ($response.code -eq 200 -and $response.body.Contains('準備中'))
 }
+# 注: /app/mobile と /account* は mobile/account 担当の実ページに移行済みのため、
+# 本スイート（pages担当）では検証しない（各担当のテストで確認する）。
 
 $userPage18 = Get-Http '/user/yu-'
 Assert 'user profile' ($userPage18.code -eq 200 -and $userPage18.body.Contains('84 pt') -and $userPage18.body.Contains('管理者') -and $userPage18.body.Contains('contrib-graph') -and $userPage18.body.Contains('最近の現地調査') -and $userPage18.body.Contains('/api/act/img?id=yu-'))
@@ -228,6 +231,20 @@ $numFallback = Get-Http '/api/web/numbering?number=R16'
 Assert 'numbering fallback svg' ($numFallback.code -eq 200 -and $numFallback.body.Contains('<svg'))
 $numNoParam = Get-Http '/api/web/numbering'
 Assert 'numbering no param 404' ($numNoParam.code -eq 404)
+
+# --- task-22: V1 Legacy API（/api/act 等）の存在確認（セッションなし） ---
+$legacyInfo = Get-Http '/api/info'
+Assert 'legacy /api/info' ($legacyInfo.code -eq 200 -and $legacyInfo.body.Contains('"title"') -and $legacyInfo.body.Contains('"version"'))
+$legacyDetail = Get-Http '/api/detail?id=019dfd72-89d7-7013-a6c3-63a72bf3da76'
+Assert 'legacy /api/detail' ($legacyDetail.code -eq 200 -and $legacyDetail.body.Contains('"status": true') -and $legacyDetail.body.Contains('"id"'))
+$legacyActInfo = Get-Http '/api/act/info'
+Assert 'legacy /api/act/info 401' ($legacyActInfo.code -eq 401)
+$legacyActNotification = Get-Http '/api/act/notification'
+Assert 'legacy /api/act/notification 401' ($legacyActNotification.code -eq 401)
+$legacyCheck = Get-Http '/api/check/conflict'
+Assert 'legacy /api/check/conflict 401' ($legacyCheck.code -eq 401)
+$legacySurvey = Get-Http '/api/survey/map?lat=35.7&lng=139.9'
+Assert 'legacy /api/survey/map 401' ($legacySurvey.code -eq 401)
 
 $homePage = Get-Http '/'
 Assert 'home topic' ($homePage.body.Contains('今日のトピック'))

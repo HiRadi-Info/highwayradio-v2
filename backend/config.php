@@ -16,7 +16,7 @@ return [
 		'env' => 'develop',
 		'debug' => true,
 		'timezone' => 'Asia/Tokyo',
-		'session_name' => 'HWRV2SESS',
+		'session_name' => 'Highway1620',
 	],
 	'paths' => [
 		'root' => $root,
@@ -27,7 +27,7 @@ return [
 		'route_cache' => $root . '/storage/cache/routes.php',
 		'asset_manifest' => $root . '/public/assets/.vite/manifest.json',
 		'log_dir' => $root . '/storage/logs',
-		'data_dir' => dirname($root) . '/highwayradio/data',
+		'data_dir' => $root . '/data',
 	],
 	'database' => [
 		'host' => '127.0.0.1',
@@ -36,11 +36,11 @@ return [
 		'password' => '',
 		'charset' => 'utf8mb4',
 		'names' => [
-			'map' => 'highwayradio_map',
-			'detail' => 'highwayradio_detail',
-			'notice' => 'highwayradio_notice',
-			'act' => 'highwayradio_act',
-			'comment' => 'highwayradio_comment',
+			'map' => 'highwayradio_map_v2',
+			'detail' => 'highwayradio_detail_v2',
+			'notice' => 'highwayradio_notice_v2',
+			'act' => 'highwayradio_act_v2',
+			'comment' => 'highwayradio_comment_v2',
 		],
 	],
 	'assets' => [

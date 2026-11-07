@@ -173,3 +173,32 @@
 - docs/screenshots/v2/v2-user.png（プロフィール）
 - docs/screenshots/v2/v2-api-docs.png（APIドキュメント）
 - docs/screenshots/v2/v2-web-numbering.png（ナンバリングジェネレーター）
+
+---
+
+## フェーズ2 検証（/account/* と /app/mobile のV2移行）
+
+### 最終検証結果
+| 検証 | 結果 |
+|---|---|
+| PHP lint（vendor除く backend/src, resources, scripts, tests, tools） | 190ファイル エラー0 |
+| ルーター / ビュー / リポジトリ | 38/38、35/35、70/70 OK |
+| HTTPスモーク | 27ページ + assets OK |
+| E2E（既存機能 + アカウント・モバイル、全116チェック） | **116/116 OK** |
+| アカウントE2E（実フォームログイン→/account→/account/info→ログアウト） | **23/23 OK** |
+| モバイルPWA検証（Edge/モバイルビューポート、SW/オフライン含む） | **ALL OK（29項目）** |
+| レガシーAPI HTTPテスト（login→session→info→logout等） | **21/21 OK** |
+| ルート数 | 静的31 / 動的末端5 / 名前付き36 |
+| PHP warning/notice（アプリ実行時） | 0件 |
+
+- /account: 未ログイン時302→/account/login、保護ページ302、verify=400、basic-auth=401+WWW-Authenticate。
+- ログイン（test-account）→ /account 200、/account/info 200、ログアウト→ログイン画面。
+- 管理パネル role=4 検証: 管理11ページ 200（role=0へ復元済み）。
+- /app/mobile/: manifest/SW/icons/app.js 200、/api/mobile/list 70局、version/notices/passes/push/status/info/detail 200、要認証401。
+- /app/ai はV1廃止のため削除（ホームのタイルはPWAに置換）。
+- V1 DB（highwayradio_act の yu- 等）は未変更。書き込みは highwayradio_*_v2 と V2/data のみ。
+
+### スクリーンショット
+- docs/screenshots/v2/v2-account-login.png（ログイン）
+- docs/screenshots/v2/v2-account.png（ダッシュボード）
+- docs/screenshots/v2/v2-account-info.png（ユーザー情報）

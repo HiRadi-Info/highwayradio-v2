@@ -25,8 +25,10 @@ $checks = @(
 	@{ Path = "/beta"; Status = 200; Marker = 'β機能' },
 	@{ Path = "/web/numbering"; Status = 200; Marker = 'ナンバリングジェネレーター' },
 	@{ Path = "/user/yu-"; Status = 200; Marker = 'yu-' },
-	@{ Path = "/app/ai"; Status = 200; Marker = '準備中' },
 	@{ Path = "/api/map/stations"; Status = 200; Marker = '"status":true' },
+	@{ Path = "/app/mobile/"; Status = 200; Marker = 'ハイウェイラジオ 受信マップ' },
+	@{ Path = "/account/login"; Status = 200; Marker = 'ログイン' },
+	@{ Path = "/api/mobile/list"; Status = 200; Marker = '"status": true' },
 	@{ Path = "/nonexistent-page-xyz"; Status = 404; Marker = '404' }
 )
 

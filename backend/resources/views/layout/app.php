@@ -48,6 +48,7 @@ $headTitle = $pageTitle !== '' ? $pageSiteName . ' | ' . $pageTitle : $pageSiteN
 		<meta name="robots" content="noindex">
 		<?php endif; ?>
 		<meta name="twitter:card" content="summary_large_image">
+		<meta name="site-base" content="<?= e($base) ?>">
 		<meta name="twitter:site" content="@hotate_hokudo">
 		<meta name="og:url" content="<?= e($ogUrl) ?>">
 		<meta name="og:title" content="<?= e($headTitle) ?>">
@@ -71,6 +72,9 @@ $headTitle = $pageTitle !== '' ? $pageSiteName . ' | ' . $pageTitle : $pageSiteN
 		<link rel="manifest" href="<?= e(static_url('manifest.webmanifest')) ?>">
 		<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js" defer></script>
 		<script type="module" src="<?= e(asset('app.js')) ?>"></script>
+<?php if (in_array(($requestPath ?? ""), ["/account/login", "/account/signup"], true) && !\App\Config::isDevelop()): ?>
+		<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<?php endif; ?>
 	</head>
 	<body>
 		<noscript class="alert error" style="transform: translateX(-50%) translateY(0); opacity: 1;">当サイトでは[JavaScript]を使用しています。ブラウザの設定から[JavaScript]をONにしてください。</noscript>
@@ -85,6 +89,11 @@ $headTitle = $pageTitle !== '' ? $pageSiteName . ' | ' . $pageTitle : $pageSiteN
 			<?= partial('partials/footer') ?>
 		</div>
 		<?= partial('partials/modal') ?>
+<?php if (!empty($legacy_scripts)): ?>
+<?php foreach ($legacy_scripts as $legacyScript): ?>
+		<script src="<?= e((string) $legacyScript) ?>" defer></script>
+<?php endforeach; ?>
+<?php endif; ?>
 		<button id="back-to-top" class="back-to-top fade-target" aria-label="トップへ戻る"><i class="fa-solid fa-chevron-up"></i></button>
 	</body>
 </html>

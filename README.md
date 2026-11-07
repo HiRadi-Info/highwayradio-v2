@@ -53,7 +53,9 @@ node check.mjs          # Turbo/prefetch/View Transitions/検索フレーム/Lea
 - /history/{id}（更新履歴）, /notice , /terms , /privacy , /version , /link , /contact , /sitemap.xml
 - /user/{user_id}（プロフィール）, /gps/{id}（GPS記録）, /api/web/numbering（ナンバリング画像）
 - /analyze, /analyze/deepseek-1, /analyze/deepseek-2, /my, /config-site, /api-docs, /account/benefits, /app/windows, /discord, /logo, /logo/highway, /beta, /web/numbering
-- 準備中: /app/ai（AIチャット）, /app/mobile（PWA）, /account/*（認証系）
+- /account/*（ログイン・新規登録・ユーザー情報・予備/現地調査・ポイント・お知らせ・管理パネル等）, /account/benefits
+- /app/mobile/（ハイウェイラジオ 受信マップ PWA）+ /api/mobile/*, /api/reception*, /api/act/*, /api/check/*, /api/survey/*
+- /app/ai はV1で廃止のため削除
 - /api/map/stations（JSON）
 - 準備中（200）: /analyze, /my, /api-docs, /config-site, /account/benefits, /app/windows, /web/numbering, /discord, /app/ai, /logo/highway
 

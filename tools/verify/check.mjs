@@ -400,8 +400,6 @@ try {
 		['/beta', 'β機能'],
 		['/web/numbering', 'ナンバリングジェネレーター'],
 		['/user/yu-', 'yu-'],
-		['/app/ai', '準備中'],
-		['/app/mobile', '準備中'],
 	];
 	for (const [href, marker] of migratedPages) {
 		const resp = await page.goto(BASE + href, { waitUntil: 'load' });
@@ -441,6 +439,49 @@ try {
 			return { active: active?.getAttribute('data-api') || '', visible, hash: location.hash };
 		});
 		check('api-docs: sidebar switches section', apiDocsState.active !== '' && apiDocsState.visible === 1, JSON.stringify(apiDocsState));
+	}
+
+	// ---------- Phase2: account / mobile ----------
+	const mobileResp = await page.goto(BASE + '/app/mobile/', { waitUntil: 'load' });
+	check('mobile: PWA page', !!mobileResp && mobileResp.status() === 200 && (await page.content()).includes('ハイウェイラジオ 受信マップ'));
+	const mobileAsset = await context.request.fetch(BASE + '/app/mobile/app.js');
+	check('mobile: app.js asset', mobileAsset.status() === 200 && (mobileAsset.headers()['content-type'] || '').includes('javascript'), mobileAsset.status() + ' ' + (mobileAsset.headers()['content-type'] || ''));
+	const mobileList = await context.request.fetch(BASE + '/api/mobile/list');
+	const mobileListJson = await mobileList.json().catch(() => null);
+	const mobileStations = mobileListJson && (Array.isArray(mobileListJson.stations) ? mobileListJson.stations : mobileListJson.data);
+	check('mobile: stations API', mobileList.status() === 200 && Array.isArray(mobileStations) && mobileStations.length === 70, 'count=' + (mobileListJson ? (mobileListJson.count ?? (Array.isArray(mobileStations) ? mobileStations.length : 'n/a')) : 'n/a'));
+	const mobileVersion = await context.request.fetch(BASE + '/api/mobile/version');
+	const mobileVersionJson = await mobileVersion.json().catch(() => null);
+	check('mobile: version API', mobileVersion.status() === 200 && !!mobileVersionJson && mobileVersionJson.status === true, JSON.stringify(mobileVersionJson).slice(0, 100));
+
+	// guest account redirects
+	const accountGuest = await context.request.fetch(BASE + '/account', { maxRedirects: 0 });
+	check('account: guest redirects to login', accountGuest.status() === 302 && (accountGuest.headers()['location'] || '').includes('/account/login'), accountGuest.status() + ' ' + (accountGuest.headers()['location'] || ''));
+	const verifyResp = await context.request.fetch(BASE + '/account/verify', { maxRedirects: 0 });
+	check('account: verify 400', verifyResp.status() === 400, String(verifyResp.status()));
+	const basicAuthResp = await context.request.fetch(BASE + '/account/basic-auth', { maxRedirects: 0 });
+	check('account: basic-auth 401', basicAuthResp.status() === 401, String(basicAuthResp.status()));
+
+	// login flow (real form + session)
+	await page.goto(BASE + '/account/login', { waitUntil: 'load' });
+	await waitTurbo(page);
+	await page.waitForSelector('.login-form', { timeout: 10000 }).catch(() => {});
+	const loginFormVisible = await page.locator('.login-form').count();
+	check('account: login form rendered', loginFormVisible > 0);
+	if (loginFormVisible > 0) {
+		await page.fill('#user', 'test-account');
+		await page.fill('#password', 'testpass123');
+		await page.locator('.login-form button[type=submit], .login-form button').first().click();
+		await page.waitForFunction(() => location.pathname === '/account', null, { timeout: 20000 }).catch(() => {});
+		check('account: login navigates to dashboard', page.url().endsWith('/account'), page.url());
+		const accountHtml = await page.content();
+		check('account: dashboard rendered', accountHtml.includes('ようこそ') || accountHtml.includes('アカウント'));
+		const infoResp = await page.goto(BASE + '/account/info', { waitUntil: 'load' });
+		check('account: info page', !!infoResp && infoResp.status() === 200 && (await page.content()).includes('ユーザー情報'), String(infoResp && infoResp.status()));
+		await page.goto(BASE + '/account/logout', { waitUntil: 'load' });
+		await page.waitForTimeout(500);
+		const afterLogout = await page.goto(BASE + '/account', { waitUntil: 'load' });
+		check('account: logout works', page.url().includes('/account/login'), page.url());
 	}
 
 	// ---------- Link page images ----------
@@ -607,6 +648,8 @@ try {
 	const localFailures = failedResponses.filter((f) => {
 		if (!f.url.startsWith(BASE)) { return false; }
 		if (f.url.includes('/nonexistent-page-xyz')) { return false; }
+		// ゲスト時の /api/act/info 401 は V1 と同じ仕様（accountページのact.jsが取得を試みる）
+		if (f.status === 401 && f.url.includes('/api/act/')) { return false; }
 		return f.status >= 400;
 	});
 	check('no local 4xx/5xx responses', localFailures.length === 0, localFailures.slice(0, 4).map((f) => f.status + ' ' + f.url).join(' | '));
