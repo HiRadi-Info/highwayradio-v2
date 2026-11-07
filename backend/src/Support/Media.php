@@ -217,7 +217,7 @@ final class Media
 			} else {
 				$result = json_decode((string) $response, true);
 			}
-			curl_close($ch);
+			// PHP 8.0 以降 curl_close() は不要（PHP 8.5 で deprecated）
 		} catch (Throwable $e) {
 			error_log('Media upload error: ' . $e->getMessage());
 			return null;

@@ -37,7 +37,6 @@ function request(string $method, string $url, ?array $body, string $jar): array
 	$status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
 	$type = (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
 	$error = curl_error($ch);
-	curl_close($ch);
 	$bodyString = is_string($response) ? $response : '';
 
 	return [
@@ -124,5 +123,5 @@ $avatar = request('GET', $base . '/api/act/img?id=test-account', null, $jar);
 check('/api/act/img 200', $avatar['status'] === 200 && str_contains($avatar['type'], 'image/svg+xml'), 'status=' . $avatar['status'] . ' type=' . $avatar['type']);
 
 @unlink($jar);
-echo "\n--- legacy API OK: {$ok} / NG: {$ng} ---\n";
+echo "\n--- API OK: {$ok} / NG: {$ng} ---\n";
 exit($ng === 0 ? 0 : 1);
