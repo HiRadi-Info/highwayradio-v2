@@ -32,10 +32,19 @@ pwsh -File scripts/dev.ps1
 ## テスト
 ~~~powershell
 php tests/run.php
+php tests/pages/verify-repositories.php
+php tests/pages/verify-api.php http://127.0.0.1:8080
 php backend/bin/bench-router.php
 pwsh -File scripts/smoke.ps1
+pwsh -File tests/account/probe-http.ps1 -BaseUrl http://127.0.0.1:8080
 ~~~
 
+
+## アーキテクチャ（フェーズ3以降）
+- すべてのページ/API は `#[Route]` 属性付きコントローラ（`App\Controller\...`）で実装されている。
+  `backend/src/Legacy`（V1 移植層）とフォールバックは撤去済み。
+- データは `App\Repository\...`、共通ロジックは `App\Support\...`、HTML は `backend/resources/views/...`。
+- ルート追加・変更時は `php backend/bin/route-cache.php` でキャッシュを再生成する。
 ## 環境変数
 .env.example を .env にコピーして設定する。DB は V1 と共用の読み取り専用、DATA_DIR は V1 の data を参照する。
 ## E2E 検証（既存 Edge を利用）
@@ -61,5 +70,7 @@ node check.mjs          # Turbo/prefetch/View Transitions/検索フレーム/Lea
 
 ## ドキュメント
 - docs/ARCHITECTURE.md — 全体設計
-- docs/CONTRACT.md — 実装契約
+- docs/CONTRACT.md — 実装契約（§19 がフェーズ3: Legacy 完全移行）
+- docs/MIGRATION.md — Legacy → V2 移行の完了レポート（移行一覧・仕様差・検証結果）
 - docs/PERFORMANCE.md — ルーティング性能（旧方式比 8.45x 等）
+- docs/VERIFICATION.md — 検証結果の履歴

@@ -28,7 +28,7 @@ $checks = @(
 	@{ Path = "/api/map/stations"; Status = 200; Marker = '"status":true' },
 	@{ Path = "/app/mobile/"; Status = 200; Marker = 'ハイウェイラジオ 受信マップ' },
 	@{ Path = "/account/login"; Status = 200; Marker = 'ログイン' },
-	@{ Path = "/api/mobile/list"; Status = 200; Marker = '"status": true' },
+	@{ Path = "/api/mobile/list"; Status = 200; Marker = '"status":true' },
 	@{ Path = "/nonexistent-page-xyz"; Status = 404; Marker = '404' }
 )
 

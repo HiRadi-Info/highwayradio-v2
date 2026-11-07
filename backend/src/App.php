@@ -6,7 +6,6 @@ namespace App;
 use App\Asset\AssetManager;
 use App\Http\Request;
 use App\Http\Response;
-use App\Legacy\LegacyBridge;
 use App\Routing\MethodNotAllowedException;
 use App\Routing\RouteCache;
 use App\Routing\RouteNotFoundException;
@@ -33,7 +32,7 @@ final class App
 
 		self::sendSecurityHeaders();
 		self::checkOrigin($request);
-		// アカウント/モバイルAPIなど、V1由来コードはセッションを使う
+		// アカウント認証・モバイルAPIはセッションを使う
 		self::startSession();
 
 		// ルート表を読み込む（develop 時はコントローラ更新で自動再コンパイル）
@@ -56,15 +55,8 @@ final class App
 			$response = self::$router->handle($request);
 		} catch (RouteNotFoundException $e) {
 			$path = $request->path();
-			$legacy = null;
-			if (preg_match('~^/account(?:/|$)~', $path) === 1) {
-				$legacy = LegacyBridge::handlePage($path);
-			} elseif (str_starts_with($path, '/api/')) {
-				$legacy = LegacyBridge::handleApi($path);
-			}
-			if ($legacy !== null) {
-				$response = $legacy;
-			} elseif (str_starts_with($path, '/api/')) {
+			if ($path === '/api' || str_starts_with($path, '/api/')) {
+				// 未登録の API は V1 互換の JSON 404（V1 Api404 相当）
 				$response = Response::json(['status' => false, 'code' => 404], 404);
 			} else {
 				$response = self::errorResponse($request, 'errors/404', '404 Not Found', 404);

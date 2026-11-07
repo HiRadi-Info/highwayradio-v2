@@ -32,4 +32,16 @@ final class UserPrivacy
 	{
 		return self::isHidden($userId) ? '非公開ユーザー' : $name;
 	}
+
+	/**
+	 * 公開範囲ビットフラグを保存する（V1 updateProfileVisibility 相当。V2 data に書き込む）。
+	 */
+	public static function setVisibility(string $userId, int $flags): bool
+	{
+		$dir = content_path('account/' . $userId);
+		if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
+			return false;
+		}
+		return @file_put_contents($dir . '/profile_visibility', (string) $flags) !== false;
+	}
 }

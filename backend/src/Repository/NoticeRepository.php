@@ -51,4 +51,58 @@ final class NoticeRepository
 		$row = $stmt->fetch();
 		return is_array($row) ? $row : null;
 	}
+
+	/**
+	 * /api/notice 用の一覧（V1 src/router/Api/Notice.php 相当）。
+	 * title は V1 と同じく htmlspecialchars 済みで返す。
+	 *
+	 * @return list<array<string,mixed>>
+	 */
+	public static function apiList(string $for): array
+	{
+		$clause = self::forClause($for);
+		$stmt = Database::notice()->prepare(
+			'SELECT id, title, type, updated_at, user, `for` FROM list WHERE ' . $clause . ' ORDER BY updated_at DESC'
+		);
+		$stmt->execute();
+		$rows = $stmt->fetchAll();
+		if (!is_array($rows)) {
+			return [];
+		}
+		foreach ($rows as &$row) {
+			$row['title'] = htmlspecialchars((string) ($row['title'] ?? ''), ENT_QUOTES, 'UTF-8');
+		}
+		unset($row);
+		return $rows;
+	}
+
+	/**
+	 * /api/notice?id=... 用の1件取得（V1 src/router/Api/Notice.php 相当）。
+	 *
+	 * @return array<string,mixed>|null
+	 */
+	public static function apiFind(string $id, string $for): ?array
+	{
+		$clause = self::forClause($for);
+		$stmt = Database::notice()->prepare('SELECT * FROM list WHERE id = ? AND ' . $clause . ' LIMIT 1');
+		$stmt->execute([$id]);
+		$row = $stmt->fetch();
+		if (!is_array($row)) {
+			return null;
+		}
+		$row['title'] = htmlspecialchars((string) ($row['title'] ?? ''), ENT_QUOTES, 'UTF-8');
+		return $row;
+	}
+
+	/**
+	 * 通知の公開範囲（act / normal / all）を SQL 条件にする。
+	 */
+	public static function forClause(string $for): string
+	{
+		return match ($for) {
+			'act' => "(`for` = 'act' OR `for` = 'all')",
+			'normal' => "(`for` = 'normal' OR `for` = 'all')",
+			default => '1=1',
+		};
+	}
 }

@@ -254,3 +254,30 @@
 - 検証: 左タブ 320px 表示 / 2カラム / 表示内容1件 / タブ切替 OK（デスクトップ・390px モバイル）。
 - tools/verify/verify-fixes.mjs: **44/44 OK**（/history の4チェック追加）、既存 E2E: **116/116 OK**、HTTP スモーク 27ページ OK、PHP lint 201ファイル エラー0。
 
+---
+
+## フェーズ3 追加検証（2026-11-08 / Legacy 完全移行）
+
+`backend/src/Legacy` と LegacyBridge フォールバックを撤去し、`/account/*` と `/api/*` を V2 実装へ移行した後の最終検証。
+
+| 検証 | コマンド | 結果 |
+|---|---|---|
+| PHP lint | php -l（backend/public/scripts/tests/tools、vendor除く） | 520ファイル エラー0 |
+| ルーター単体テスト | php tests/run.php | 38 / 38 OK |
+| リポジトリ実DB検証 | php tests/pages/verify-repositories.php | 70 / 70 OK |
+| ルートキャッシュ | php backend/bin/route-cache.php | 静的131 / 動的末端9 / 名前付き147 / ソース90 |
+| アカウントHTTPプローブ | pwsh tests/account/probe-http.ps1 -BaseUrl http://127.0.0.1:8080 | 48 ok / 0 ng（-Admin で 57 ok / 0 ng） |
+| 管理画面HTTPプローブ | pwsh tests/account/probe-http.ps1 -BaseUrl http://127.0.0.1:8080 -Admin | 57 ok / 0 ng |
+| API回帰（V1互換） | php tests/pages/verify-api.php http://127.0.0.1:8080 | 21 / 21 OK |
+| HTTPスモーク | pwsh scripts/smoke.ps1 | 27ページ + assets OK |
+| V2 E2E | node tools/verify/check.mjs | 116 / 116 OK |
+| 修正回帰E2E | node tools/verify/verify-fixes.mjs | 44 / 44 OK |
+| アカウントE2E | HWR_BASE=http://127.0.0.1:8080 node tests/account/account-e2e.mjs | 23 / 23 OK |
+| モバイル/PWA | node tools/verify/verify-mobile.mjs | ALL OK（29項目） |
+
+### 移行で確認した互換性
+- /account/* 23ページ・/api/* 45本を移行。V1 と同一の URL・HTTPメソッド（documented）・status・JSONキー/code・主要DOMを各担当が比較。
+- 未登録 API は V1 互換の JSON 404（`{"status":false,"code":404}`）。
+- TOTP 未認証 API は 401 `{"status":false,"code":-1}` に統一（V1 の 302 箇所あり）。
+- V2 複製 DB の外部キーを V1 DB から *_v2 へ貼り替え（scripts/fix-v2-foreign-keys.php）。GPS・お知らせ保存が V2 ユーザーで可能になった。
+- データ整合: map=70 / detail=2 / notice=3 / status(all=70,check=1,survey=2) を V1 と比較確認。

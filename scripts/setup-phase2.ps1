@@ -23,6 +23,10 @@ foreach ($db in $dbs) {
   }
 }
 
+# 外部キーが V1 DB（highwayradio_act 等）を参照したままになっている場合は V2 側へ貼り替える
+& php (Join-Path $PSScriptRoot "fix-v2-foreign-keys.php")
+if ($LASTEXITCODE -ne 0) { throw "fix-v2-foreign-keys.php が失敗しました" }
+
 $dstData = Join-Path $root "data"
 if (-not (Test-Path $dstData)) {
   Copy-Item -Recurse -Force $v1Data $dstData

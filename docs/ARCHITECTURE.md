@@ -16,18 +16,20 @@ highwayradio-v2/
       View/         View.php, helpers.php
       Asset/        AssetManager.php
       Database/     Database.php
-      Controller/   (属性ルート付きコントローラ) ← pages担当
-      Repository/   (読み取り専用リポジトリ)     ← pages担当
-      Support/      (V1ヘルパーの移植)           ← pages担当
-    resources/views/ (layout, partials, pages, components) ← views担当
+      Controller/   (属性ルート付きコントローラ)
+        Account/    (ダッシュボード・ユーザー情報・認証・調査・管理)
+        Api/        (act / check / survey / reception / mobile / admin / notice ほか)
+      Repository/   (DB アクセス。読み取り + V2複製DBへの書き込み)
+      Support/      (Auth / Points / Turnstile / 表示・変換ヘルパー)
+    resources/views/ (layout, partials, pages, components, pages/account/...)
     bin/route-cache.php, bin/bench-router.php
     config.php
   frontend/
     src/main.js, src/styles/*.css
   public/            docroot: index.php, .htaccess, assets/ (Vite出力), data/img
-  scripts/           dev-router.php, dev.ps1, smoke.ps1
+  scripts/           dev-router.php, dev.ps1, smoke.ps1, setup-phase2.ps1, fix-v2-foreign-keys.php
   storage/           cache/routes.php, logs/
-  tests/             run.php (ルーター単体テスト)
+  tests/             run.php (ルーター単体テスト), account/, pages/
 ~~~
 
 ## リクエストライフサイクル
@@ -71,10 +73,11 @@ URL生成: url('detail', ['id' => 'C2-東京']) → /detail/C2-%E6%9D%B1%E4%BA%A
 - レイアウトは meta name="view-transition" content="same-origin" を含む。script type="module" src=asset('app.js')。
 
 ## データ
-- MySQL は V1 の DB（highwayradio_map / detail / notice / act / comment）を読み取り専用で共用。
-- ファイルは V1 の data ディレクトリ（DATA_DIR）を読み取り参照（docs JSON、規約等 md、internal HTML）。
-- 画像は public/data/img に V1 からコピーして配信。調査写真等は V1 と同じ img CDN を参照。
-- 書き込み機能（アカウント・投稿・編集・いいね）はフェーズ2。
+- 公開ページの読み取りは V2 複製 DB（highwayradio_*_v2）を使用。V1 DB は変更しない。
+- アカウント・通知・調査・編集などの書き込みも V2 複製 DB / V2 data（DATA_DIR）へ行う（scripts/setup-phase2.ps1 で複製）。
+- V2 DB の外部キーが V1 DB を参照している場合は scripts/fix-v2-foreign-keys.php で *_v2 へ貼り替える（setup-phase2.ps1 が自動実行）。
+- ファイルは DATA_DIR（V1 data の複製）を参照。画像は public/data/img に V1 からコピーして配信。調査写真等は V1 と同じ img CDN を参照。
+- 公開ページの一部は V1 DB を読み取り専用で参照していた名残があるが、書き込みは常に V2 側。
 
 ## セキュリティ
 - V1 と同等のヘッダ: X-Content-Type-Options / X-Frame-Options / Referrer-Policy / Permissions-Policy。
@@ -88,5 +91,11 @@ URL生成: url('detail', ['id' => 'C2-東京']) → /detail/C2-%E6%9D%B1%E4%BA%A
 - アセットは Vite のハッシュ付きファイル名 + 長期キャッシュ（.htaccess）。
 - 起動時のファイルスキャンは development のみ。production ではルートキャッシュを再生成しない。
 
-## フェーズ2（今回対象外）
-アカウント・認証・通知・投稿/編集・API・AI・conpane・管理画面・サイトマップ生成の完全移植、UI刷新。
+## フェーズ3（完了: Legacy 完全移行 2026-11-08）
+- `backend/src/Legacy`（V1 移植層）と `LegacyBridge` フォールバックを撤去した。
+- `/account/*` と `/api/*` はすべて `App\Controller\...` の `#[Route]` 実装になり、未登録 `/api/*` は JSON 404、その他は 404 ページを返す。
+- 認証・通知・調査・管理画面などのロジックは `App\Support\...` / `App\Repository\...` へ移植済み。
+- 詳細・移行一覧・仕様差は docs/MIGRATION.md を参照。
+
+## 残る対象外
+AI チャット（V1 で廃止）、conpane、UI 刷新。

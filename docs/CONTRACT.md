@@ -619,7 +619,7 @@ V1のデータを変更しないため、V2は次の複製を使用する。
 - セットアップ: pwsh -File scripts/setup-phase2.ps1（既存V2 DBへは INSERT IGNORE、-Force で再同期）
 - 接続先は backend/config.php / .env の DB_* と DATA_DIR で切替。V1のDB・data・Apacheは変更しない。
 
-### 18.2 レガシー移行基盤
+### 18.2 レガシー移行基盤（※フェーズ3で撤去済み。現行構成は §19 を参照）
 - backend/src/Legacy/: V1の function.php / class.php / docs.php を移植（DBシムはV2複製DBへ接続、dataパスは HWR_ROOT/data）。
 - LegacyBootstrap: BASE / VERSION / $prefList などの定数、Router\\* オートローダー、V1 vendor autoload。
 - LegacyBridge: V1 Router\\* クラスをV2のResponseへ変換。
@@ -633,12 +633,12 @@ V1のデータを変更しないため、V2は次の複製を使用する。
 ### 18.3 移行対象
 - /account/*（V1 Account.php + Account/ 全23ページ）: ダッシュボード、ログイン/ログアウト/新規登録/認証、パスワード再設定、ユーザー情報（編集・セキュリティ・グラフ・通知・お気に入り・退会）、ポイント、お知らせ、リンク共有、予備調査（check）、現地調査（survey）、TOTP、Basic認証、管理パネル（role>=3）、お知らせ管理（role>=2）。
 - /api/act/*（18）、/api/check/*（4）、/api/survey/*（4）、/api/info、/api/detail、/api/status、/api/mobile/*（13）、/api/reception*（3）
-- /app/mobile: public/app/mobile にPWAを静的配置し、/app/mobile/ で配信（manifest/SW/オフライン対応、APIはLegacyBridge経由）。
+- /app/mobile: public/app/mobile にPWAを静的配置し、/app/mobile/ で配信（manifest/SW/オフライン対応、APIはV2ネイティブ実装）。
 - /app/ai はV1で廃止のため削除。
 
 ### 18.4 テスト用アカウント
 - php tests/account/setup-test-user.php [role] で highwayradio_act_v2 に test-account / test@example.com / testpass123 を作成（冪等）。
-- 検証: tests/account/probe-http.ps1（GET）、tests/account/account-e2e.mjs（Playwrightログイン→ダッシュボード→ユーザー情報→ログアウト）、tests/pages/verify-legacy-api.php（API 21項目）、tools/legacy/verify-mobile.mjs（PWA 29項目）。
+- 検証: tests/account/probe-http.ps1（GET）、tests/account/account-e2e.mjs（Playwrightログイン→ダッシュボード→ユーザー情報→ログアウト）、tests/pages/verify-api.php（API 21項目）、tools/verify/verify-mobile.mjs（PWA 29項目）。
 
 ### 18.5 既知の制約
 - パスワード再設定・認証メールはSMTP認証情報が必要（開発環境では code 98/99 で安全に失敗）。
@@ -688,3 +688,31 @@ V1のデータを変更しないため、V2は次の複製を使用する。
   - frontend/src/main.js: initHistoryTabs() を追加（.history-tab クリックで active と #history-{id} を切り替え。Turbo 遷移ごとに再バインド）。
 - 受入: tools/verify/verify-fixes.mjs に /history のタブ表示・2カラム・1件表示・切替の4チェックを追加（計 44 項目）。
 
+---
+
+## 19. フェーズ3（Legacy 完全移行・2026-11-08）
+
+`backend/src/Legacy` と `LegacyBridge` フォールバックを撤去し、`/account/*` と `/api/*` を V2 アーキテクチャへ移行した。詳細は [docs/MIGRATION.md](MIGRATION.md)。
+
+### 19.1 変更点
+- `backend/src/App.php`: ルート未マッチ時の Legacy フォールバックを削除。未登録の `/api/*` は V1 互換 JSON 404、その他は 404 ページ。
+- `backend/src/Legacy/` を削除（Router 64 クラス、functions.php / class.php / docs.php / push.php）。
+- `backend/composer.json`: PSR-4 の `Router\\` を削除（`App\\` のみ）。`composer dump-autoload -o` 済み。
+- `backend/src/Config.php`: dot 記法の子キー上書き（例 `legacy.turnstile_sitekey`）を親配列にも反映するよう修正。
+- `backend/src/Routing/RouteCache.php`: 複数プロセス同時再コンパイル時の置換失敗をリトライし、失敗時もコンパイル済みルートで処理する。
+- `backend/resources/views/layout/app.php`: ページ固有 JS を `page_scripts` で受け取る。`/account` 配下は V1 と同じ JS を自動付与。
+
+### 19.2 追加した主なクラス
+- `App\Support\{Auth,Input,Uuid,ErrCode,Points,AccountPage,AccountFiles,NoticeState,Image,Turnstile,LoginSecurity,SecurityToken,Mail,LineString,EditRecord,Media,Push,Mobile}`
+- `App\Repository\{Account,Auth,Admin,NoticeAdmin,Notification,Check,Survey,Mobile,StationApi}`
+- `App\Controller\Account\...`（ダッシュボード・ユーザー情報・認証・調査・管理）、`App\Controller\Api\...`（act/check/survey/reception/mobile/admin/notice/info/status/detail）
+
+### 19.3 仕様差（意図的）
+- TOTP 未認証の API は V1 の 302 ではなく 401 `{"status":false,"code":-1}` に統一。
+- JSON は compact 出力（キー・status・code は V1 同一）。
+- 未文書化 HTTP メソッドは 405 JSON（documented メソッドは V1 と同じ）。
+
+### 19.4 検証
+- Lint 520 ファイル 0 エラー / `tests/run.php` 38/38 / `verify-repositories.php` 70/70
+- `probe-http.ps1` 48/48（`-Admin` 57/57） / `verify-api.php` 21/21 / `smoke.ps1` 27 ページ OK
+- `check.mjs` 116/116 / `verify-fixes.mjs` 44/44 / `account-e2e.mjs` 23/23 / `verify-mobile.mjs` ALL OK

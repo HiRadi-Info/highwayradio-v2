@@ -37,12 +37,42 @@ final class Config
 		$value = self::$items;
 		foreach (explode('.', $key) as $segment) {
 			if (!is_array($value) || !array_key_exists($segment, $value)) {
-				return $default;
+				$value = null;
+				break;
 			}
 			$value = $value[$segment];
 		}
 
-		return $value;
+		// 子キーの上書き（例: legacy.turnstile_sitekey）を親配列にも反映する。
+		// これが無いと Config::get('legacy') が .env の上書きを無視してしまう。
+		$prefix = $key . '.';
+		$nested = [];
+		foreach (self::$overrides as $overrideKey => $overrideValue) {
+			if (is_string($overrideKey) && str_starts_with($overrideKey, $prefix)) {
+				$nested[substr($overrideKey, strlen($prefix))] = $overrideValue;
+			}
+		}
+		if ($nested !== [] && ($value === null || is_array($value))) {
+			$value = is_array($value) ? $value : [];
+			foreach ($nested as $path => $overrideValue) {
+				$segments = explode('.', (string) $path);
+				$ref = &$value;
+				foreach ($segments as $index => $segment) {
+					$isLast = $index === count($segments) - 1;
+					if ($isLast) {
+						$ref[$segment] = $overrideValue;
+						continue;
+					}
+					if (!isset($ref[$segment]) || !is_array($ref[$segment])) {
+						$ref[$segment] = [];
+					}
+					$ref = &$ref[$segment];
+				}
+				unset($ref);
+			}
+		}
+
+		return $value ?? $default;
 	}
 
 	public static function isDebug(): bool

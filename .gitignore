@@ -29,3 +29,4 @@ Thumbs.db
 
 # テスト生成物
 /tests/account/screenshots/
+/tools/verify/fix-shots/

@@ -89,9 +89,32 @@ $headTitle = $pageTitle !== '' ? $pageSiteName . ' | ' . $pageTitle : $pageSiteN
 			<?= partial('partials/footer') ?>
 		</div>
 		<?= partial('partials/modal') ?>
-<?php if (!empty($legacy_scripts)): ?>
-<?php foreach ($legacy_scripts as $legacyScript): ?>
-		<script src="<?= e((string) $legacyScript) ?>" defer></script>
+<?php
+// ページ固有スクリプト（V1 JS の移植: act.js / account-auth.js / line-editor.js など）
+$pageScriptList = [];
+if (!empty($page_scripts) && is_array($page_scripts)) {
+	$pageScriptList = array_merge($pageScriptList, $page_scripts);
+}
+if (!empty($legacy_scripts) && is_array($legacy_scripts)) {
+	$pageScriptList = array_merge($pageScriptList, $legacy_scripts);
+}
+// V1 のページ別 JS 読み込み（/account 配下は常に act.js などを読む）に合わせる。
+// コントローラが明示指定した場合は重複を除去する。
+$requestPathForScripts = (string) ($requestPath ?? '');
+if (preg_match('~^/account(?:/|$)~', $requestPathForScripts) === 1) {
+	$pageScriptList[] = $base . '/js/act.js';
+	if (preg_match('~^/account/(?:login|signup)(?:/|$)~', $requestPathForScripts) === 1) {
+		$pageScriptList[] = $base . '/js/account-auth.js';
+	}
+	if (preg_match('~^/account/(?:survey|check)(?:/|$)~', $requestPathForScripts) === 1) {
+		$pageScriptList[] = $base . '/js/line-editor.js';
+	}
+}
+$pageScriptList = array_values(array_unique($pageScriptList));
+?>
+<?php if ($pageScriptList !== []): ?>
+<?php foreach ($pageScriptList as $pageScript): ?>
+		<script src="<?= e((string) $pageScript) ?>" defer></script>
 <?php endforeach; ?>
 <?php endif; ?>
 		<button id="back-to-top" class="back-to-top fade-target" aria-label="トップへ戻る"><i class="fa-solid fa-chevron-up"></i></button>
