@@ -563,6 +563,7 @@ const MAP_OPERATOR_LOGOS = {
 let mapState = null;
 let detailMapState = null;
 let gpsMapState = null;
+let surveyMapState = null;
 let leafletWaitTimer = null;
 const initializedMapElements = new WeakSet();
 
@@ -714,7 +715,12 @@ function mapStationIcon(station) {
 	});
 }
 
-function mapStationPopupHtml(station) {
+/**
+ * 局ポップアップの HTML。
+ * detailUrlTemplate（#map の data-detail-url）があるページ（/account/check）だけ、
+ * V1 と同じ「編集」ボタンを「詳細を見る」の後に出す。無いページ（/map）では出さない。
+ */
+function mapStationPopupHtml(station, detailUrlTemplate = "") {
 	const status = Number(station?.status);
 	const statusText = MAP_STATUS_TEXT[String(status)] ?? "不明";
 	const operatorKey = String(station?.operator ?? "");
@@ -729,6 +735,10 @@ function mapStationPopupHtml(station) {
 	const numberingImg = roadCode !== ""
 		? `<img src="${escHtml(`${base}/data/img/numbering/${encodeURIComponent(roadCode)}.avif`)}" class="img-radius-0 numbering-img" alt="ナンバリング" title="${escHtml(roadCode)}"> `
 		: "";
+	// data-detail-url の {id} をこの局の ID に置き換えた「編集」ボタン（/account/check のみ）
+	const editButton = detailUrlTemplate !== ""
+		? /* html */ `<a href="${escHtml(detailUrlTemplate.replace("{id}", encodeURIComponent(String(station?.id ?? ""))))}" class="btn blue"><i class="fa-solid fa-pen"></i> 編集</a>`
+		: "";
 	return /* html */ `
 		<div style="text-align:center;">
 			<strong>${escHtml(station?.name)}局</strong>
@@ -738,6 +748,7 @@ function mapStationPopupHtml(station) {
 				<small><span class="auto-img">${operatorLogoImg}管制: ${escHtml(operatorText)}</span></small>
 			</p>
 			<a href="${detailPath(station)}" class="btn teal" title="${escHtml(title)}"><i class="fa-solid fa-eye"></i> 詳細を見る</a>
+			${editButton}
 		</div>
 	`;
 }
@@ -751,9 +762,11 @@ function renderMapStations(state) {
 	const bounds = L.latLngBounds([]);
 	const stations = state.stations.filter((station) => stationMatchesMapFilter(station, filter));
 	const popupOptions = { maxWidth: 300, minWidth: 150, autoPan: true, closeOnClick: true };
+	// /account/check の #map だけ data-detail-url を持つ（編集ボタンのリンク先テンプレート）
+	const detailUrlTemplate = typeof state.detailUrlTemplate === "string" ? state.detailUrlTemplate : "";
 
 	for (const station of stations) {
-		const popupHtml = mapStationPopupHtml(station);
+		const popupHtml = mapStationPopupHtml(station, detailUrlTemplate);
 		const lineUp = normalizeMapLine(station.line_up);
 		const lineDown = normalizeMapLine(station.line_down);
 
@@ -840,6 +853,14 @@ function destroyMap() {
 			console.error("[gps-map] Leaflet の破棄に失敗しました", error);
 		}
 		gpsMapState = null;
+	}
+	if (surveyMapState) {
+		try {
+			surveyMapState.map.remove();
+		} catch (error) {
+			console.error("[survey-map] Leaflet の破棄に失敗しました", error);
+		}
+		surveyMapState = null;
 	}
 }
 
@@ -931,7 +952,14 @@ function initMapPage() {
 
 	const stationLayer = L.layerGroup().addTo(map);
 	// 地図移動データを復元した場合は初回の fitBounds で視点を上書きしない。
-	const state = { map, stationLayer, stations: [], fitted: restoredView !== null };
+	// data-detail-url（/account/check の編集ボタン用テンプレート）は #map から読む。
+	const state = {
+		map,
+		stationLayer,
+		stations: [],
+		fitted: restoredView !== null,
+		detailUrlTemplate: mapEl.dataset.detailUrl ?? "",
+	};
 	mapState = state;
 
 	// 地図を動かしたら、その位置を地図移動データとして保存する（V1 同等）。
@@ -1087,6 +1115,146 @@ function initGpsMap() {
 
 	gpsMapState = { map };
 	pageCleanups.push(() => destroyMap());
+}
+
+/* ============================================================
+   アカウント - 現地調査の地図（#survey-map）
+   V1 js/map.js 630-791 を Turbo 対応で移植。
+   /api/survey/map の局データ（line_*_geojson / my_surveys）を描画する。
+   ============================================================ */
+
+/** V1 の getSurveyedIcon / getNormalIcon 相当。調査済みなら survey.svg、無ければ other.svg。 */
+function surveyMapStationIcon(hasSurveys) {
+	return window.L.icon({
+		iconUrl: `${base}/data/img/map/${hasSurveys ? "survey.svg" : "other.svg"}`,
+		iconSize: [32, 32],
+		iconAnchor: [16, 32],
+		popupAnchor: [0, -32],
+		className: "station-icon",
+	});
+}
+
+/** GeoJSON LineString の中央の座標を [lat,lng] で返す（上り優先・無ければ下り）。 */
+function surveyMapMarkerLatLng(station) {
+	const up = station?.line_up_geojson;
+	const down = station?.line_down_geojson;
+	const geojson = (up && up.type === "LineString" ? up : null) ?? (down && down.type === "LineString" ? down : null);
+	if (!geojson || !Array.isArray(geojson.coordinates) || geojson.coordinates.length === 0) return null;
+	const mid = geojson.coordinates[Math.floor(geojson.coordinates.length / 2)];
+	if (!Array.isArray(mid) || mid.length < 2) return null;
+	const lat = Number(mid[1]);
+	const lng = Number(mid[0]);
+	return Number.isFinite(lat) && Number.isFinite(lng) ? [lat, lng] : null;
+}
+
+/** V1 と同じ局ポップアップ（自分の調査一覧 + 新規調査の導線）。XSS 対策で必ず escHtml する。 */
+function surveyMapPopupHtml(station) {
+	const surveys = Array.isArray(station?.my_surveys) ? station.my_surveys : [];
+	const stationId = encodeURIComponent(String(station?.id ?? ""));
+	let html = /* html */ `<strong>${escHtml(station?.name ?? "")}局</strong><br>`;
+	if (surveys.length > 0) {
+		html += /* html */ `<small>あなたの調査 (${surveys.length}件):</small><br>`;
+		for (const survey of surveys) {
+			const editHref = `${base}/account/survey/edit?id=${encodeURIComponent(String(survey?.id ?? ""))}&amp;map=${stationId}`;
+			html += /* html */ `<a href="${escHtml(editHref)}">${escHtml(survey?.date || "日付不明")} (${escHtml(survey?.img_count ?? 0)}枚)</a><br>`;
+		}
+	}
+	const addHref = `${base}/account/survey/add?map=${stationId}`;
+	html += /* html */ `<a href="${escHtml(addHref)}" class="btn small blue"><i class="fa-solid fa-plus"></i> 新規調査</a>`;
+	return html;
+}
+
+/** #survey-map（現地調査ページ）を Leaflet で初期化する。 */
+function initSurveyMap() {
+	const mapEl = document.getElementById("survey-map");
+	if (!mapEl || initializedMapElements.has(mapEl)) return;
+	if (!window.L) {
+		waitForLeaflet(mapEl, initSurveyMap);
+		return;
+	}
+	initializedMapElements.add(mapEl);
+
+	const L = window.L;
+	// URLハッシュ（共有リンク）→ 保存済みの地図移動データ → 既定位置の順で復元する（V1 同等）。
+	const restoredView = readMapViewFromHash() ?? readSavedMapView();
+	const initialView = restoredView ?? { lat: 35.652832, lng: 139.839478, zoom: 5 };
+	const map = L.map("survey-map", {
+		center: [initialView.lat, initialView.lng],
+		zoom: initialView.zoom,
+	});
+	const baseMaps = createBaseMaps();
+	L.control.layers(baseMaps).addTo(map);
+	baseMaps["OpenStreetMap"].addTo(map);
+	L.control.scale({ position: "topleft", imperial: false }).addTo(map);
+
+	const state = { map, stationLayer: null, abortController: null };
+	surveyMapState = state;
+
+	const loadStations = async () => {
+		const center = map.getCenter();
+		if (state.abortController) state.abortController.abort();
+		state.abortController = new AbortController();
+		try {
+			const response = await fetch(`${base}/api/survey/map?lat=${center.lat}&lng=${center.lng}&limit=45`, {
+				headers: { Accept: "application/json" },
+				cache: "no-store",
+				signal: state.abortController.signal,
+			});
+			const json = await response.json().catch(() => null);
+			if (!response.ok || !json?.status || !Array.isArray(json.data)) return;
+			if (surveyMapState !== state || !mapEl.isConnected) return;
+
+			if (state.stationLayer) map.removeLayer(state.stationLayer);
+			const layer = L.layerGroup().addTo(map);
+			state.stationLayer = layer;
+
+			for (const station of json.data) {
+				// ライン（上り #0063c6 / 下り #009ec6）
+				if (station?.line_up_geojson) {
+					L.geoJSON(station.line_up_geojson, { style: { color: LINE_UP_COLOR, weight: 5 } }).addTo(layer);
+				}
+				if (station?.line_down_geojson) {
+					L.geoJSON(station.line_down_geojson, { style: { color: LINE_DOWN_COLOR, weight: 5 } }).addTo(layer);
+				}
+
+				const markerLatLng = surveyMapMarkerLatLng(station);
+				if (!markerLatLng) continue;
+				const surveys = Array.isArray(station?.my_surveys) ? station.my_surveys : [];
+				L.marker(markerLatLng, {
+					icon: surveyMapStationIcon(surveys.length > 0),
+					title: `${String(station?.name ?? "")}局`,
+				})
+					.bindPopup(surveyMapPopupHtml(station))
+					.addTo(layer);
+			}
+		} catch (error) {
+			if (error?.name !== "AbortError") {
+				console.error("[survey-map] 現地調査データの取得に失敗しました", error);
+			}
+		}
+	};
+
+	// 移動したら位置を保存し、zoom 7 以上で描画する（V1 と同じ。低ズームでは既存の描画を残す）。
+	map.on("moveend", () => {
+		saveMapView(map);
+		if (map.getZoom() < 7) return;
+		loadStations();
+	});
+
+	// 初期表示時も1回読み込む（ユーザー要望: 最初から地図に局が出る）
+	loadStations();
+
+	pageCleanups.push(() => {
+		if (state.abortController) state.abortController.abort();
+		if (surveyMapState === state) {
+			try {
+				map.remove();
+			} catch (error) {
+				console.error("[survey-map] Leaflet の破棄に失敗しました", error);
+			}
+			surveyMapState = null;
+		}
+	});
 }
 
 /* ============================================================
@@ -1592,6 +1760,288 @@ function initApiDocs() {
 }
 
 /* ============================================================
+   お知らせ（アカウント - お知らせ / Top のお知らせカード）
+   V1 js/main.js の typeNotice / noticeDetail / noticeList / [data-notice-open] を移植。
+   /api/notice は一覧 {status,notice:[...]} / 1件 {status,notice:{...,content}} を返す。
+   ============================================================ */
+
+/** V1 typeNotice 相当。お知らせの種類ラベル。 */
+function noticeTypeLabel(type) {
+	switch (type) {
+		case "notice": return "お知らせ";
+		case "maintenance": return "メンテナンス";
+		case "issue": return "データ問題";
+		case "alert": return "緊急連絡";
+		default: return "不明";
+	}
+}
+
+/** V1 と同じ詳細ビュー（タイトル・本文はサーバー側でエスケープ/HTML整形済み）。 */
+function noticeDetailHtml(notice) {
+	return /* html */ `
+		<h2>${String(notice?.title ?? "")}</h2>
+		<small>種類: ${escHtml(noticeTypeLabel(notice?.type))}<br>更新日時: ${escHtml(notice?.updated_at ?? "")}</small>
+		<hr>
+		<p>${String(notice?.content ?? "")}</p>
+	`;
+}
+
+/** お知らせ1件を .notice-display に表示する（V1 noticeDetail 相当）。 */
+async function noticeDetail(displayEl, id, signal) {
+	const forValue = displayEl.dataset.for ?? "act";
+	try {
+		const response = await fetch(`${base}/api/notice?id=${encodeURIComponent(id)}&for=${encodeURIComponent(forValue)}`, {
+			headers: { Accept: "application/json" },
+			cache: "no-store",
+			signal,
+		});
+		const data = await response.json().catch(() => null);
+		if (!response.ok) {
+			showAlert("お知らせの取得に失敗しました。", "error");
+			return;
+		}
+		if (!displayEl.isConnected) return;
+		if (!data?.notice) {
+			displayEl.innerHTML = "お知らせはありません。";
+			return;
+		}
+		displayEl.innerHTML = /* html */ `
+			<button class="notice-back btn light"><i class="fa-solid fa-arrow-left"></i> 一覧へ戻る</button>
+			${noticeDetailHtml(data.notice)}
+		`;
+		displayEl.querySelector(".notice-back")?.addEventListener("click", () => {
+			noticeList(displayEl, signal);
+		});
+	} catch (error) {
+		if (error?.name === "AbortError") return;
+		console.error(error);
+		showAlert("通信エラーが発生しました。", "error");
+	}
+}
+
+/** お知らせ一覧を .notice-display に表示する（V1 noticeList 相当）。 */
+async function noticeList(displayEl, signal) {
+	if (!displayEl) return;
+	const forValue = displayEl.dataset.for ?? "act";
+	try {
+		const response = await fetch(`${base}/api/notice?for=${encodeURIComponent(forValue)}`, {
+			headers: { Accept: "application/json" },
+			cache: "no-store",
+			signal,
+		});
+		const data = await response.json().catch(() => null);
+		if (!response.ok || !data?.status) throw new Error(`HTTP ${response.status}`);
+		if (!displayEl.isConnected) return;
+
+		const notices = Array.isArray(data.notice) ? data.notice : [];
+		if (notices.length === 0) {
+			displayEl.innerHTML = /* html */ `<div class="alert2 info"><i class="fa-solid fa-circle-info"></i> 現在、お知らせはありません。</div>`;
+			return;
+		}
+
+		// V1 と同じ .notice-item.notice-{type}[data-id] で描画する
+		displayEl.innerHTML = notices.map((notice) => /* html */ `
+			<div class="notice-item notice-${escHtml(notice?.type ?? "")}" data-id="${escHtml(notice?.id ?? "")}">
+				<h3>${String(notice?.title ?? "")}</h3>
+				<p>${escHtml(noticeTypeLabel(notice?.type))}</p>
+				<small>${escHtml(notice?.updated_at ?? "")}</small>
+			</div>
+		`).join("");
+
+		displayEl.querySelectorAll(".notice-item").forEach((item) => {
+			item.addEventListener("click", () => {
+				const id = item.dataset.id;
+				if (id) noticeDetail(displayEl, id, signal);
+			});
+		});
+	} catch (error) {
+		if (error?.name === "AbortError") return;
+		console.error(error);
+		showAlert("お知らせの取得に失敗しました。", "error");
+		// 失敗しても「読み込み中」のままにしない（空のときだけエラー表示に切り替える）
+		if (displayEl.isConnected && displayEl.textContent.trim() === "") {
+			displayEl.innerHTML = /* html */ `<div class="alert2 warning"><i class="fa-solid fa-triangle-exclamation"></i> お知らせを読み込めませんでした。</div>`;
+		}
+	}
+}
+
+/** .notice-display があれば一覧を読み込む（V1 347-351）。Turbo 遷移ごとに新しい DOM で実行する。 */
+function initNoticeDisplay() {
+	const displayEl = document.querySelector(".notice-display");
+	if (!displayEl) return;
+	// V2 の /notice は SSR で本文まで出しているため、描画済みなら上書きしない（CONTRACT §6.9）
+	if (displayEl.querySelector(".notice-item")) return;
+	const controller = new AbortController();
+	pageCleanups.push(() => controller.abort());
+	noticeList(displayEl, controller.signal);
+}
+
+/** Top のお知らせカード（[data-notice-open]）をモーダルで表示する（V1 359-380）。 */
+async function openNoticeModal(id) {
+	if (!id) return;
+	try {
+		const response = await fetch(`${base}/api/notice?id=${encodeURIComponent(id)}&for=normal`, {
+			headers: { Accept: "application/json" },
+			cache: "no-store",
+		});
+		const data = await response.json().catch(() => null);
+		if (!response.ok || !data?.notice) {
+			showAlert("お知らせの取得に失敗しました。", "error");
+			return;
+		}
+		modalControl(true, "お知らせ", /* html */ noticeDetailHtml(data.notice));
+	} catch (error) {
+		console.error(error);
+		showAlert("通信エラーが発生しました。", "error");
+	}
+}
+
+/* ============================================================
+   アカウント - お気に入り / 通知
+   V1 js/main.js 2520-2555（#favTiles）/ 2557-2607（#notificationList）を
+   Turbo 対応で移植。turbo:load ごとに新しい DOM で実行する。
+   ============================================================ */
+
+/** #favTiles（お気に入り一覧）を /api/act/favorite から描画する。 */
+async function initFavoriteTiles() {
+	const favTiles = document.getElementById("favTiles");
+	if (!favTiles) return;
+
+	const controller = new AbortController();
+	pageCleanups.push(() => controller.abort());
+
+	try {
+		const response = await fetch(`${base}/api/act/favorite?list=1&detail=1`, {
+			headers: { Accept: "application/json" },
+			cache: "no-store",
+			credentials: "same-origin",
+			signal: controller.signal,
+		});
+		const json = await response.json().catch(() => null);
+		if (!response.ok || !json?.status) throw new Error(`HTTP ${response.status}`);
+		if (!favTiles.isConnected) return;
+
+		const favorites = Array.isArray(json.data) ? json.data : [];
+		if (favorites.length === 0) {
+			// 空でも #favTiles 自体は残す（verify / 「読み込み中...」のままにしない）
+			favTiles.innerHTML = /* html */ `<div class="alert2 info" style="grid-column:1/-1;"><i class="fa-solid fa-star"></i> まだお気に入りはありません。放送局の詳細ページから追加できます。</div>`;
+			return;
+		}
+
+		const template = document.getElementById("favTileTemplate");
+		if (!template?.content) throw new Error("favTileTemplate が見つかりません");
+		favTiles.innerHTML = "";
+		for (const station of favorites) {
+			const clone = template.content.cloneNode(true);
+			const link = clone.querySelector("a.tile");
+			if (!link) continue;
+			link.href = detailPath(station);
+			const title = clone.querySelector("h3");
+			if (title) title.textContent = `${station?.name ?? ""}局`;
+			const thumbnail = clone.querySelector(".thumbnail");
+			if (thumbnail) thumbnail.src = `${base}/data/img/no-image.avif`;
+			const meta = clone.querySelector(".station-meta");
+			if (meta) {
+				const statusLabel = MAP_STATUS_TEXT[String(station?.status)] ?? "不明";
+				meta.innerHTML = /* html */ `<p>${escHtml(station?.road_name ?? "")}</p><small class="badge status-${escHtml(station?.status ?? "")}">${escHtml(statusLabel)}</small>`;
+			}
+			favTiles.appendChild(clone);
+		}
+	} catch (error) {
+		if (error?.name === "AbortError") return;
+		console.error(error);
+		if (favTiles.isConnected) favTiles.innerHTML = /* html */ `<p>読み込みに失敗しました。</p>`;
+	}
+}
+
+/** V1 と同じ通知種別アイコン。 */
+const NOTIFICATION_TYPE_ICONS = {
+	role_change: "fa-user-shield",
+	comment_reply: "fa-reply",
+	favorite: "fa-star",
+	point: "fa-coins",
+	docs_invite: "fa-file-lines",
+};
+
+/** #notificationList（通知一覧）を /api/act/notification から描画する。 */
+async function initNotificationList() {
+	const notificationList = document.getElementById("notificationList");
+	if (!notificationList) return;
+
+	const controller = new AbortController();
+	pageCleanups.push(() => controller.abort());
+
+	// すべて既読（V1 notifReadAll 相当）
+	document.getElementById("notifReadAll")?.addEventListener("click", async () => {
+		try {
+			await fetch(`${base}/api/act/notification`, {
+				method: "PUT",
+				headers: { "Content-Type": "application/json" },
+				credentials: "same-origin",
+				body: JSON.stringify({ id: "all" }),
+			});
+			document.querySelectorAll(".notification-item.unread").forEach((item) => item.classList.remove("unread"));
+			showAlert("すべて既読にしました", "success");
+		} catch (error) {
+			console.error(error);
+			showAlert("既読にできませんでした。", "error");
+		}
+	});
+
+	try {
+		const response = await fetch(`${base}/api/act/notification`, {
+			headers: { Accept: "application/json" },
+			cache: "no-store",
+			credentials: "same-origin",
+			signal: controller.signal,
+		});
+		const json = await response.json().catch(() => null);
+		if (!response.ok || !json?.status) throw new Error(`HTTP ${response.status}`);
+		if (!notificationList.isConnected) return;
+
+		const notifications = Array.isArray(json.data) ? json.data : [];
+		notificationList.innerHTML = "";
+		if (notifications.length === 0) {
+			notificationList.innerHTML = /* html */ `<div class="alert2 info">通知はまだありません。</div>`;
+			return;
+		}
+
+		for (const notification of notifications) {
+			const div = document.createElement("div");
+			div.className = "notification-item" + (notification.read_at ? "" : " unread");
+			const rawUrl = String(notification.link ?? "");
+			div.innerHTML = /* html */ `
+				<div class="notification-icon"><i class="fa-solid ${escHtml(NOTIFICATION_TYPE_ICONS[notification.type] ?? "fa-bell")}"></i></div>
+				<div class="notification-body">
+					<div class="notification-title">${escHtml(notification.title ?? "")}</div>
+					<div class="notification-text">${escHtml(notification.body ?? "")}</div>
+					<div class="notification-date">${escHtml(String(notification.created_at ?? "").replace("T", " ").slice(0, 16))}</div>
+				</div>
+			`;
+			div.addEventListener("click", () => {
+				if (!notification.read_at) {
+					fetch(`${base}/api/act/notification`, {
+						method: "PUT",
+						headers: { "Content-Type": "application/json" },
+						credentials: "same-origin",
+						body: JSON.stringify({ id: notification.id }),
+					}).catch((error) => console.error(error));
+					div.classList.remove("unread");
+				}
+				if (rawUrl !== "" && rawUrl !== "#") {
+					window.location.href = rawUrl.startsWith("/") ? base + rawUrl : rawUrl;
+				}
+			});
+			notificationList.appendChild(div);
+		}
+	} catch (error) {
+		if (error?.name === "AbortError") return;
+		console.error(error);
+		if (notificationList.isConnected) notificationList.innerHTML = /* html */ `<p>読み込みに失敗しました。</p>`;
+	}
+}
+
+/* ============================================================
    ページ単位の初期化（DOMContentLoaded / turbo:load から呼ぶ）
    ============================================================ */
 
@@ -1681,6 +2131,10 @@ function initPage() {
 	initMapPage();
 	initDetailMap();
 	initGpsMap();
+	initSurveyMap();
+	initNoticeDisplay();
+	initFavoriteTiles();
+	initNotificationList();
 	initSurveyTabs();
 	initNumberingGenerator();
 	initApiDocs();
@@ -1841,6 +2295,14 @@ document.addEventListener("click", (event) => {
 	if (accountButton) {
 		event.preventDefault();
 		openAccountMenu();
+		return;
+	}
+
+	// お知らせカード（Top の [data-notice-open]）: モーダルでお知らせ本文を表示
+	const noticeCard = target.closest("[data-notice-open]");
+	if (noticeCard) {
+		event.preventDefault();
+		openNoticeModal(noticeCard.dataset.noticeOpen ?? "");
 		return;
 	}
 

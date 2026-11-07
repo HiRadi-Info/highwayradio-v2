@@ -661,3 +661,23 @@ V1のデータを変更しないため、V2は次の複製を使用する。
   - RP ID を SERVER_NAME ではなく HTTP_HOST のホスト名から算出するよう修正（localhost / 本番ドメインで一致）。
   - 127.0.0.1 などIPアドレスではWebAuthn仕様上RP IDを設定できないため、act.jsでボタン押下時に案内メッセージを表示（SecurityErrorを出さない）。
   - localhost + 仮想認証器（CDP WebAuthn）で登録（createArgs→processCreate→一覧表示）まで確認。
+
+### 18.7 修正（2026-11-07 / アカウント・お知らせの指摘対応）
+
+ユーザー指摘 7 件（現地/予備調査の作成・編集画面、現地調査の地図、予備調査ポップアップの編集ボタン、通知・お気に入りの「読み込み中...」、Gravatar、アカウントのお知らせ、Top のお知らせカード）に対する修正。
+
+- GET /api/notice（Legacy 移植: backend/src/Legacy/Router/Api/Notice.php、V1 src/router/Api/Notice.php 準拠）
+  - `for=act|normal|all`（不正値は act）、`id` 指定で1件（無し/不一致は 404 `{"status":false}`）、無指定で一覧。title は htmlspecialchars。
+  - 一覧: `{"status":true,"notice":[{id,title,type,updated_at,user,for}]}` / 詳細: `{"status":true,"notice":{...,content}}`。
+  - アカウントのお知らせ一覧（.notice-display）と Top のお知らせカードのモーダルが使用する。
+- GET /api/act/img の Gravatar 連携（App\Controller\AvatarController）
+  - source=upload の AVIF 配信・非公開「?」SVG・頭文字 SVG フォールバックは従来どおり。
+  - アップロード以外は `md5(strtolower(trim(email)))` の Gravatar URL を確認し、登録があれば 302 で gravatar.com へリダイレクト。
+  - `data/account/{内部id}/gravatar` マーカーで24時間キャッシュ（V1 互換）。存在確認は 3 秒タイムアウトの HEAD。
+- frontend/src/main.js（V1 js/main.js・js/map.js の未移植部分を Turbo 対応で移植）
+  - お知らせ: /account/notice の .notice-display 一覧・詳細・戻る、Top の `[data-notice-open]` カード → モーダル。
+  - 通知 `#notificationList`（GET/PUT /api/act/notification、全既読）とお気に入り `#favTiles`（GET /api/act/favorite?list=1&detail=1）。
+  - 現地調査の地図 `#survey-map`（/api/survey/map、上り/下りライン・調査済みマーカー・popup から /account/survey/add?map= と /account/survey/edit?id=）。
+  - 予備調査の局ポップアップ: `#map[data-detail-url]` があるページだけ「編集」ボタン（/account/check/edit?id=）を表示。/map には表示しない。
+- 受入スクリプト: `node tools/verify/verify-fixes.mjs`（上記7件 + 主要ページ回帰の 38 項目）。
+

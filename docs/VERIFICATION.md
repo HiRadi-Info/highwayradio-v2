@@ -209,3 +209,40 @@
 - Composer: backend/composer.json + composer.lock。PHPMailer / OTPHP / WebAuthn / QR の class_exists 確認。Legacy/Router/Api/Vendor 削除済み。
 - パスキー: http://localhost:8080 で login → /account/info/security → パスキー作成（仮想認証器）→ createArgs/processCreate/list すべて200、「Windows Hello」が一覧に表示。127.0.0.1では案内メッセージ。
 - アカウントE2E: 23/23、既存E2E: 116/116、モバイル: ALL OK（前回計測から変更なし）。
+
+---
+
+## フェーズ2 修正検証（2026-11-07 / アカウント・お知らせの指摘対応）
+
+### 修正内容
+- /api/notice を V1 から移植（一覧・詳細・for 切替）。/account/notice と Top お知らせカードが動作。
+- /api/act/img に Gravatar 連携（24時間マーカーキャッシュ、302 リダイレクト、未登録は従来の頭文字 SVG）。
+- frontend/src/main.js に未移植だった V1 機能を Turbo 対応で移植:
+  - 通知一覧（#notificationList）・お気に入り一覧（#favTiles）
+  - お知らせ一覧/詳細（.notice-display）・Top お知らせカードのモーダル
+  - 現地調査の地図（#survey-map。/api/survey/map、局マーカーpopupに新規調査・編集の導線）
+  - 予備調査の局ポップアップの「編集」ボタン（#map[data-detail-url] があるページのみ）
+
+### 検証結果
+| 検証 | 結果 |
+|---|---|
+| 受入スクリプト（tools/verify/verify-fixes.mjs：指摘7件 + 主要ページ回帰） | **38/38 OK** |
+| 既存 E2E（tools/verify/check.mjs、Turbo/先読み/View Transitions/マップ/検索/詳細/アカウント/モバイル） | **116/116 OK** |
+| アカウント E2E（tests/account/account-e2e.mjs） | **23/23 OK** |
+| HTTP スモーク（scripts/smoke.ps1） | **27ページ + assets OK** |
+| PHP lint（vendor/node_modules 除く） | **201ファイル エラー0** |
+| ルーター単体テスト（php tests/run.php） | **38/38 OK** |
+| ルートキャッシュ | 静的31 / 動的末端5 / 名前付き36 |
+| PHP warning/notice（storage/logs） | 新規 0 件 |
+
+### 確認内容
+- /account/survey: #survey-map に Leaflet 地図・局マーカー50件。marker popup に「新規調査」（/account/survey/add?map=...）。
+- /account/survey/add?map=...: 作成フォーム（撮影日・画像・YouTube・音声・メモ）。/account/survey/edit?id=...&map=...: 編集フォーム + 削除ボタン + 既存データ表示（/api/detail）。
+- /account/check: 局ポップアップに「詳細を見る」+「編集」（/account/check/edit?id=...）。/account/check/add・edit はラインエディター地図 + 都道府県48 option が動作。
+- /account/info/notifications: 「通知はまだありません。」/お気に入り: 「まだお気に入りはありません。」（「読み込み中...」が解消）。
+- /account/notice: お知らせ2件を一覧表示 → 詳細 → 一覧へ戻る（Turbo 遷移でも動作）。
+- Top お知らせカード 2件: クリックでモーダルにタイトル・種類・更新日時・本文を表示。
+- アバター: /api/act/img?id=yu- → 302 https://www.gravatar.com/avatar/...、未登録（test-account）→ 200 image/svg+xml。
+- Turbo 遷移（/account→各ページ、popup→編集、ブラウザ戻る）で地図・一覧が再初期化されることを確認。JS ページエラーなし。
+- V1 ディレクトリ・V1 DB/data は未変更（書き込みは highwayradio_*_v2 と V2/data のみ）。
+

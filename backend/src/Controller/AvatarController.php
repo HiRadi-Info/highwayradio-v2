@@ -14,6 +14,7 @@ use App\Support\UserPrivacy;
  * アバター画像（V1 src/router/Api/Act/Img.php 相当・読み取り専用）。
  * - アップロードされた avatar.avif があれば image/avif で返す
  * - 非公開ユーザーは「?」の SVG
+ * - Gravatar 登録済みなら gravatar.com へ 302 リダイレクト（V1 準拠・24時間キャッシュ）
  * - それ以外は名前の頭文字＋決定的な背景色の SVG
  */
 final class AvatarController
@@ -43,6 +44,12 @@ final class AvatarController
 		$source = is_file($sourceFile) ? trim((string) @file_get_contents($sourceFile)) : 'gravatar';
 		if ($source === 'upload' && is_file($avatarFile)) {
 			return self::avatarFileResponse($request, $avatarFile);
+		}
+
+		// Gravatar に登録があればそちらへリダイレクトする（V1 src/router/Api/Act/Img.php 58-75行相当）。
+		$gravatarUrl = self::gravatarUrl((string) ($user['email'] ?? ''));
+		if ($gravatarUrl !== null && self::hasGravatar($internalId, $gravatarUrl)) {
+			return Response::make('', 302, ['Location' => $gravatarUrl]);
 		}
 
 		$name = UserAvatar::displayName((string) ($user['name'] ?? ''));
@@ -81,6 +88,56 @@ final class AvatarController
 			'Content-Type' => self::SVG_CONTENT_TYPE,
 			'Cache-Control' => 'public, max-age=600',
 		];
+	}
+
+	/**
+	 * Gravatar の URL を組み立てる（メールアドレスが空なら null）。
+	 */
+	private static function gravatarUrl(string $email): ?string
+	{
+		$email = trim($email);
+		if ($email === '') {
+			return null;
+		}
+		return 'https://www.gravatar.com/avatar/' . md5(strtolower($email)) . '?d=404&s=256';
+	}
+
+	/**
+	 * Gravatar に登録があるかを判定する。
+	 * - data/account/{内部id}/gravatar が24時間以内に更新されていれば登録ありとみなす（V1 と同じキャッシュ）
+	 * - 無ければ短いタイムアウト（3秒）付きで HEAD リクエストし、200 ならマーカーを作成する
+	 * - 通信失敗・404 は登録なしとして従来の頭文字 SVG にフォールバックする
+	 */
+	private static function hasGravatar(string $internalId, string $gravatarUrl): bool
+	{
+		$marker = content_path('account/' . $internalId . '/gravatar');
+		if (is_file($marker)) {
+			$mtime = (int) @filemtime($marker);
+			if ($mtime > 0 && (time() - $mtime) < 86400) {
+				return true;
+			}
+		}
+
+		// 外部通信でページ表示を長時間ブロックしないよう短いタイムアウトを付ける。
+		$context = stream_context_create([
+			'http' => [
+				'method' => 'HEAD',
+				'timeout' => 3,
+				'ignore_errors' => true,
+				'follow_location' => 0,
+			],
+		]);
+		$headers = @get_headers($gravatarUrl, false, $context);
+		if (!is_array($headers) || !isset($headers[0]) || !str_contains((string) $headers[0], '200')) {
+			return false;
+		}
+
+		$dir = dirname($marker);
+		if (!is_dir($dir)) {
+			@mkdir($dir, 0755, true);
+		}
+		@touch($marker);
+		return true;
 	}
 
 	private static function emptySvg(): string
