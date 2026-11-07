@@ -43,6 +43,10 @@ final class RouteCompiler
 			$classPrefix = trim($prefix, '\\');
 
 			foreach (self::phpFiles($dir) as $file) {
+				// 走査した全ファイルを記録する（trait / 抽象クラス / クラス名不一致も含める）。
+				// RouteCache::collectSources() と件数を一致させ、開発時の isStale 判定を正しくする。
+				$sources[$file] = (int) filemtime($file);
+
 				$relative = str_replace('\\', '/', substr($file, strlen($dir) + 1));
 				$class = ($classPrefix !== '' ? $classPrefix . '\\' : '') . str_replace('/', '\\', substr($relative, 0, -4));
 
@@ -55,8 +59,6 @@ final class RouteCompiler
 				if ($reflection->isAbstract() || $reflection->isInterface() || $reflection->isTrait()) {
 					continue;
 				}
-
-				$sources[$file] = (int) filemtime($file);
 
 				foreach ($reflection->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
 					if ($method->isStatic() || $method->isAbstract()) {
