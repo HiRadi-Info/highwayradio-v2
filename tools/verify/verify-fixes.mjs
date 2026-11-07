@@ -238,7 +238,41 @@ try {
 	const g2 = { status: g2res.status(), ct: g2res.headers()['content-type'] ?? '' };
 	check('Gravatar: 未登録ユーザーは SVG フォールバック', g2.status === 200 && String(g2.ct).includes('image/svg+xml'), JSON.stringify(g2));
 
-	// ---------- 10. 既存主要ページの回帰 ----------
+	// ---------- 10. 更新履歴の左タブ（2カラム・タブ切替） ----------
+	resetErrors();
+	const historyResp = await page.goto(BASE + '/history/E14-%E5%B8%82%E5%B7%9D', { waitUntil: 'load' });
+	await waitTurbo();
+	await page.waitForTimeout(1000);
+	const historyState = await page.evaluate(() => {
+		const tabs = document.querySelectorAll('.history-tab');
+		const contents = document.querySelectorAll('.history-content');
+		const box = document.querySelector('.history-tabs');
+		return {
+			tabs: tabs.length,
+			contents: contents.length,
+			visibleContents: Array.from(contents).filter((c) => getComputedStyle(c).display !== 'none').length,
+			tabBox: box ? { display: getComputedStyle(box).display, width: box.getBoundingClientRect().width } : null,
+			columns: document.querySelector('.history-container') ? getComputedStyle(document.querySelector('.history-container')).gridTemplateColumns : '',
+		};
+	});
+	check('/history: 200', historyResp?.status() === 200, 'status=' + historyResp?.status());
+	check('/history: 左タブが表示される', historyState.tabs > 0 && historyState.tabBox?.display !== 'none' && historyState.tabBox?.width > 100, JSON.stringify(historyState.tabBox));
+	check('/history: 2カラム（タブ + diff）', String(historyState.columns).split(' ').length === 2, historyState.columns);
+	check('/history: 内容は1件だけ表示（一覧化していない）', historyState.visibleContents === 1 && historyState.contents === historyState.tabs, JSON.stringify({ visible: historyState.visibleContents, contents: historyState.contents, tabs: historyState.tabs }));
+	if (historyState.tabs >= 2) {
+		await page.locator('.history-tab').nth(1).click();
+		await page.waitForTimeout(500);
+		const switched = await page.evaluate(() => {
+			const tab = document.querySelector('.history-tab.active');
+			const visible = Array.from(document.querySelectorAll('.history-content')).filter((c) => getComputedStyle(c).display !== 'none');
+			return { tabId: tab?.dataset.id ?? '', visibleId: visible[0]?.id ?? '', count: visible.length };
+		});
+		check('/history: タブクリックで切り替わる', switched.count === 1 && switched.visibleId === 'history-' + switched.tabId, JSON.stringify(switched));
+	}
+	check('/history: JSエラーなし', filteredErrors().page.length === 0, JSON.stringify(filteredErrors()));
+	await shot('history');
+
+	// ---------- 11. 既存主要ページの回帰 ----------
 	resetErrors();
 	await page.goto(BASE + '/map', { waitUntil: 'load' });
 	await waitTurbo();

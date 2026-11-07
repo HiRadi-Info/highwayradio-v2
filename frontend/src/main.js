@@ -1580,6 +1580,32 @@ function initSurveyTabs() {
 }
 
 /* ============================================================
+   更新履歴: 左のタブ切替（V1 js/main.js の .history-tab 相当）
+   ============================================================ */
+
+/**
+ * .history-tab をクリックしたら .history-tab / .history-content の active を切り替え、
+ * #history-{data-id} を表示する（2カラムのWiki風レイアウト）。
+ * turbo:load ごとに新しい DOM へ再バインドする（dataset フラグで二重バインド防止）。
+ */
+function initHistoryTabs() {
+	const tabs = Array.from(document.querySelectorAll(".history-tab"));
+	if (tabs.length === 0) return;
+
+	tabs.forEach((tab) => {
+		if (tab.dataset.historyTabBound === "1") return;
+		tab.dataset.historyTabBound = "1";
+		tab.addEventListener("click", () => {
+			document.querySelectorAll(".history-tab").forEach((other) => other.classList.remove("active"));
+			document.querySelectorAll(".history-content").forEach((content) => content.classList.remove("active"));
+			tab.classList.add("active");
+			const target = document.getElementById(`history-${tab.dataset.id ?? ""}`);
+			if (target) target.classList.add("active");
+		});
+	});
+}
+
+/* ============================================================
    ナンバリングジェネレーター（/web/numbering）
    V1 js/main.js の generate-numbering 相当。
    ============================================================ */
@@ -2136,6 +2162,7 @@ function initPage() {
 	initFavoriteTiles();
 	initNotificationList();
 	initSurveyTabs();
+	initHistoryTabs();
 	initNumberingGenerator();
 	initApiDocs();
 	initSearchFrame();

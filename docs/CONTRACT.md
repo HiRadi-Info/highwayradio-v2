@@ -681,3 +681,10 @@ V1のデータを変更しないため、V2は次の複製を使用する。
   - 予備調査の局ポップアップ: `#map[data-detail-url]` があるページだけ「編集」ボタン（/account/check/edit?id=）を表示。/map には表示しない。
 - 受入スクリプト: `node tools/verify/verify-fixes.mjs`（上記7件 + 主要ページ回帰の 38 項目）。
 
+### 18.8 更新履歴のタブ修正（2026-11-07）
+
+- /history/{id} は V1 と同じ 2 カラム（左 .history-tabs の縦タブ + 右 .history-panel の diff）に戻す。
+  - pages/history.php: 各エントリのタブ（日時 + ユーザー）と .history-content（最初の1件だけ active）を出力。全件スタック表示や `grid-template-columns:1fr` の上書きは廃止。
+  - frontend/src/main.js: initHistoryTabs() を追加（.history-tab クリックで active と #history-{id} を切り替え。Turbo 遷移ごとに再バインド）。
+- 受入: tools/verify/verify-fixes.mjs に /history のタブ表示・2カラム・1件表示・切替の4チェックを追加（計 44 項目）。
+

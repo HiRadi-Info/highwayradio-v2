@@ -246,3 +246,11 @@
 - Turbo 遷移（/account→各ページ、popup→編集、ブラウザ戻る）で地図・一覧が再初期化されることを確認。JS ページエラーなし。
 - V1 ディレクトリ・V1 DB/data は未変更（書き込みは highwayradio_*_v2 と V2/data のみ）。
 
+### 更新履歴のタブ修正（2026-11-07 / 追加指摘）
+
+- /history/{id} の左タブ（.history-tabs）が消えて一覧表示になっていた問題を修正。
+  - ビューを V1 と同じ 2 カラム（左タブ + 右 diff）に戻し、内容は最初の1件だけ表示。
+  - main.js に initHistoryTabs() を追加（タブクリックで #history-{id} を切り替え、Turbo 遷移でも再バインド）。
+- 検証: 左タブ 320px 表示 / 2カラム / 表示内容1件 / タブ切替 OK（デスクトップ・390px モバイル）。
+- tools/verify/verify-fixes.mjs: **44/44 OK**（/history の4チェック追加）、既存 E2E: **116/116 OK**、HTTP スモーク 27ページ OK、PHP lint 201ファイル エラー0。
+
