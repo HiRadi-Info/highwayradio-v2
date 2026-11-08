@@ -63,6 +63,18 @@ if (!function_exists('static_url')) {
 	}
 }
 
+if (!function_exists('public_path')) {
+	/**
+	 * public（docroot）配下の実パス。公開アセットの読み取りに使う。
+	 */
+	function public_path(string $relative = ''): string
+	{
+		$base = rtrim(str_replace('\\', '/', (string) Config::get('paths.public', '')), '/');
+		$relative = ltrim(str_replace('\\', '/', $relative), '/');
+		return $relative === '' ? $base : $base . '/' . $relative;
+	}
+}
+
 if (!function_exists('img_url')) {
 	function img_url(string $name): string
 	{
@@ -72,7 +84,8 @@ if (!function_exists('img_url')) {
 
 if (!function_exists('content_path')) {
 	/**
-	 * V1 data ディレクトリ配下の実パス（読み取り共用）。
+	 * 非公開データ（DATA_DIR）配下の実パス。
+	 * 公開アセット（画像など）は public_path() を使う。
 	 */
 	function content_path(string $relative = ''): string
 	{

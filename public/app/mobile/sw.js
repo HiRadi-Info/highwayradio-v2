@@ -24,6 +24,7 @@ const PRECACHE = [
 	"./icons/icon-512-maskable.png",
 	"./icons/apple-touch-icon.png",
 	"/data/img/Header.avif",
+	"/data/img/Header-w400.avif",
 	"/data/img/no-image.avif",
 	"https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css",
 	"https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js",

@@ -53,19 +53,15 @@ final class StationPresenter
 	}
 
 	/**
-	 * ナンバリング画像 URL。画像が無い道路コードでは空文字。
+	 * ナンバリング画像 URL。
 	 */
 	public static function numberingUrl(?string $roadCode): string
 	{
 		$roadCode = trim((string) $roadCode);
-		if ($roadCode === '' || preg_match('~^[A-Za-z0-9_-]+$~', $roadCode) !== 1) {
+		if ($roadCode === '') {
 			return '';
 		}
-		$file = content_path('img/numbering/' . $roadCode . '.avif');
-		if (!is_file($file)) {
-			return '';
-		}
-		return static_url('data/img/numbering/' . $roadCode . '.avif');
+		return '/api/web/numbering?number=' . urlencode($roadCode);
 	}
 
 	/**

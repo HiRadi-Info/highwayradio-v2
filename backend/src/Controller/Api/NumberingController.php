@@ -11,7 +11,7 @@ use App\Support\Numbering;
 
 /**
  * ナンバリング画像 API（V1 src/router/Api/Web/Numbering.php 相当・読み取り専用）。
- * data/img/numbering, data/img/pref, data/img/hanshin の画像をそのまま返す。
+ * public/data/img/numbering, public/data/img/pref, public/data/img/hanshin の画像をそのまま返す。
  */
 final class NumberingController
 {
@@ -25,9 +25,9 @@ final class NumberingController
 			throw new RouteNotFoundException('number が指定されていません');
 		}
 
-		$imgDir = content_path('img/numbering');
-		$prefDir = content_path('img/pref');
-		$hanshinDir = content_path('img/hanshin');
+		$imgDir = public_path('data/img/numbering');
+		$prefDir = public_path('data/img/pref');
+		$hanshinDir = public_path('data/img/hanshin');
 
 		if (preg_match('~^\[(\d+)\]$~', $number, $matches) === 1) {
 			$avifPath = $hanshinDir . '/' . $matches[1] . '.avif';

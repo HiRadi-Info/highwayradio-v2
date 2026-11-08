@@ -22,7 +22,7 @@ $navItems = [
 				<div class="header-inner">
 					<div class="logo">
 						<a href="<?= e($base !== '' ? $base : '/') ?>">
-							<img src="<?= e(static_url('data/img/Header.avif')) ?>" alt="ヘッダー" fetchpriority="high">
+							<img src="<?= e(static_url('data/img/Header-w400.avif')) ?>" alt="ヘッダー" fetchpriority="high">
 						</a>
 					</div>
 					<button class="hamburger" aria-label="メニュー" aria-expanded="false">

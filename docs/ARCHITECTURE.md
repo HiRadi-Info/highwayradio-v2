@@ -76,7 +76,7 @@ URL生成: url('detail', ['id' => 'C2-東京']) → /detail/C2-%E6%9D%B1%E4%BA%A
 - 公開ページの読み取りは V2 複製 DB（highwayradio_*_v2）を使用。V1 DB は変更しない。
 - アカウント・通知・調査・編集などの書き込みも V2 複製 DB / V2 data（DATA_DIR）へ行う（scripts/setup-phase2.ps1 で複製）。
 - V2 DB の外部キーが V1 DB を参照している場合は scripts/fix-v2-foreign-keys.php で *_v2 へ貼り替える（setup-phase2.ps1 が自動実行）。
-- ファイルは DATA_DIR（V1 data の複製）を参照。画像は public/data/img に V1 からコピーして配信。調査写真等は V1 と同じ img CDN を参照。
+- 非公開データ（account/internal/detail/csv 等）は DATA_DIR（V1 data の複製、img を除く）を参照。公開画像は public/data/img に置き、静的配信と番号画像 API（/api/web/numbering）の両方が参照する。調査写真等は V1 と同じ img CDN を参照。
 - 公開ページの一部は V1 DB を読み取り専用で参照していた名残があるが、書き込みは常に V2 側。
 
 ## セキュリティ

@@ -6,7 +6,7 @@ PHP SSR + Hotwire Turbo（先読み / View Transitions）で作り直した次�
 ## 構成
 - backend/ : PHP アプリ本体（App\ 名前空間 / src, views, bin, config.php）
 - frontend/ : Vite プロジェクト（Turbo・CSS・JS。ビルド先は public/assets）
-- public/ : docroot（index.php, .htaccess, assets, data/img, favicon 等）
+- public/ : docroot（index.php, .htaccess, assets, data/img＝公開画像, favicon 等）
 - storage/ : ルートキャッシュ・ログ
 - docs/ : ARCHITECTURE.md / CONTRACT.md
 - tests/ : ルーター単体テスト
@@ -46,7 +46,7 @@ pwsh -File tests/account/probe-http.ps1 -BaseUrl http://127.0.0.1:8080
 - データは `App\Repository\...`、共通ロジックは `App\Support\...`、HTML は `backend/resources/views/...`。
 - ルート追加・変更時は `php backend/bin/route-cache.php` でキャッシュを再生成する。
 ## 環境変数
-.env.example を .env にコピーして設定する。DB は V1 と共用の読み取り専用、DATA_DIR は V1 の data を参照する。
+.env.example を .env にコピーして設定する。DB は V2 複製DB（*_v2）。DATA_DIR は V2 の data（非公開データ専用）を指し、公開画像は public/data/img に置く。
 ## E2E 検証（既存 Edge を利用）
 ~~~powershell
 # 事前: 開発サーバー（8080）起動とフロントビルド

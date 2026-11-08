@@ -28,7 +28,7 @@
 
 - 担当外ファイルを編集しない。必要なら Lead に send_message。
 - 共有ファイル（docs/ など）の変更は Lead のみ。
-- public/assets/ と public/data/ は生成物・コピー。手編集しない。
+- public/data/ は公開アセットの置き場（画像は public/data/img、コミット対象）。data/ は非公開データ専用で Web から配信しない。
 
 ---
 
@@ -122,7 +122,8 @@ View::exists('pages/home'): bool
 - url('route-name', ['param' => 値]): string （BASE 込み）
 - static_url('data/img/Header.avif'): string （BASE 込み）
 - img_url('Header.avif'): string（= static_url('data/img/' . name)）
-- content_path('public/利用規約.md'): string （V1 data ディレクトリ配下の実パス）
+- content_path('public/利用規約.md'): string （非公開データ DATA_DIR 配下の実パス）
+- public_path('data/img/Header.avif'): string （docroot=public 配下の実パス）
 - img_cdn_url($id, $file): string
 - config('database.host'), config('img_cdn')
 - current_path(): string （正規化済みパス）
@@ -368,7 +369,7 @@ resultsShape（検索フォーム送信後の初期表示なら index に、Turb
   - build.rollupOptions.input: { app: src/main.js, style: src/styles/style.css, dark: src/styles/dark.css, docs: src/styles/docs.css }
 - 出力 manifest（public/assets/.vite/manifest.json）のキーは src/main.js 等。config の aliases で論理名に対応済み。
 - CSS は V1 css/style.css・dark.css・docs.css をコピーして調整する。font は Google Fonts CDN のまま（V1 と同じ）。
-- public/data/img へ V1 data/img を丸ごとコピー（215ファイル, 約11.9MB）。favicon.ico/png/avif、manifest.webmanifest も public/ にコピー（V1 ルート直下）。
+- public/data/img へ V1 data/img を丸ごとコピー（215ファイル, 約11.9MB）。public/data/img が公開画像の正で、data/ 側には置かない。favicon.ico/png/avif、manifest.webmanifest も public/ にコピー（V1 ルート直下）。
 - public/robots.txt は Lead が作成。触らない。
 - Turbo 用に V1 CSS の #loading / .page-fade 系は不要（残っていても害はないが、レイアウトには出さない）。
 - Turbo progress bar のスタイルを追加: .turbo-progress-bar { height: 3px; background: #2d7ef7; z-index: 9999; }
@@ -615,7 +616,7 @@ V1 の参照ファイル索引:
 ### 18.1 書き込み可能環境
 V1のデータを変更しないため、V2は次の複製を使用する。
 - MySQL: highwayradio_{map,detail,notice,act,comment}_v2（V1と同一スキーマ・初期データ）
-- data/: V1 data の複製（V2/data。.env の DATA_DIR で指定）
+- data/: V1 data の複製（V2/data。.env の DATA_DIR で指定）。img は含めない（公開画像は public/data/img）
 - セットアップ: pwsh -File scripts/setup-phase2.ps1（既存V2 DBへは INSERT IGNORE、-Force で再同期）
 - 接続先は backend/config.php / .env の DB_* と DATA_DIR で切替。V1のDB・data・Apacheは変更しない。
 
