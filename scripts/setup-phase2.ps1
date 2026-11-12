@@ -1,31 +1,10 @@
-# V2 フェーズ2 セットアップ: V1 を変更せず、V2 用の書き込み可能DB・非公開data・公開アセット(public/data)を複製する
+# V2 フェーズ2 セットアップ: V1 を変更せず、V2 用の非公開data・公開アセット(public/data)を複製する
+# DB は V1 と共通（highwayradio_*）を使うため、DB の複製は行わない。
 # 使い方: pwsh -File scripts/setup-phase2.ps1 [-Force]
 param([switch]$Force)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $v1Data = "C:\Users\user\Documents\highwayradio\data"
-$mysql = "C:\xampp\mysql\bin\mysql.exe"
-
-if (-not (Test-Path $mysql)) { throw "mysql.exe が見つかりません: $mysql" }
-
-$dbs = @("map","detail","notice","act","comment")
-
-foreach ($db in $dbs) {
-  $src = "highwayradio_" + $db
-  $dst = "highwayradio_" + $db + "_v2"
-  Write-Host "cloning $src -> $dst"
-  & $mysql -u root -e "CREATE DATABASE IF NOT EXISTS $dst CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-  $tables = & $mysql -u root -N -e "SELECT table_name FROM information_schema.tables WHERE table_schema='$src';"
-  foreach ($table in $tables) {
-    & $mysql -u root -e "CREATE TABLE IF NOT EXISTS $dst.$table LIKE $src.$table;"
-    if ($Force) { & $mysql -u root -e "TRUNCATE TABLE $dst.$table;" }
-    & $mysql -u root -e "INSERT IGNORE INTO $dst.$table SELECT * FROM $src.$table;"
-  }
-}
-
-# 外部キーが V1 DB（highwayradio_act 等）を参照したままになっている場合は V2 側へ貼り替える
-& php (Join-Path $PSScriptRoot "fix-v2-foreign-keys.php")
-if ($LASTEXITCODE -ne 0) { throw "fix-v2-foreign-keys.php が失敗しました" }
 
 # 非公開データ: V1 data から img を除いて data/ へ複製する（img は公開アセットなので public/data/img へ）
 $dstData = Join-Path $root "data"

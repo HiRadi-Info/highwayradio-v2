@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controller\Account\Auth;
 
 use App\App;
+use App\Config;
 use App\Http\Request;
 use App\Http\Response;
 use App\Repository\AuthRepository;
@@ -36,12 +37,14 @@ final class ChallengeController
 		$hasPasskey = false;
 		try {
 			$hasPasskey = AuthRepository::countAuthn((string) $user['id']) > 0;
-		} catch (Throwable $e) {
+		} catch (\Throwable $e) {
 			error_log('challenge passkey check: ' . $e->getMessage());
 		}
 
 		$lockedUntil = (int) ($_SESSION['sudo_locked_until'] ?? 0);
 		$lockMinutes = $lockedUntil > time() ? (int) ceil(($lockedUntil - time()) / 60) : 0;
+
+		$jsPath = Config::isDevelop() ? "dev" : "minify";
 
 		return View::render('pages/account/auth/challenge', [
 			'title' => 'アカウント - 本人確認',
@@ -50,7 +53,7 @@ final class ChallengeController
 			'has_passkey' => $hasPasskey,
 			'lock_minutes' => $lockMinutes,
 			'turnstile_sitekey' => (string) config('legacy.turnstile_sitekey', ''),
-			'page_scripts' => [App::basePath() . '/js/act.js'],
+			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 		]);
 	}
 }

@@ -24,8 +24,6 @@ final class OperatorData
 		'w-nexco-3' => '中国管制',
 		'w-nexco-4' => '九州管制',
 		'mlit' => '国土交通省',
-		// V1 の DB enum は "milt" と綴られているため両対応する
-		'milt' => '国土交通省',
 		'nagoya' => '名古屋高速',
 		'hanshin' => '阪神高速',
 		'pref' => '都道府県警察',

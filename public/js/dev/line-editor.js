@@ -17,16 +17,19 @@ function initMapLineEditor(mapId,options = {}) {
 		"OpenStreetMap": L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
 			attribution: `&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors`,
 			maxZoom: 21,
-			maxNativeZoom: 19
+			maxNativeZoom: 19,
+			referrerPolicy: "strict-origin-when-cross-origin",
 		}),
 		"地理院地図": L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png",{
 			attribution: `<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a>`,
 			maxZoom: 21,
-			maxNativeZoom: 18
+			maxNativeZoom: 18,
+			referrerPolicy: "strict-origin-when-cross-origin",
 		}),
 		"Google マップ": L.tileLayer("https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}",{
 			attribution: `&copy; <a href="https://developers.google.com/maps/documentation" target="_blank">Google</a>`,
-			maxZoom: 21
+			maxZoom: 21,
+			referrerPolicy: "strict-origin-when-cross-origin",
 		})
 	};
 	L.control.layers(baseMaps,{}).addTo(map);

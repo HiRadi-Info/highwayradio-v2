@@ -10,7 +10,7 @@ use App\Support\Uuid;
  * お知らせ管理（/account/notice/admin/*）のデータアクセス。
  *
  * V1 src/router/Account/Notice/Admin.php と V1 src/router/Api/Notice/Admin.php の SQL を移植する。
- * 書き込みは V2 複製 DB（highwayradio_notice_v2）のみ。
+ * 書き込みは V1 と共通の DB（highwayradio_notice）。
  */
 final class NoticeAdminRepository
 {

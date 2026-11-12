@@ -1,6 +1,8 @@
 # V2 検証結果（フェーズ1）
 
 検証日: 2026-11-06 / 環境: Windows + PHP 8.5.2 (XAMPP) + MySQL (V1 DB 読み取り共用) + Node 26 + headless Edge 156
+
+※ 2026-11-08 以降、DB は V1 と共通化して *_v2 を廃止した。以下の「V2 複製 DB」に関する記述は当時の検証時点のもの。
 開発サーバー: http://127.0.0.1:8080 (php -S 127.0.0.1:8080 -t public scripts/dev-router.php)
 
 ## 自動テスト（すべて成功）

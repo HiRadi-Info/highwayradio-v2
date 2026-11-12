@@ -509,6 +509,11 @@ renderCase('detail', 'pages/detail', '/detail/E38-%E7%94%B1%E4%BB%81', [
 	'comments' => [
 		['name' => '名無し', 'date' => '2026/08/07', 'content_html' => 'テストコメントです。'],
 	],
+	'is_logged_in' => true,
+	'is_favorite' => true,
+	'favorite_count' => 4,
+	'login_url' => '/account/login',
+	'comment_endpoint' => '/api/comment',
 ], [
 	'<h1>由仁局</h1>',
 	'class="badge status-0"',
@@ -544,10 +549,13 @@ renderCase('detail', 'pages/detail', '/detail/E38-%E7%94%B1%E4%BB%81', [
 	'LineString',
 	'data-lat="42.895607"',
 	'data-lng="141.861831"',
+	'class="favorite-btn is-fav"',
+	'<span class="favorite-star" aria-hidden="true">★</span>',
+	'<span class="favorite-count">4</span>',
+	'class="comment-form"',
+	'name="comment-content"',
 ], [
-	'お気に入り',
 	'現地調査を追加',
-	'comment-form',
 	'<th>最終更新日</th>',
 	'https%3A%2F%2F',
 ]);
@@ -563,10 +571,12 @@ renderCase('detail-no-map', 'pages/detail', '/detail/E38-%E7%94%B1%E4%BB%81', [
 ], [
 	'<div class="detail-section full-width">',
 	'<h2>基本情報</h2>',
+	'コメントを投稿するには',
 ], [
 	'id="detail-map"',
 	'<h2>地図</h2>',
 	'class="main-side-container"',
+	'class="comment-form"',
 ]);
 
 $historyEntries = [
@@ -614,6 +624,7 @@ renderCase('history', 'pages/history', '/history/019e997a-1b49-799e-9c5d-938bd9f
 	'href="/detail/E38-%E7%94%B1%E4%BB%81"',
 	'詳細画面へ',
 	'class="history-container"',
+	'class="history-tabs"',
 	'class="history-content active"',
 	'id="history-h-1"',
 	'class="badge status-0"',
@@ -631,7 +642,6 @@ renderCase('history', 'pages/history', '/history/019e997a-1b49-799e-9c5d-938bd9f
 	'変更内容はありません。',
 ], [
 	'まだ更新履歴がありません。',
-	'history-tabs',
 ]);
 
 renderCase('history-empty', 'pages/history', '/history/019e997a-1b49-799e-9c5d-938bd9f1b65c', [

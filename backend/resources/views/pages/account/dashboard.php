@@ -38,18 +38,18 @@ if ($unread_notice_count > 0) {
 				<h2><i class="fa-solid fa-link"></i> リンク共有</h2>
 				<p>リンクを共有・管理することができます。</p>
 			</a>
-<?php if ($is_admin): ?>
-			<a href="<?= e($accountUrl . '/admin') ?>" class="tile admin">
-				<h2><i class="fa-solid fa-screwdriver-wrench"></i> 管理パネル</h2>
-				<p>管理者・モデレーターのみ操作可能</p>
-			</a>
-<?php endif; ?>
-<?php if ($is_notice_admin): ?>
-			<a href="<?= e($accountUrl . '/notice/admin') ?>" class="tile notice-admin">
-				<h2><i class="fa-solid fa-paper-plane"></i> お知らせ管理</h2>
-				<p>お知らせや障害情報を投稿できます。</p>
-			</a>
-<?php endif; ?>
+			<?php if ($is_admin): ?>
+				<a href="<?= e($accountUrl . '/admin') ?>" class="tile admin">
+					<h2><i class="fa-solid fa-screwdriver-wrench"></i> 管理パネル</h2>
+					<p>管理者・モデレーターのみ操作可能</p>
+				</a>
+			<?php endif; ?>
+			<?php if ($is_notice_admin): ?>
+				<a href="<?= e($accountUrl . '/notice/admin') ?>" class="tile notice-admin">
+					<h2><i class="fa-solid fa-paper-plane"></i> お知らせ管理</h2>
+					<p>お知らせや障害情報を投稿できます。</p>
+				</a>
+			<?php endif; ?>
 			<a href="<?= e(url('account.notice')) ?>" class="tile">
 				<h2><i class="fa-solid fa-info"></i> お知らせ</h2>
 				<p>最新情報やメンテナンスなど</p>
@@ -59,8 +59,8 @@ if ($unread_notice_count > 0) {
 				<h2><i class="fa-solid fa-question"></i> ヘルプ</h2>
 				<p>困った方はこちらを確認</p>
 			</a>
-			<a href="<?= e($accountUrl . '/logout') ?>" class="tile logout" data-transition="false">
+			<button type="button" class="tile logout" data-btn="logout">
 				<h2><i class="fa-solid fa-arrow-right-from-bracket"></i> ログアウト</h2>
 				<p>またのご利用をお待ちしております。</p>
-			</a>
+			</button>
 		</div>

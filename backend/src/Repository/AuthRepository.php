@@ -12,7 +12,7 @@ use Throwable;
 /**
  * 認証・アカウント系の DB アクセス（V1 src/router/Api/Act/** と src/router/Account/** の SQL を移植）。
  *
- * 書き込み先は V2 複製 DB（highwayradio_act_v2）と V2 data のみ。
+ * 書き込み先は V1 と共通の DB（highwayradio_act）と V2 data。
  * V1 の DB::getInstance()->transaction() の代わりに beginTransaction / commit / rollBack を使う。
  */
 final class AuthRepository

@@ -10,7 +10,7 @@ use App\Support\Uuid;
  * map（放送局）テーブルの書き込み・調査系クエリ。
  * V1 src/router/Api/Check/*.php / src/router/Api/Survey/Map.php / Reception.php の SQL を移植する。
  *
- * 書き込み先は V2 複製 DB（App\Database\Database::map()）。
+ * 書き込み先は V1 と共通の DB（App\Database\Database::map()）。
  */
 final class CheckRepository
 {

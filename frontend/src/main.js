@@ -20,6 +20,8 @@ if (Turbo?.config?.drive) {
    ============================================================ */
 
 const base = document.querySelector('meta[name="site-base"]')?.content ?? "";
+const meta = document.querySelector(`meta[name="site-is-develop"]`)?.content ?? "0";
+const isDevelop = meta === "1" ? true : false;
 
 /** V1 と同じ HTML エスケープ。JS 内で HTML を組み立てるときは必ず通す。 */
 function escHtml(value) {
@@ -131,6 +133,120 @@ function modalControl(show, title = "", body = "", loading = false, closable = t
 	if (loadingEl) loadingEl.style.display = loading ? "" : "none";
 }
 
+/* ============================================================
+   アカウント / 設定メニューのポップオーバー
+   （モーダルではなく、押したボタンの下に縦長のパネルを出す）
+   ============================================================ */
+
+let activeMenuPopover = null;
+let activeMenuAnchor = null;
+let accountMenuState = null;
+let accountMenuDragId = null;
+let accountMenuDragOver = null;
+
+function closeMenuPopover() {
+	if (activeMenuPopover) {
+		activeMenuPopover.remove();
+	}
+	activeMenuPopover = null;
+	activeMenuAnchor = null;
+	accountMenuState = null;
+	cleanupAccountMenuDrag();
+}
+
+function positionMenuPopover(popover, anchor) {
+	if (!popover || !anchor || !anchor.isConnected) {
+		closeMenuPopover();
+		return;
+	}
+	const vw = window.innerWidth;
+	const vh = window.innerHeight;
+	const margin = 6;
+
+	// ---------- モバイル: 画面中央にモーダル表示 ----------
+	if (vw <= 640) {
+		popover.style.left = "50%";
+		popover.style.right = "auto";
+		popover.style.top = "50%";
+		popover.style.bottom = "auto";
+		popover.style.transform = "translate(-50%, -50%)";
+		popover.style.width = Math.min(360, vw - 20) + "px";
+		popover.style.maxWidth = "calc(100vw - 20px)";
+		popover.style.maxHeight = "calc(100vh - 40px)";
+		popover.style.borderRadius = "16px";
+		return;
+	}
+
+	// ---------- デスクトップ: 従来通りボタン下にドロップダウン ----------
+	const rect = anchor.getBoundingClientRect();
+	popover.style.transform = "";               // ← モバイル用の transform を解除
+	popover.style.borderRadius = "";
+
+	const width = Math.min(340, vw - margin * 2);
+	popover.style.width = width + "px";
+	popover.style.maxWidth = "";
+
+	let left;
+	if (rect.width > width + margin * 2) {
+		left = rect.left + (rect.width - width) / 2;
+	} else if (rect.left + width <= vw - margin) {
+		left = rect.left;
+	} else {
+		left = rect.right - width;
+	}
+	left = Math.max(margin, Math.min(left, vw - width - margin));
+
+	const top = rect.bottom + margin;
+	popover.style.top = top + "px";
+	popover.style.bottom = "auto";
+	popover.style.left = left + "px";
+	popover.style.right = "auto";
+	popover.style.maxHeight = Math.max(180, vh - top - margin) + "px";
+}
+
+function openMenuPopover(anchor, title, body) {
+	if (!anchor) return;
+	closeMenuPopover();
+	const popover = document.createElement("div");
+	popover.className = "menu-popover";
+	popover.setAttribute("role", "dialog");
+	popover.setAttribute("aria-label", title);
+	/* html */
+	popover.innerHTML = `<div class="menu-popover-head"><span>${escHtml(title)}</span><button type="button" class="menu-popover-close" aria-label="閉じる"><i class="fa-solid fa-xmark"></i></button></div><div class="menu-popover-body">${body}</div>`;
+	document.body.appendChild(popover);
+	activeMenuPopover = popover;
+	activeMenuAnchor = anchor;
+	positionMenuPopover(popover, anchor);
+	popover.querySelector(".menu-popover-close")?.addEventListener("click", (event) => {
+		event.preventDefault();
+		closeMenuPopover();
+	});
+	requestAnimationFrame(() => positionMenuPopover(popover, anchor));
+}
+
+document.addEventListener("click", (event) => {
+	if (!activeMenuPopover) return;
+	const target = event.target;
+	if (!(target instanceof Element)) return;
+	if (activeMenuPopover.contains(target)) return;
+	if (target.closest('[data-btn="actMenu"], [data-btn="settingMenu"]')) return;
+	closeMenuPopover();
+});
+
+document.addEventListener("keydown", (event) => {
+	if (event.key === "Escape") closeMenuPopover();
+});
+
+window.addEventListener("resize", () => {
+	if (activeMenuPopover && activeMenuAnchor) positionMenuPopover(activeMenuPopover, activeMenuAnchor);
+});
+
+window.addEventListener("scroll", () => {
+	if (activeMenuPopover && activeMenuAnchor) positionMenuPopover(activeMenuPopover, activeMenuAnchor);
+}, true);
+
+document.addEventListener("turbo:before-render", closeMenuPopover);
+
 /** OK / キャンセルの確認モーダル（V1 modalConfirm 相当）。 */
 function modalConfirm(title = "", body = "", autoClose = true) {
 	if (document.fullscreenElement) {
@@ -157,6 +273,47 @@ function modalConfirm(title = "", body = "", autoClose = true) {
 	});
 }
 
+/**
+ * ログアウト（確認モーダル → API → 完了表示 → ログイン画面）。
+ * GET /account/logout は廃止し、ログアウトは POST /api/act/logout のみ。
+ */
+async function handleLogout() {
+	closeMenuPopover();
+	const ok = await modalConfirm("ログアウト","<p>アカウントからログアウトしますか？</p>");
+	if(!ok) return;
+
+	modalControl(true,"ログアウト",/* html */ `<p style="text-align:center;">ログアウトしています…</p>`,true,false);
+	try {
+		const response = await fetch(`${base}/api/act/logout`,{
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			credentials: "same-origin",
+			body: "{}",
+		});
+		const json = await response.json().catch(() => null);
+		if(!response.ok || !json?.status) {
+			throw new Error(`HTTP ${response.status}`);
+		}
+		
+		const isAccountPath = /^\/account(\/|$)/.test(location.pathname);
+
+		modalControl(true,"ログアウト",/* html */ `
+			<div style="text-align:center;">
+				<p>ログアウトしました。またのお越しをお待ちしております。</p>
+			</div>
+		`,false,!isAccountPath);
+		if(isAccountPath) {
+			window.setTimeout(() => {
+				location.href = `${base}/login`;
+			},1000);
+		}
+	} catch(error) {
+		console.error(error);
+		modalControl(false);
+		showAlert("ログアウトに失敗しました","error");
+	}
+}
+
 /** フッター等で使うバージョン表記（V1 と同じ「Ver x.y.z+--MAIN_JS」形式）。layout の meta から読む。 */
 function siteVersionLabel() {
 	const version = (document.querySelector('meta[name="site-version"]')?.content ?? "").trim();
@@ -164,9 +321,9 @@ function siteVersionLabel() {
 }
 
 /** 設定メニュー（ダークモード切替）。cookie を書いて再読み込みし、サーバーに dark.css を出させる。 */
-function openSettingsMenu() {
+function openSettingsMenu(anchor) {
 	const isDark = getThemeCookie() === "true";
-	modalControl(true, "設定", /* html */ `
+	openMenuPopover(anchor, "設定", /* html */ `
 		<div class="toggle-container">
 			<label class="toggle">
 				<input type="checkbox" class="darkmode-checkbox" ${isDark ? "checked" : ""}>
@@ -180,116 +337,401 @@ function openSettingsMenu() {
 	`);
 }
 
-/** アカウントメニュー（V1 js/main.js の [data-btn="actMenu"] ハンドラを移植）。 */
-async function openAccountMenu() {
-	modalControl(true, "アカウントメニュー", /* html */ `
-		<p style="text-align:center;">読み込んでいます...</p>
-	`, true);
+/* ============================================================
+   アカウントメニューのカスタマイズ
+   （カタログから select で追加し、ドラッグ / 矢印 / 削除で並べ替え）
+   ============================================================ */
+
+const ACCOUNT_MENU_API = "/api/act/account-menu";
+
+let accountMenuSaveQueue = Promise.resolve();
+
+function accountMenuIcon(icon) {
+	return '<i class="fa-solid ' + escHtml(icon) + '"></i>';
+}
+
+function accountMenuCatalogItem(state, id) {
+	return state.catalogById.get(id) ?? null;
+}
+
+function accountMenuHomeTileHtml(state) {
+	if (state.editMode) {
+		return '<div class="tile account-menu-fixed"><h3><i class="fa-solid fa-user"></i> アカウントホームへ <span class="account-menu-lock" title="このボタンは固定です"><i class="fa-solid fa-lock"></i></span></h3></div>';
+	}
+	return '<a href="' + escHtml(base) + '/account" class="tile account-menu-fixed"><h3><i class="fa-solid fa-user"></i> アカウントホームへ</h3></a>';
+}
+
+function accountMenuNormalTileHtml(item) {
+	const heading = "<h3>" + accountMenuIcon(item.icon) + " " + escHtml(item.label) + "</h3>";
+	if (item.action === "logout") {
+		return '<button type="button" class="tile logout" data-btn="logout">' + heading + "</button>";
+	}
+	return '<a href="' + escHtml(item.href) + '" class="tile">' + heading + "</a>";
+}
+
+function accountMenuEditRowHtml(state, id, index) {
+	const item = accountMenuCatalogItem(state, id);
+	if (!item) return "";
+	const isFirst = index === 0;
+	const isLast = index === state.items.length - 1;
+	const tools = [];
+	tools.push('<button type="button" class="account-menu-tool" data-amenu-action="up" aria-label="上へ移動" title="上へ移動"' + (isFirst ? " disabled" : "") + '><i class="fa-solid fa-arrow-up"></i></button>');
+	tools.push('<button type="button" class="account-menu-tool" data-amenu-action="down" aria-label="下へ移動" title="下へ移動"' + (isLast ? " disabled" : "") + '><i class="fa-solid fa-arrow-down"></i></button>');
+	tools.push('<button type="button" class="account-menu-tool account-menu-tool-danger" data-amenu-action="delete" aria-label="このボタンを削除" title="このボタンを削除"><i class="fa-solid fa-trash"></i></button>');
+	const lines = [];
+	lines.push('<div class="tile account-menu-item" draggable="true" data-amenu-id="' + escHtml(id) + '">');
+	lines.push('<div class="account-menu-item-head"><span class="account-menu-grip" aria-hidden="true"><i class="fa-solid fa-grip-vertical"></i></span><h3>' + accountMenuIcon(item.icon) + " " + escHtml(item.label) + "</h3></div>");
+	lines.push('<div class="account-menu-item-tools">' + tools.join("") + "</div>");
+	lines.push("</div>");
+	return lines.join("");
+}
+
+function accountMenuAddRowHtml(state) {
+	const available = state.catalog.filter(function (item) {
+		return state.items.indexOf(item.id) < 0;
+	});
+	const options = ['<option value="">メニューを選択...</option>'];
+	available.forEach(function (item) {
+		options.push('<option value="' + escHtml(item.id) + '">' + escHtml(item.label) + "</option>");
+	});
+	const disabled = available.length === 0;
+	const lines = [];
+	lines.push('<div class="account-menu-add-row">');
+	lines.push('<select class="input small" data-amenu-select aria-label="追加するメニュー"' + (disabled ? " disabled" : "") + ">" + options.join("") + "</select>");
+	lines.push('<button type="button" class="btn small blue" data-amenu-action="add"' + (disabled ? " disabled" : "") + '><i class="fa-solid fa-plus"></i> 追加</button>');
+	lines.push("</div>");
+	if (disabled) {
+		lines.push('<p class="account-menu-note">追加できるメニューはすべて追加済みです。</p>');
+	}
+	return lines.join("");
+}
+
+function accountMenuBodyHtml(state) {
+	const user = state.user;
+	const roleMap = {
+		4: ["管理者", "fa-crown"],
+		3: ["モデレーター", "fa-shield-halved"],
+		2: ["データ検査者", "fa-flask"],
+		1: ["情報提供者", "fa-newspaper"],
+		0: ["利用者", "fa-user"],
+	};
+	const role = roleMap[Number(user.role)] ?? roleMap[0];
+	const statusLabel = {
+		"-2": "BAN",
+		"-1": "警告",
+		"0": "利用中",
+		"1": "未認証",
+	}[String(user.status)] ?? "不明";
+	const lines = [];
+	if (state.totpPending) {
+		lines.push('<div class="alert2 warning" style="text-align:left;"><i class="fa-solid fa-shield-halved"></i> 二要素認証が未完了です。認証を完了するまで、コメントの投稿など一部の機能はご利用いただけません。<a href="' + escHtml(base) + '/account/totp" class="btn blue" style="display:block;margin-top:8px;"><i class="fa-solid fa-shield-halved"></i> 認証を完了する</a></div>');
+	}
+	lines.push('<div style="text-align:center;"><img src="' + escHtml(base) + '/api/act/img?id=' + encodeURIComponent(String(user.user_id ?? "")) + '" style="width:64px;height:64px;border-radius:50%;" alt="' + escHtml(String(user.name ?? "")) + '"><h3>' + escHtml(String(user.name ?? "")) + '</h3><i class="fa-solid ' + escHtml(role[1]) + '"></i> ' + escHtml(role[0]) + '<br><i class="fa-solid fa-coins"></i> ' + escHtml(String(user.point ?? 0)) + ' pt<br><i class="fa-solid fa-circle-info"></i> ' + escHtml(statusLabel) + '<br></div>');
+	lines.push("<hr>");
+	lines.push('<div class="account-menu-editbar">');
+	if (state.editMode) {
+		lines.push('<span class="account-menu-editbar-title"><i class="fa-solid fa-pen"></i> メニューを編集</span>');
+		lines.push('<button type="button" class="btn small green account-menu-done" data-amenu-action="done"><i class="fa-solid fa-check"></i> 完了</button>');
+	} else {
+		lines.push('<button type="button" class="btn small account-menu-edit-btn" data-amenu-action="edit" aria-label="メニューを編集" title="メニューを編集"><i class="fa-solid fa-pen"></i></button>');
+	}
+	lines.push("</div>");
+	if (state.catalog.length === 0) {
+		lines.push('<p class="account-menu-error" role="alert"><i class="fa-solid fa-circle-exclamation"></i> メニュー項目を読み込めませんでした。ページを再読み込みしてください。</p>');
+	}
+	if (state.editMode && state.catalog.length > 0) {
+		lines.push('<p class="account-menu-edit-hint"><i class="fa-solid fa-circle-info"></i> 追加したいメニューを選んで「追加」を押してください。追加済みのボタンはドラッグ・矢印・削除で並べ替え・削除できます。</p>');
+		lines.push(accountMenuAddRowHtml(state));
+	}
+	lines.push('<div class="tile-container' + (state.editMode ? " is-editing" : "") + '">');
+	lines.push(accountMenuHomeTileHtml(state));
+	if (state.editMode) {
+		if (state.items.length === 0) {
+			lines.push('<p class="account-menu-empty">' + (state.catalog.length > 0 ? "追加されたボタンはありません。上の選択欄から追加してください。" : "追加できるメニューがありません。") + '</p>');
+		} else {
+			state.items.forEach(function (id, index) {
+				lines.push(accountMenuEditRowHtml(state, id, index));
+			});
+		}
+	} else {
+		state.items.forEach(function (id) {
+			const item = accountMenuCatalogItem(state, id);
+			if (item) {
+				lines.push(accountMenuNormalTileHtml(item));
+			}
+		});
+	}
+	lines.push("</div>");
+	if (state.editMode) {
+		lines.push('<div class="account-menu-toolbar"><button type="button" class="btn light" data-amenu-action="reset"><i class="fa-solid fa-rotate-left"></i> 既定に戻す</button></div>');
+	}
+	return lines.join("");
+}
+
+function renderAccountMenu(state) {
+	const popover = activeMenuPopover;
+	if (!popover) return;
+	const body = popover.querySelector(".menu-popover-body");
+	if (!body) return;
+	const scrollTop = body.scrollTop;
+	body.innerHTML = accountMenuBodyHtml(state);
+	body.scrollTop = scrollTop;
+}
+
+/** サーバーから返るカタログを検証する（表示名・アイコン・リンク先は固定値）。 */
+function normalizeAccountMenuCatalog(raw) {
+	if (!Array.isArray(raw)) return [];
+	const catalog = [];
+	const seen = new Set();
+	raw.forEach(function (item) {
+		if (!item || typeof item !== "object") return;
+		const id = String(item.id ?? "");
+		const label = String(item.label ?? "");
+		const icon = String(item.icon ?? "");
+		const action = item.action === "logout" ? "logout" : "";
+		const href = action === "logout" ? "" : String(item.href ?? "");
+		if (id === "" || seen.has(id) || label === "" || !/^fa-[a-z0-9-]{1,40}$/.test(icon)) return;
+		if (action !== "logout" && href.charAt(0) !== "/") return;
+		seen.add(id);
+		catalog.push({ id: id, label: label, icon: icon, href: href, action: action });
+	});
+	return catalog;
+}
+
+/** 保存済み ID 配列を、カタログに存在する ID だけに絞る。 */
+function normalizeAccountMenuIds(raw, catalogById) {
+	if (!Array.isArray(raw)) return [];
+	const ids = [];
+	raw.forEach(function (value) {
+		const id = String(value ?? "");
+		if (id !== "" && catalogById.has(id) && ids.indexOf(id) < 0) {
+			ids.push(id);
+		}
+	});
+	return ids;
+}
+
+/** 保存は直列化する（連続操作で順序が入れ替わらないようにする）。 */
+function queueAccountMenuSave(state) {
+	const payload = JSON.stringify({ items: state.items.slice() });
+	accountMenuSaveQueue = accountMenuSaveQueue.then(function () {
+		return fetch(base + ACCOUNT_MENU_API, {
+			method: "PUT",
+			headers: { "Content-Type": "application/json" },
+			credentials: "same-origin",
+			body: payload,
+		}).then(function (response) {
+			return response.json().catch(function () {
+				return null;
+			}).then(function (json) {
+				if (!response.ok || !json || json.status !== true) {
+					throw new Error("HTTP " + response.status);
+				}
+				return true;
+			});
+		});
+	}).catch(function (error) {
+		console.error(error);
+		showAlert("アカウントメニューの保存に失敗しました。");
+		return false;
+	});
+	return accountMenuSaveQueue;
+}
+
+async function handleAccountMenuAction(action,button) {
+	const state = accountMenuState;
+	if(!state) return;
+
+	if(action === "edit") {
+		state.editMode = true;
+		renderAccountMenu(state);
+		return;
+	}
+	if(action === "done") {
+		state.editMode = false;
+		renderAccountMenu(state);
+		return;
+	}
+	if(action === "add") {
+		const select = activeMenuPopover?.querySelector("[data-amenu-select]");
+		if (!(select instanceof HTMLSelectElement)) return;
+		const id = select.value;
+		if (id === "" || state.items.indexOf(id) >= 0 || !state.catalogById.has(id)) return;
+		state.items.push(id);
+		renderAccountMenu(state);
+		await queueAccountMenuSave(state);
+		return;
+	}
+	if(action === "reset") {
+		if(!await modalConfirm("確認",/* html */ `
+			<p style="text-align: center;">アカウントメニューを既定に戻しますか？</p>
+		`)) return;
+
+		state.items = state.defaults.slice();
+		renderAccountMenu(state);
+		await queueAccountMenuSave(state);
+		return;
+	}
+
+	const row = button.closest("[data-amenu-id]");
+	const id = row?.dataset.amenuId ?? "";
+	const index = state.items.indexOf(id);
+	if(index < 0) return;
+
+	if(action === "up" || action === "down") {
+		const next = index + (action === "up" ? -1 : 1);
+		if(next < 0 || next >= state.items.length) return;
+
+		const moved = state.items.splice(index,1)[0];
+		state.items.splice(next,0,moved);
+		renderAccountMenu(state);
+		await queueAccountMenuSave(state);
+		return;
+	}
+	if(action === "delete") {
+		state.items.splice(index, 1);
+		renderAccountMenu(state);
+		await queueAccountMenuSave(state);
+	}
+}
+
+/** アカウントメニュー（V1 js/main.js の [data-btn="actMenu"] ハンドラを移植＋カスタマイズ）。 */
+async function openAccountMenu(anchor) {
+	openMenuPopover(anchor, "アカウントメニュー", /* html */ '<p style="text-align:center;">読み込んでいます...</p>');
 
 	try {
-		const response = await fetch(`${base}/api/act/info`, { credentials: "same-origin" });
-		const json = await response.json().catch(() => ({}));
+		const responses = await Promise.all([
+			fetch(base + "/api/act/info", { credentials: "same-origin" }),
+			fetch(base + ACCOUNT_MENU_API, { credentials: "same-origin" }).catch(function () {
+				return null;
+			}),
+		]);
+		const response = responses[0];
+		const menuResponse = responses[1];
+		const json = await response.json().catch(function () {
+			return {};
+		});
 
 		// ゲスト（未ログイン）: HTTP 401/403 または code -1
 		if (response.status === 401 || response.status === 403 || json.code === -1) {
-			modalControl(true, "アカウントメニュー", /* html */ `
-				<div style="text-align:center;">
-					<p><i class="fa-solid fa-circle-exclamation text-orange"></i> アカウントにログインしていません。</p>
-					<a href="${base}/account/login" class="btn blue">
-						<i class="fa-solid fa-arrow-right-to-bracket"></i> ログイン
-					</a>
-					<br>
-					<a href="${base}/account/signup" class="btn outline blue" style="margin-top:8px;">
-						<i class="fa-solid fa-user-plus"></i> 新規登録
-					</a>
-				</div>
-			`);
+			openMenuPopover(anchor, "アカウントメニュー", /* html */ '<div style="text-align:center;"><p><i class="fa-solid fa-circle-exclamation text-orange"></i> アカウントにログインしていません。</p><a href="' + escHtml(base) + '/account/login" class="btn blue"><i class="fa-solid fa-arrow-right-to-bracket"></i> ログイン</a><br><a href="' + escHtml(base) + '/account/signup" class="btn outline blue" style="margin-top:8px;"><i class="fa-solid fa-user-plus"></i> 新規登録</a></div>');
 			return;
 		}
 
 		if (json.status !== true || !json.data) {
-			throw new Error(`API Error (code: ${json.code ?? response.status})`);
+			throw new Error("API Error (code: " + (json.code ?? response.status) + ")");
 		}
 
-		const user = json.data;
-		const totpPending = json.totp_pending === true;
-		const roleMap = {
-			4: ["管理者", "fa-crown"],
-			3: ["モデレーター", "fa-shield-halved"],
-			2: ["データ検査者", "fa-flask"],
-			1: ["情報提供者", "fa-newspaper"],
-			0: ["利用者", "fa-user"],
+		let menuJson = null;
+		if (menuResponse && menuResponse.ok) {
+			menuJson = await menuResponse.json().catch(function () {
+				return null;
+			});
+		}
+
+		const catalog = normalizeAccountMenuCatalog(menuJson ? menuJson.catalog : null);
+		const catalogById = new Map(catalog.map(function (item) {
+			return [item.id, item];
+		}));
+		const defaults = normalizeAccountMenuIds(menuJson ? menuJson.defaults : null, catalogById);
+		const items = menuJson && Array.isArray(menuJson.items)
+			? normalizeAccountMenuIds(menuJson.items, catalogById)
+			: defaults.slice();
+
+		const state = {
+			user: json.data,
+			totpPending: json.totp_pending === true,
+			catalog: catalog,
+			catalogById: catalogById,
+			items: items,
+			defaults: defaults.length > 0 ? defaults : items.slice(),
+			editMode: false,
 		};
-		const role = roleMap[Number(user.role)] ?? roleMap[0];
-		const statusLabel = {
-			"-2": "BAN",
-			"-1": "警告",
-			"0": "利用中",
-			"1": "未認証",
-		}[String(user.status)] ?? "不明";
-		const userId = encodeURIComponent(String(user.user_id ?? ""));
-		const point = escHtml(String(user.point ?? 0));
-
-		const tileList = [
-			/* html */ `
-				<a href="${base}/account" class="tile">
-					<h3><i class="fa-solid fa-user"></i> アカウントホームへ</h3>
-				</a>`,
-			/* html */ `
-				<a href="${base}/account/info" class="tile">
-					<h3><i class="fa-solid fa-address-card"></i> ユーザー情報</h3>
-				</a>`,
-		];
-		if (Number(user.role) >= 3) {
-			tileList.push(/* html */ `
-				<a href="${base}/account/admin" class="tile">
-					<h3><i class="fa-solid fa-shield-halved"></i> 管理画面へ</h3>
-				</a>`);
-		}
-		if (Number(user.role) >= 2) {
-			tileList.push(/* html */ `
-				<a href="${base}/account/notice/admin" class="tile">
-					<h3><i class="fa-solid fa-bullhorn"></i> お知らせ管理</h3>
-				</a>`);
-		}
-		tileList.push(/* html */ `
-			<a href="${base}/account/logout" class="tile logout" data-transition="false">
-				<h3><i class="fa-solid fa-arrow-right-from-bracket"></i> ログアウト</h3>
-			</a>`);
-
-		modalControl(true, "アカウントメニュー", /* html */ `
-			${totpPending ? /* html */ `
-			<div class="alert2 warning" style="text-align:left;">
-				<i class="fa-solid fa-shield-halved"></i> 二要素認証が未完了です。認証を完了するまで、コメントの投稿など一部の機能はご利用いただけません。
-				<a href="${base}/account/totp" class="btn blue" style="display:block;margin-top:8px;">
-					<i class="fa-solid fa-shield-halved"></i> 認証を完了する
-				</a>
-			</div>` : ""}
-			<div style="text-align:center;">
-				<img src="${base}/api/act/img?id=${userId}"
-					style="width:64px;height:64px;border-radius:50%;"
-					alt="${escHtml(String(user.name ?? ""))}">
-				<h3>${escHtml(String(user.name ?? ""))}</h3>
-				<i class="fa-solid ${role[1]}"></i> ${role[0]}<br>
-				<i class="fa-solid fa-coins"></i> ${point} pt<br>
-				<i class="fa-solid fa-circle-info"></i> ${statusLabel}<br>
-			</div>
-			<hr>
-			<div class="tile-container">
-				${tileList.join("")}
-			</div>
-		`);
+		openMenuPopover(anchor, "アカウントメニュー", accountMenuBodyHtml(state));
+		accountMenuState = state;
 	} catch (error) {
 		console.error(error);
 		showAlert("アカウントデータの取得に失敗しました。");
-		modalControl(true, "アカウントメニュー", /* html */ `
-			<p style="text-align:center;">
-				<i class="fa-solid fa-circle-xmark text-red"></i>
-				エラーが発生しました。
-			</p>
-		`);
+		openMenuPopover(anchor, "アカウントメニュー", /* html */ '<p style="text-align:center;"><i class="fa-solid fa-circle-xmark text-red"></i> エラーが発生しました。</p>');
 	}
 }
+
+document.addEventListener("click", function (event) {
+	const target = event.target;
+	if (!(target instanceof Element) || !activeMenuPopover) return;
+	const button = target.closest("[data-amenu-action]");
+	if (!button || !activeMenuPopover.contains(button)) return;
+	event.preventDefault();
+	handleAccountMenuAction(button.getAttribute("data-amenu-action") || "", button).catch(function (error) {
+		console.error(error);
+	});
+});
+
+function cleanupAccountMenuDrag() {
+	document.querySelectorAll(".account-menu-item.is-dragging, .account-menu-item.drag-over").forEach(function (element) {
+		element.classList.remove("is-dragging", "drag-over");
+	});
+	accountMenuDragId = null;
+	accountMenuDragOver = null;
+}
+
+document.addEventListener("dragstart", function (event) {
+	if (!accountMenuState || !accountMenuState.editMode) return;
+	const target = event.target;
+	if (!(target instanceof Element)) return;
+	const row = target.closest("[data-amenu-id]");
+	if (!row || !activeMenuPopover || !activeMenuPopover.contains(row) || row.getAttribute("draggable") !== "true") return;
+	accountMenuDragId = row.getAttribute("data-amenu-id");
+	if (!accountMenuDragId) return;
+	row.classList.add("is-dragging");
+	if (event.dataTransfer) {
+		event.dataTransfer.effectAllowed = "move";
+		try {
+			event.dataTransfer.setData("text/plain", accountMenuDragId);
+		} catch (error) {
+			// 一部ブラウザでは setData が制限されるが、並べ替え自体は動く
+		}
+	}
+});
+
+document.addEventListener("dragover", function (event) {
+	if (!accountMenuDragId) return;
+	const target = event.target;
+	if (!(target instanceof Element)) return;
+	const row = target.closest("[data-amenu-id]");
+	if (!row || !activeMenuPopover || !activeMenuPopover.contains(row)) return;
+	event.preventDefault();
+	if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+	if (accountMenuDragOver && accountMenuDragOver !== row) accountMenuDragOver.classList.remove("drag-over");
+	row.classList.add("drag-over");
+	accountMenuDragOver = row;
+});
+
+document.addEventListener("drop", function (event) {
+	if (!accountMenuDragId) return;
+	const target = event.target;
+	const row = target instanceof Element ? target.closest("[data-amenu-id]") : null;
+	if (!row || !activeMenuPopover || !activeMenuPopover.contains(row)) {
+		cleanupAccountMenuDrag();
+		return;
+	}
+	event.preventDefault();
+	const state = accountMenuState;
+	const draggedId = accountMenuDragId;
+	if (state && draggedId) {
+		const from = state.items.indexOf(draggedId);
+		const to = state.items.indexOf(row.getAttribute("data-amenu-id") || "");
+		if (from >= 0 && to >= 0 && from !== to) {
+			const moved = state.items.splice(from, 1)[0];
+			state.items.splice(to, 0, moved);
+			renderAccountMenu(state);
+			void queueAccountMenuSave(state);
+		}
+	}
+	cleanupAccountMenuDrag();
+});
+
+document.addEventListener("dragend", cleanupAccountMenuDrag);
 
 /** 検索: 色・アイコンの説明（views の <template id="searchIconHelpTemplate"> を使う）。 */
 function openSearchIconHelp() {
@@ -903,26 +1345,31 @@ function createBaseMaps() {
 			subdomains: "abc",
 			maxZoom: 20,
 			maxNativeZoom: 19,
+			referrerPolicy: "strict-origin-when-cross-origin",
 		}),
 		"地理院地図": L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png", {
 			attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a>',
 			maxZoom: 20,
 			maxNativeZoom: 18,
+			referrerPolicy: "strict-origin-when-cross-origin",
 		}),
 		"地理院地図 航空写真": L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg", {
 			attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">国土地理院</a>',
 			maxZoom: 20,
 			maxNativeZoom: 18,
+			referrerPolicy: "strict-origin-when-cross-origin",
 		}),
 		"Google マップ": L.tileLayer("https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}", {
 			attribution: '&copy; <a href="https://developers.google.com/maps/documentation" target="_blank">Google</a>',
 			maxZoom: 20,
 			maxNativeZoom: 19,
+			referrerPolicy: "strict-origin-when-cross-origin",
 		}),
 		"Google 航空写真": L.tileLayer("https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}", {
 			attribution: '&copy; <a href="https://developers.google.com/maps/documentation" target="_blank">Google</a>',
 			maxZoom: 20,
 			maxNativeZoom: 20,
+			referrerPolicy: "strict-origin-when-cross-origin",
 		}),
 	};
 }
@@ -2180,7 +2627,7 @@ function ensureAccountAuthScript() {
 	if (document.querySelector('script[src*="account-auth.js"]')) return;
 	window.__highwayradioAccountAuthLoaded = true;
 	const script = document.createElement("script");
-	script.src = `${base}/js/account-auth.js`;
+	script.src = `${base}/js/${isDevelop}/account-auth.js`;
 	script.defer = true;
 	document.head.appendChild(script);
 }
@@ -2300,7 +2747,7 @@ document.addEventListener("click", (event) => {
 	const settingButton = target.closest('[data-btn="settingMenu"]');
 	if (settingButton) {
 		event.preventDefault();
-		openSettingsMenu();
+		openSettingsMenu(settingButton);
 		document.querySelector('[data-btn="remove-latlng"]')?.addEventListener("click", async (event) => {
 			// モーダル内で body を書き換えるため、イベントが背景クリック判定へ届いて閉じるのを防ぐ
 			event.preventDefault();
@@ -2317,11 +2764,19 @@ document.addEventListener("click", (event) => {
 		return;
 	}
 
-	// アカウントメニュー（V2 準備中）
+	// ログアウト（確認モーダル → POST /api/act/logout → ログイン画面）
+	const logoutButton = target.closest('[data-btn="logout"]');
+	if (logoutButton) {
+		event.preventDefault();
+		handleLogout();
+		return;
+	}
+
+	// アカウントメニュー
 	const accountButton = target.closest('[data-btn="actMenu"]');
 	if (accountButton) {
 		event.preventDefault();
-		openAccountMenu();
+		openAccountMenu(accountButton);
 		return;
 	}
 

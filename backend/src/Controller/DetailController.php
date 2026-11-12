@@ -3,12 +3,15 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Config;
 use App\Data\PrefData;
 use App\Data\StatusData;
 use App\Http\Request;
 use App\Http\Response;
+use App\Repository\AuthRepository;
 use App\Repository\CommentRepository;
 use App\Repository\DetailRepository;
+use App\Repository\EditHistoryRepository;
 use App\Repository\StationRepository;
 use App\Repository\UserRepository;
 use App\Routing\Route;
@@ -20,6 +23,7 @@ use App\Support\GeoLine;
 use App\Support\StationPresenter;
 use App\Support\StatusPanel;
 use App\Support\UserPrivacy;
+use App\Support\Auth;
 use App\View\View;
 
 /**
@@ -39,7 +43,12 @@ final class DetailController
 			throw new RouteNotFoundException('放送局が見つかりません: ' . $id);
 		}
 
+		$jsPath = Config::isDevelop() ? "dev" : "minify";
+
 		$stationId = (string) $station['id'];
+		$authUser = Auth::user();
+		$authUserId = $authUser !== null ? (string) $authUser['id'] : null;
+		$editData = EditHistoryRepository::editors($stationId, 15);
 		$statusInt = (int) $station['status'];
 		$dataStatusInt = (int) $station['data_status'];
 		$roadName = (string) ($station['road_name'] ?? '');
@@ -121,7 +130,42 @@ final class DetailController
 			),
 			'surveys' => $this->buildSurveys($stationId),
 			'comments' => $this->buildComments($stationId),
+			'edit_users' => $this->editorRows($editData['users']),
+			'edit_users_more' => $editData['more'],
+			'is_logged_in' => $authUser !== null,
+			'is_favorite' => $authUserId !== null && AuthRepository::isFavorite($authUserId, $stationId),
+			'favorite_count' => AuthRepository::getFavoriteCount($stationId),
+			'login_url' => url('account.login'),
+			'comment_endpoint' => url('api.comment.create'),
+			'page_scripts' => [static_url("js/".$jsPath."/detail.js")],
+			"edit_url" => $authUser !== null ? "/account/check/edit?id=".$stationId : null,
 		]);
+	}
+
+	/**
+	 * 編集者アバターの表示データ（V1 Detail.php の edit-avatars 相当）。
+	 *
+	 * @param list<array<string,mixed>> $rows EditHistoryRepository::editors() の users
+	 * @return list<array{user_id:string,name:string,hidden:bool,img_url:string,user_url:string}>
+	 */
+	private function editorRows(array $rows): array
+	{
+		$result = [];
+		foreach ($rows as $row) {
+			$userId = (string) ($row['user_id'] ?? '');
+			if ($userId === '') {
+				continue;
+			}
+			$hidden = (bool) ($row['hidden'] ?? true);
+			$result[] = [
+				'user_id' => $userId,
+				'name' => $hidden ? '非公開ユーザー' : (string) ($row['name'] ?? ''),
+				'hidden' => $hidden,
+				'img_url' => url('api.act.img', ['id' => $userId]),
+				'user_url' => url('user', ['user_id' => $userId]),
+			];
+		}
+		return $result;
 	}
 
 	/**

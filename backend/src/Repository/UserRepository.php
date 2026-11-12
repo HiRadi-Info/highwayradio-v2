@@ -137,4 +137,34 @@ final class UserRepository
 			'page_count' => $pageCount,
 		];
 	}
+
+	/**
+	 * ユーザーカード（GET /api/user）用。内部ID（UUID）または外部 user_id で引く。
+	 *
+	 * @return array{id:string,user_id:string,name:string,point:int,role:int}|null
+	 */
+	public static function findCardByKey(string $key): ?array
+	{
+		$key = trim($key);
+		if ($key === '') {
+			return null;
+		}
+		$uuidPattern = '~^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$~i';
+		$sql = preg_match($uuidPattern, $key) === 1
+			? 'SELECT id, user_id, name, point, role FROM users WHERE id = ? LIMIT 1'
+			: 'SELECT id, user_id, name, point, role FROM users WHERE user_id = ? LIMIT 1';
+		$stmt = Database::act()->prepare($sql);
+		$stmt->execute([$key]);
+		$row = $stmt->fetch();
+		if (!is_array($row)) {
+			return null;
+		}
+		return [
+			'id' => (string) $row['id'],
+			'user_id' => (string) $row['user_id'],
+			'name' => (string) $row['name'],
+			'point' => (int) ($row['point'] ?? 0),
+			'role' => (int) ($row['role'] ?? 0),
+		];
+	}
 }

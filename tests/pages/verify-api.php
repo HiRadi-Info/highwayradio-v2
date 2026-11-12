@@ -4,7 +4,7 @@ declare(strict_types=1);
 /**
  * V1 互換 /api/* の回帰テスト（HTTP）。
  * 使い方: php tests/pages/verify-api.php [baseUrl]
- * 事前条件: 検証サーバー稼働 + highwayradio_act_v2 に test-account ユーザーが存在。
+ * 事前条件: 検証サーバー稼働 + highwayradio_act（V1 と共通）に test-account ユーザーが存在。
  */
 
 $base = rtrim((string) ($argv[1] ?? 'http://127.0.0.1:8082'), '/');

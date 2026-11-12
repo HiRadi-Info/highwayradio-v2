@@ -17,7 +17,7 @@ final class NotificationRepository
 	public const TYPES = ['role_change', 'comment_reply', 'favorite', 'point', 'docs_invite'];
 
 	/**
-	 * 通知テーブルが無ければ作る（V1 ensureNotificationsTable 相当。V2 複製 DB のみ）。
+	 * 通知テーブルが無ければ作る（V1 ensureNotificationsTable 相当。DB は V1 と共通）。
 	 */
 	public static function ensureTable(): void
 	{

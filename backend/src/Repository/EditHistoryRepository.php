@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Support\UserPrivacy;
 use PDO;
 use Throwable;
 
@@ -65,6 +66,74 @@ final class EditHistoryRepository
 			];
 		}
 		return $result;
+	}
+
+	/**
+	 * 編集者一覧（V1 src/function.php の getEditUsers() 相当）。
+	 * 新しい順に最大 $limit 人。表示名は公開設定に従い、非公開なら null。
+	 *
+	 * @return array{users:list<array{user:string,count:int,last_edit:string,name:?string,user_id:string,hidden:bool}>,more:bool}
+	 */
+	public static function editors(string $mapId, int $limit = 15): array
+	{
+		$empty = ['users' => [], 'more' => false];
+		if (!self::isValidId($mapId)) {
+			return $empty;
+		}
+		$file = self::dbPath($mapId);
+		if (!is_file($file)) {
+			return $empty;
+		}
+
+		try {
+			$pdo = new PDO('sqlite:' . $file, null, null, self::readOnlyOptions());
+			$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+			$pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+			$limit = max(1, $limit);
+			$rows = $pdo->query(
+				'SELECT user, COUNT(*) AS count, MAX(created_at) AS last_edit'
+				. ' FROM edits GROUP BY user ORDER BY last_edit DESC LIMIT ' . ($limit + 1)
+			)->fetchAll();
+		} catch (Throwable $e) {
+			error_log('EditHistoryRepository editors error: ' . $e->getMessage());
+			return $empty;
+		}
+
+		$more = count($rows) > $limit;
+		$rows = array_slice($rows, 0, $limit);
+
+		$userIds = [];
+		foreach ($rows as $row) {
+			$userId = (string) ($row['user'] ?? '');
+			if ($userId !== '') {
+				$userIds[] = $userId;
+			}
+		}
+		$users = $userIds !== [] ? UserRepository::findByIds($userIds) : [];
+
+		$result = [];
+		foreach ($rows as $row) {
+			$userId = (string) ($row['user'] ?? '');
+			$user = $userId !== '' ? ($users[$userId] ?? null) : null;
+			$hidden = true;
+			$name = null;
+			if ($user !== null) {
+				$hidden = UserPrivacy::isHidden($userId);
+				if (!$hidden) {
+					$name = (string) ($user['name'] ?? '');
+				}
+			}
+			$result[] = [
+				'user' => $userId,
+				'count' => (int) ($row['count'] ?? 0),
+				'last_edit' => (string) ($row['last_edit'] ?? ''),
+				'name' => $name,
+				'user_id' => $user !== null ? (string) ($user['user_id'] ?? '') : '',
+				'hidden' => $hidden,
+			];
+		}
+
+		return ['users' => $result, 'more' => $more];
 	}
 
 	/**

@@ -39,7 +39,7 @@ $currentYear = (string) (new \DateTimeImmutable('now', new \DateTimeZone('Asia/T
 						<li><a href="https://jexco.cloudfree.jp/" rel="noopener noreferrer" target="_blank">JEXCO高速（Minecraft高速道路会社） <i class="fa-solid fa-arrow-up-right-from-square"></i></a></li>
 					</ul>
 					<div class="copyright">
-						&copy; 2025-<?= e($currentYear) ?> 𛃤ー / yu-., &copy; 2026 ハイウェイラジオ 情報まとめ.<br>
+						&copy; 2017-<?= e($currentYear) ?> 𛃤ー / yu-, &copy; 2018-2026 JEXCO, &copy; 2026 ハイウェイラジオ 情報まとめ.<br>
 						<i><a href="<?= e($base . '/logo/highway') ?>" class="a-license" data-btn="nexco-license" data-transition="false">各高速道路会社ロゴに関するライセンス情報はこちらから</a></i>
 					</div>
 				</div>

@@ -10,7 +10,7 @@ use App\Support\Uuid;
  * detail（現地調査）テーブル・受信報告テーブルの書き込みと、data/internal のカウンタ更新。
  * V1 src/router/Api/Survey/Form.php / Reception/*.php / src/function.php の updateStatusCount を移植する。
  *
- * 書き込み先は V2 複製 DB（App\Database\Database::detail()）と V2 data。
+ * 書き込み先は V1 と共通の DB（App\Database\Database::detail()）と V2 data。
  */
 final class SurveyRepository
 {

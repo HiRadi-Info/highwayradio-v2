@@ -848,7 +848,8 @@
 		return L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
 			attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors',
 			subdomains: "abc", maxZoom: 20, maxNativeZoom: 19,
-			detectRetina: true
+			detectRetina: true,
+			referrerPolicy: "strict-origin-when-cross-origin",
 		});
 	}
 
@@ -2864,7 +2865,10 @@
 		}
 
 		$("#setClear").addEventListener("click", async () => {
-			if(!confirm("キャッシュ（放送局一覧・キュー・録音）をすべて削除しますか？")) return;
+			if(!await modalConfirm("確認",/* html */ `
+				<p style="text-align: center;">キャッシュ（放送局一覧・キュー・録音）をすべて削除しますか？</p>
+			`)) return;
+
 			const db = await idbOpen();
 			await Promise.all(["kv", "queue", "recordings"].map(store => new Promise(res => {
 				const tx = db.transaction(store, "readwrite");

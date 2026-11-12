@@ -12,7 +12,7 @@ use Throwable;
  * 管理パネル（/account/admin/*）のデータアクセス。
  *
  * V1 src/router/Account/Admin.php と V1 src/router/Api/Admin/* の SQL・ファイル操作を移植する。
- * DB は V2 複製 DB（highwayradio_*_v2）、ファイルは V2 の data ディレクトリのみを扱う。
+ * DB は V1 と共通（highwayradio_*）、ファイルは V2 の data ディレクトリのみを扱う。
  */
 final class AdminRepository
 {

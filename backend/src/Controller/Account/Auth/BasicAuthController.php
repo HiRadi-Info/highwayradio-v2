@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controller\Account\Auth;
 
 use App\App;
+use App\Config;
 use App\Http\Request;
 use App\Http\Response;
 use App\Repository\AuthRepository;
@@ -26,6 +27,15 @@ final class BasicAuthController
 	#[Route('/account/basic-auth', name: 'account.basic-auth', methods: ['GET'])]
 	public function __invoke(Request $request): Response
 	{
+		// Turbo の先読み（hover だけで GET される）に 401 + WWW-Authenticate を返すと、
+		// ブラウザが Basic 認証ダイアログを表示してしまう。先読みには本文もチャレンジも返さない。
+		$purpose = strtolower((string) ($request->header('X-Sec-Purpose') ?? $request->header('Sec-Purpose') ?? $request->header('Purpose') ?? ''));
+		if (str_contains($purpose, 'prefetch')) {
+			return Response::noContent()
+				->withHeader('Cache-Control', 'no-store')
+				->withHeader('Vary', 'X-Sec-Purpose');
+		}
+
 		$base = App::basePath();
 
 		// ログイン済みなら /account（TOTP 未認証なら /account/totp）へ
@@ -80,7 +90,7 @@ final class BasicAuthController
 				'title' => '',
 				'show_title' => false,
 				'state' => 'redirect',
-				'page_scripts' => [$base . '/js/act.js'],
+				'page_scripts' => [$base."/js/".self::jsPath()."/act.js"],
 			])->withHeader('Location', $base . '/account/totp');
 		} catch (Throwable $e) {
 			// V1 と同じ: 例外時は JSON（code 1 + err）で 400
@@ -97,9 +107,14 @@ final class BasicAuthController
 	{
 		return View::render('pages/account/auth/unauthorized', [
 			'title' => '401 Unauthorized',
-			'page_scripts' => [App::basePath() . '/js/act.js'],
+			'page_scripts' => [App::basePath()."/js/".self::jsPath()."/act.js"],
 		])
 			->withStatus(401)
 			->withHeader('WWW-Authenticate', 'Basic realm="' . self::REALM . '"');
+	}
+
+	private static function jsPath(): string
+	{
+		return Config::isDevelop() ? "dev" : "minify";
 	}
 }

@@ -55,7 +55,7 @@ $notices = is_array($notices ?? null) ? $notices : [];
 					<h3><i class="fa-brands fa-twitter"></i> Twitter</h3>
 					<p><strong>公式アカウント</strong>です。</p>
 				</a>
-				<a href="<?= e($base . '/app/mobile/') ?>" class="tile">
+				<a href="<?= e($base . '/app/mobile/') ?>" target="_blank" rel="noopener noreferrer" class="tile">
 					<h3><i class="fa-solid fa-map-location-dot"></i> ハイウェイラジオ 受信マップ</h3>
 					<p>スマホ向けPWA。GPS計測・現在地周辺の受信区間・オフライン対応</p>
 				</a>

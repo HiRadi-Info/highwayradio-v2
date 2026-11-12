@@ -17,6 +17,7 @@ $docTocHtml = (string) ($doc['toc_html'] ?? '');
 $docTags = is_array($doc['tags'] ?? null) ? $doc['tags'] : [];
 $docUpdatedAt = (string) ($doc['updated_at'] ?? '');
 $docAuthorName = (string) ($doc['author_name'] ?? '');
+$docEditors = is_array($doc['editors'] ?? null) ? $doc['editors'] : [];
 $docLikeCount = (int) ($doc['like_count'] ?? 0);
 $docThumbnailUrl = (string) ($doc['thumbnail_url'] ?? '');
 $docsRootUrl = $base . '/docs';
@@ -36,7 +37,7 @@ $docsRootUrl = $base . '/docs';
 <?php endforeach; ?>
 					</div>
 					<div class="docs-detail-meta">
-						<span class="docs-detail-editors"><i class="fa-solid fa-user-pen"></i> 編集者 <?= e($docAuthorName) ?></span>
+						<span class="docs-detail-editors"><i class="fa-solid fa-user-pen"></i> <?php if ($docEditors !== []): ?>編集者 <?= partial('components/edit-avatars', ['editors' => $docEditors]) ?><?php else: ?>編集者 <?= e($docAuthorName) ?><?php endif; ?></span>
 						<span><i class="fa-solid fa-clock"></i> 更新: <?= e($docUpdatedAt) ?></span>
 						<span><i class="fa-solid fa-heart"></i> <?= e($docLikeCount) ?></span>
 					</div>

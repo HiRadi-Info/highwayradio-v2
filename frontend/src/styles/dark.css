@@ -52,17 +52,17 @@ footer {
 }
 
 .footer-content h3 {
-	color: #c8e6c9;
+	color: #f0fff1;
 }
 
 .footer-links a,
 a.footer-link-license {
-	color: #a5d6a7;
+	color: #d9dfd6;
 }
 
 .footer-links a:hover,
 a.footer-link-license:hover {
-	color: #c8e6c9;
+	color: #adbedf;
 }
 
 .copyright {
@@ -231,11 +231,11 @@ a.tile:active {
 }
 
 .notice-item h3 {
-	color: #c8e6c9;
+	color: #ffffff;
 }
 
 .notice-item p {
-	color: #a0b8a4;
+	color: #bdbdbd;
 }
 
 /* アラート */
@@ -722,7 +722,7 @@ input:checked + .slider {
 }
 
 .tile.flex .info h3 {
-	color: #c8e6c9;
+	color: #ffffff;
 }
 
 .tile.flex .icon-info {
@@ -1231,4 +1231,137 @@ input:checked + .slider {
 
 .map-area-legend-swatch {
 	border-color: rgba(255,255,255,.35);
+}
+
+/* 丸型のお気に入りボタン（ダーク） */
+.favorite-btn {
+	background: #1a221e;
+	border-color: #6b7f6e;
+	color: #ffd700;
+}
+
+.favorite-btn.is-fav {
+	background: #ffd700;
+	border-color: #eab308;
+	color: #1f2937;
+}
+
+/* アカウント / 設定ポップオーバー（ダーク） */
+.menu-popover {
+	background: #0a140f;
+	border-color: #2a3a2e;
+	color: #e0e0e0;
+	box-shadow: 0 12px 32px rgba(0, 0, 0, .6);
+}
+
+.menu-popover-head {
+	border-bottom-color: #2a3a2e;
+}
+
+.menu-popover-close {
+	color: #cbcaca;
+}
+
+.menu-popover-close:hover {
+	background-color: #c62828;
+	color: #fff;
+}
+
+.menu-popover hr {
+	border-top-color: #2a3a2e;
+}
+
+/* アカウントメニューのカスタマイズ（ダーク） */
+.account-menu-editbar-title {
+	color: #cbd5e1;
+}
+
+.account-menu-edit-btn {
+	background: #111c17;
+	border-color: #2a3a2e;
+	color: #a5d6a7;
+}
+
+.account-menu-edit-btn:hover,
+.account-menu-edit-btn:focus-visible {
+	background: #1a73e8;
+	border-color: #1a73e8;
+	color: #fff;
+}
+
+.account-menu-edit-hint {
+	background: #10233a;
+	color: #93c5fd;
+}
+
+.account-menu-lock,
+.account-menu-grip {
+	color: #94a3b8;
+}
+
+.account-menu-item.drag-over {
+	border-color: #3b82f6;
+	box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35);
+}
+
+.account-menu-tool {
+	background: #111c17;
+	border-color: #2a3a2e;
+	color: #a5d6a7;
+}
+
+.account-menu-tool:hover:not(:disabled) {
+	background: #10233a;
+	border-color: #3b82f6;
+	color: #93c5fd;
+}
+
+.account-menu-tool-danger:hover:not(:disabled) {
+	background: #2a1515;
+	border-color: #ef4444;
+	color: #fca5a5;
+}
+
+.account-menu-note,
+.account-menu-empty {
+	color: #94a3b8;
+}
+
+.account-menu-error {
+	color: #fca5a5;
+}
+
+.tile.flex .station-meta {
+	color: #ddd;
+}
+
+.favorite-btn {
+	background: #1a221e;
+	border-color: #6b7f6e;
+	color: #ffd700;
+}
+.favorite-btn:hover {
+	background: #223027;
+	border-color: #8fa594;
+}
+.favorite-btn:active {
+	background: #0f1712;
+}
+
+.favorite-btn.is-fav {
+	background: #ffd700;
+	border-color: #eab308;
+	color: #1f2937;
+}
+.favorite-btn.is-fav:hover {
+	background: #ffdf33;
+	border-color: #f0c800;
+}
+.favorite-btn.is-fav:active {
+	background: #f0c800;
+}
+
+.favorite-btn:disabled {
+	opacity: .55;
+	cursor: wait;
 }

@@ -115,6 +115,8 @@ final class App
 		}
 		$secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
 			|| ((int) ($_SERVER['SERVER_PORT'] ?? 0) === 443);
+		// V1 と同じ 30 日。php.ini の既定（1440 秒 = 24 分）だとアイドル後に GC で消える
+		ini_set('session.gc_maxlifetime', (string) (60 * 60 * 24 * 30));
 		session_name((string) Config::get('app.session_name', 'HWRV2SESS'));
 		session_set_cookie_params([
 			'lifetime' => 3600 * 24 * 30,

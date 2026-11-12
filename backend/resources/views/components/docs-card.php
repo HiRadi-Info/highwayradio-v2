@@ -14,6 +14,7 @@ $thumbnailUrl = (string) ($doc['thumbnail_url'] ?? '');
 $updatedAt = (string) ($doc['updated_at'] ?? '');
 $tags = is_array($doc['tags'] ?? null) ? $doc['tags'] : [];
 $authorName = (string) ($doc['author_name'] ?? '');
+$editors = is_array($doc['editors'] ?? null) ? $doc['editors'] : [];
 $likeCount = (int) ($doc['like_count'] ?? 0);
 ?>
 				<article class="docs-card">
@@ -33,7 +34,7 @@ $likeCount = (int) ($doc['like_count'] ?? 0);
 							<?php endforeach; ?>
 						</div>
 						<div class="docs-card-meta">
-							<span class="docs-card-editors"><i class="fa-solid fa-user-pen"></i> <?= e($authorName) ?></span>
+							<span class="docs-card-editors"><?php if ($editors !== []): ?><?= partial('components/edit-avatars', ['editors' => $editors]) ?><?php else: ?><i class="fa-solid fa-user-pen"></i> <?= e($authorName) ?><?php endif; ?></span>
 							<span><i class="fa-solid fa-clock-rotate-left"></i> <?= e($updatedAt) ?></span>
 							<span class="docs-card-like"><i class="fa-solid fa-heart"></i> <?= e($likeCount) ?></span>
 						</div>

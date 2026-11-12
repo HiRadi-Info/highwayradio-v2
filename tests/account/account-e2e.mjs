@@ -3,7 +3,7 @@
  *
  * 前提:
  *  - V2 開発サーバーが起動している（既定 http://127.0.0.1:8083、HWR_BASE で変更可）
- *  - highwayradio_act_v2 に test-account / testpass123 ユーザーが存在する
+ *  - highwayradio_act（V1 と共通）に test-account / testpass123 ユーザーが存在する
  *  - tools/verify/node_modules/playwright-core と Edge が利用可能
  *
  * 実行: node tests/account/account-e2e.mjs

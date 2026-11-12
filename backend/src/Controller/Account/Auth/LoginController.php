@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controller\Account\Auth;
 
 use App\App;
+use App\Config;
 use App\Http\Request;
 use App\Http\Response;
 use App\Routing\Route;
@@ -32,11 +33,16 @@ final class LoginController
 				. '<a href="' . e($base . '/account/totp') . '" class="btn outline blue" style="margin-top:8px;"><i class="fa-solid fa-shield-halved"></i> 認証を完了する</a></div>';
 		}
 
+		$jsPath = Config::isDevelop() ? "dev" : "minify";
+
 		return View::render('pages/account/auth/login', [
 			'title' => 'ログイン',
 			'totp_notice_html' => $totpNotice,
 			'turnstile_sitekey' => (string) config('legacy.turnstile_sitekey', ''),
-			'page_scripts' => [$base . '/js/act.js', $base . '/js/account-auth.js'],
+			'page_scripts' => [
+				$base."/js/".$jsPath."/act.js",
+				$base."/js/".$jsPath."/account-auth.js"
+			],
 		]);
 	}
 }

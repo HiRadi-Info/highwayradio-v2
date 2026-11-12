@@ -19,7 +19,7 @@ highwayradio-v2/
       Controller/   (属性ルート付きコントローラ)
         Account/    (ダッシュボード・ユーザー情報・認証・調査・管理)
         Api/        (act / check / survey / reception / mobile / admin / notice ほか)
-      Repository/   (DB アクセス。読み取り + V2複製DBへの書き込み)
+      Repository/   (DB アクセス。読み取り + 共通DBへの書き込み)
       Support/      (Auth / Points / Turnstile / 表示・変換ヘルパー)
     resources/views/ (layout, partials, pages, components, pages/account/...)
     bin/route-cache.php, bin/bench-router.php
@@ -27,7 +27,7 @@ highwayradio-v2/
   frontend/
     src/main.js, src/styles/*.css
   public/            docroot: index.php, .htaccess, assets/ (Vite出力), data/img
-  scripts/           dev-router.php, dev.ps1, smoke.ps1, setup-phase2.ps1, fix-v2-foreign-keys.php
+  scripts/           dev-router.php, dev.ps1, smoke.ps1, setup-phase2.ps1
   storage/           cache/routes.php, logs/
   tests/             run.php (ルーター単体テスト), account/, pages/
 ~~~
@@ -73,11 +73,11 @@ URL生成: url('detail', ['id' => 'C2-東京']) → /detail/C2-%E6%9D%B1%E4%BA%A
 - レイアウトは meta name="view-transition" content="same-origin" を含む。script type="module" src=asset('app.js')。
 
 ## データ
-- 公開ページの読み取りは V2 複製 DB（highwayradio_*_v2）を使用。V1 DB は変更しない。
-- アカウント・通知・調査・編集などの書き込みも V2 複製 DB / V2 data（DATA_DIR）へ行う（scripts/setup-phase2.ps1 で複製）。
-- V2 DB の外部キーが V1 DB を参照している場合は scripts/fix-v2-foreign-keys.php で *_v2 へ貼り替える（setup-phase2.ps1 が自動実行）。
+- 公開ページの読み取りは V1 と共通の DB（highwayradio_*）を使用する（V2 専用の複製DBは持たない）。
+- アカウント・通知・調査・編集などの書き込みも同じ DB と V2 data（DATA_DIR）へ行う（data は scripts/setup-phase2.ps1 で複製）。
+- DB は V1 とスキーマ同一のため、外部キーの貼り替えは不要（旧 *_v2 用スクリプトは撤去済み）。
 - 非公開データ（account/internal/detail/csv 等）は DATA_DIR（V1 data の複製、img を除く）を参照。公開画像は public/data/img に置き、静的配信と番号画像 API（/api/web/numbering）の両方が参照する。調査写真等は V1 と同じ img CDN を参照。
-- 公開ページの一部は V1 DB を読み取り専用で参照していた名残があるが、書き込みは常に V2 側。
+- V1 由来の SQL が残っている箇所があるが、参照・書き込みとも V1 と共通の DB を共有している。
 
 ## セキュリティ
 - V1 と同等のヘッダ: X-Content-Type-Options / X-Frame-Options / Referrer-Policy / Permissions-Policy。

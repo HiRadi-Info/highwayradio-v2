@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controller\Account\Auth;
 
 use App\App;
+use App\Config;
 use App\Http\Request;
 use App\Http\Response;
 use App\Routing\Route;
@@ -25,10 +26,12 @@ final class TotpController
 		if (!Auth::totpPending()) {
 			return Response::redirect(App::basePath() . '/account');
 		}
+		
+		$jsPath = Config::isDevelop() ? "dev" : "minify";
 
 		return View::render('pages/account/auth/totp', [
 			'title' => 'アカウント - 二要素認証',
-			'page_scripts' => [App::basePath() . '/js/act.js'],
+			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 		]);
 	}
 }

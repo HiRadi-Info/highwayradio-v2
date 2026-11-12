@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controller\Account\Auth;
 
 use App\App;
+use App\Config;
 use App\Http\Request;
 use App\Http\Response;
 use App\Routing\Route;
@@ -43,9 +44,11 @@ final class LoginHistoryController
 				'count' => (int) $row['count'],
 			];
 		}
+		
+		$jsPath = Config::isDevelop() ? "dev" : "minify";
 
 		return AccountPage::render('pages/account/auth/login-history', 'アカウント - ログイン情報', 'login-history', [
-			'page_scripts' => [App::basePath() . '/js/act.js'],
+			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 			'history' => $history,
 		]);
 	}

@@ -8,7 +8,7 @@ use App\Database\Database;
 /**
  * モバイルアプリ用 API（/api/mobile/*）の DB アクセス。
  * V1 src/router/Api/Mobile.php の SQL を移植したもの。
- * 書き込み先は V2 複製 DB（highwayradio_detail_v2）のみ。
+ * 書き込み先は V1 と共通の DB（highwayradio_detail）。
  */
 final class MobileRepository
 {

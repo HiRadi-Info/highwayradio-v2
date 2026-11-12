@@ -284,11 +284,12 @@ resultsShape（検索フォーム送信後の初期表示なら index に、Turb
 ['title'=>string /* 資料タイトル */,
  'doc'=>['id'=>string,'title'=>string,'html'=>string /* 本文HTML（サニタイズ済み・信頼）*/,
          'toc_html'=>string,'tags'=>string[],'updated_at'=>'Y/m/d','author_name'=>string,
-         'like_count'=>int,'thumbnail_url'=>string,'url'=>string],
+         'editors'=>editAvatar[],'like_count'=>int,'thumbnail_url'=>string,'url'=>string],
  'related'=>docsCard[]]
 ~~~
 - 見つからなければ RouteNotFoundException を投げず、404 Response を自前で返してよい（App の 404 と同じ見た目にすること）。推奨: throw new \App\Routing\RouteNotFoundException()。
 - 本文は V1 docsRender 相当（Markdown → HTML → サニタイズ）。Parsedown は backend/vendor に導入済み。
+- 編集者アバター: V1 src/router/Docs.php の editorsHtml() 相当。オーナー＋承認済み共同投稿者を `edit-avatars` で表示（カードも同じ）。
 
 ### 6.8 DetailController::show → pages/detail.php
 ~~~php
@@ -308,10 +309,21 @@ resultsShape（検索フォーム送信後の初期表示なら index に、Turb
                          'images'=>string[], 'audio'=>string[], 'youtube_ids'=>string[],
                          'memo'=>string]]]],
  'comments'=>[['name'=>string,'date'=>'Y/m/d','content_html'=>string]],
+ 'edit_users'=>editAvatar[],   // 編集者アバター（新しい順・最大15人）
+ 'edit_users_more'=>bool,      // 16人以上いる場合 true（… を表示）
+ 'is_logged_in'=>bool,         // コメントフォームの表示可否
+ 'is_favorite'=>bool,          // お気に入り登録済み
+ 'favorite_count'=>int,        // お気に入り数
+ 'login_url'=>string,          // /account/login
+ 'comment_endpoint'=>string,   // /api/comment
 ]
 ~~~
-- 読み取り専用。編集/お気に入り/コメント投稿の UI は表示しないか、無効化してよい（V1 完全再現はフェーズ2）。
+- 編集ボタンはログイン時のみ表示（`edit_url`）。
+- お気に入りボタン（`.favorite-btn`）は丸型で、未登録は「☆ 件数」、登録済みは黄色背景＋「★ 件数」。ゲストのクリックはログインページへ（POST /api/act/favorite）。
+- コメントフォーム（`.comment-form`）はログイン時のみ表示し、POST /api/comment へ送る（ゲストにはログイン案内）。
 - 現地調査の画像・音声 URL は img_cdn_url($id,$file) を使う。
+- 編集者アバター（`.edit-avatars`）は V1 src/function.php の getEditUsers() 相当（編集履歴の user を新しい順・最大15人、公開設定14は非公開表示）。クリックで GET /api/user?id=… のユーザーカード（public/js/user-card.js）。
+- editAvatar の形: ['user_id'=>string,'name'=>string,'hidden'=>bool,'img_url'=>string,'user_url'=>string]
 - 旧 V1 src/router/Detail.php の SQL・表示項目を参考にする。
 
 ### 6.9 NoticeController::index（余力枠） → pages/notice.php
@@ -333,7 +345,7 @@ resultsShape（検索フォーム送信後の初期表示なら index に、Turb
 - テンプレートパス: backend/resources/views/
   - layout/app.php
   - partials/head.php, partials/header.php, partials/footer.php, partials/modal.php, partials/scripts.php（任意分割）
-  - components/station-tile.php, notice-item.php, pref-tile.php, docs-card.php, search-results.php
+  - components/station-tile.php, notice-item.php, pref-tile.php, docs-card.php, search-results.php, edit-avatars.php
   - pages/home.php, about-site.php, map.php, search.php, docs/index.php, docs/show.php, detail.php, notice.php, static/legal.php, static/link.php, static/contact.php
   - errors/404.php, errors/403.php, errors/405.php, errors/500.php
 - V1 の HTML をできるだけそのまま移植する。CSS クラス名・id・data 属性・aria 属性を変えない（frontend-ui の JS/CSS が依存）。
@@ -614,14 +626,14 @@ V1 の参照ファイル索引:
 ## 18. フェーズ2（/account/* と /app/mobile のV2移行）
 
 ### 18.1 書き込み可能環境
-V1のデータを変更しないため、V2は次の複製を使用する。
-- MySQL: highwayradio_{map,detail,notice,act,comment}_v2（V1と同一スキーマ・初期データ）
+V1 とスキーマが同一のため、V2 は V1 と同じ DB を共有する（V2 専用の複製DBは持たない）。
+- MySQL: highwayradio_{map,detail,notice,act,comment}（V1 と共通。V2 の書き込みもここへ行う）
 - data/: V1 data の複製（V2/data。.env の DATA_DIR で指定）。img は含めない（公開画像は public/data/img）
-- セットアップ: pwsh -File scripts/setup-phase2.ps1（既存V2 DBへは INSERT IGNORE、-Force で再同期）
-- 接続先は backend/config.php / .env の DB_* と DATA_DIR で切替。V1のDB・data・Apacheは変更しない。
+- セットアップ: pwsh -File scripts/setup-phase2.ps1（非公開 data と public/data を V1 から同期。-Force で上書き）
+- 接続先は backend/config.php / .env の DB_* と DATA_DIR で切替。V1 の data・Apache は変更しない。
 
 ### 18.2 レガシー移行基盤（※フェーズ3で撤去済み。現行構成は §19 を参照）
-- backend/src/Legacy/: V1の function.php / class.php / docs.php を移植（DBシムはV2複製DBへ接続、dataパスは HWR_ROOT/data）。
+- backend/src/Legacy/: V1の function.php / class.php / docs.php を移植（DBシムは共通DBへ接続、dataパスは HWR_ROOT/data）。
 - LegacyBootstrap: BASE / VERSION / $prefList などの定数、Router\\* オートローダー、V1 vendor autoload。
 - LegacyBridge: V1 Router\\* クラスをV2のResponseへ変換。
   - ページ: pages/legacy ビューでV2レイアウトに埋め込み。非2xxはステータス・ヘッダ（WWW-Authenticate等）を保持。
@@ -638,7 +650,7 @@ V1のデータを変更しないため、V2は次の複製を使用する。
 - /app/ai はV1で廃止のため削除。
 
 ### 18.4 テスト用アカウント
-- php tests/account/setup-test-user.php [role] で highwayradio_act_v2 に test-account / test@example.com / testpass123 を作成（冪等）。
+- php tests/account/setup-test-user.php [role] で highwayradio_act（V1 と共通）に test-account / test@example.com / testpass123 を作成（冪等）。後片付けは `--delete --force`（test-account でログイン中のセッションはログアウトする点に注意）。
 - 検証: tests/account/probe-http.ps1（GET）、tests/account/account-e2e.mjs（Playwrightログイン→ダッシュボード→ユーザー情報→ログアウト）、tests/pages/verify-api.php（API 21項目）、tools/verify/verify-mobile.mjs（PWA 29項目）。
 
 ### 18.5 既知の制約

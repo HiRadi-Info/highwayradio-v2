@@ -1,7 +1,7 @@
 /**
  * 修正フェーズ（アカウント/お知らせ）の受け入れ検証。
  * 実行: node tools/verify/verify-fixes.mjs
- * 前提: http://127.0.0.1:8080 で V2 開発サーバーが起動、highwayradio_act_v2 に test-account が存在。
+ * 前提: http://127.0.0.1:8080 で V2 開発サーバーが起動、highwayradio_act（V1 と共通）に test-account が存在。
  */
 import { createRequire } from 'node:module';
 import path from 'node:path';

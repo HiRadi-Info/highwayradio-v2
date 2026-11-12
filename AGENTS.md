@@ -10,10 +10,11 @@
 ## 守ること
 - 担当外のファイルは編集しない（所有権は docs/CONTRACT.md の表に従う）。変更が必要なら Lead へメッセージ。
 - PHP は declare(strict_types=1)、インデントはタブ、日本語コメント可。
-- ビューでは必ず e() でエスケープする。V1 DBへは書き込まない（V2複製DBへの書き込みは可）。
+- ビューでは必ず e() でエスケープする。DB は V1 と共通（highwayradio_*）で、V2 からの書き込みも同じ DB に行われる。
 - public/data/ は公開アセットの置き場（画像は public/data/img、コミット対象）。data/ は非公開データ専用で Web から配信しない。両者を混ぜない・画像を data/ に置かない。
-- フェーズ2以降はV2専用の複製DB（highwayradio_*_v2）と V2/data へ書き込む。V1のMySQL・data・Apacheは変更しない（scripts/setup-phase2.ps1 で複製）。
+- DB は V1 と共通（highwayradio_{map,detail,notice,act,comment}）。V2 専用の複製DBは持たない。data は V2/data（DATA_DIR）を使い、V1 の data・Apache は変更しない。
 - JS 内で HTML を書く場合は V1 同様 /* html */ を先頭に付ける（AGENTS.md の流儀）。
+- Turbo の prefetch は hover だけで GET を発行する。ログアウト・削除など副作用のある GET リンクには data-turbo-prefetch="false"（必要なら data-turbo="false"）を付け、サーバー側でも X-Sec-Purpose: prefetch を無視する。
 - 検証は「php -l」「php backend/bin/route-cache.php」「HTTP 200」まで最低限実施し、結果を Task 完了時に報告する。
 - 完了報告は send_message で Lead へ。何を変えたか・検証コマンドと結果・残課題を簡潔に。
 
@@ -29,4 +30,4 @@
 ## 禁止
 - 承認プロンプトは無効。sandbox_permissions を要求しない。
 - V1 ディレクトリ（C:\Users\user\Documents\highwayradio）を編集しない（参照のみ。ただしLegacy移植のための参照コピーは可）。
-- 既存の V1 Apache（ポート80）や MySQL データを変更しない。
+- 既存の V1 Apache（ポート80）は変更しない（参照のみ）。DB は共通のため、V2 からの書き込みは V1 側にも反映される点に注意する。

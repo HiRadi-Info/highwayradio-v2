@@ -478,9 +478,12 @@ try {
 		check('account: dashboard rendered', accountHtml.includes('ようこそ') || accountHtml.includes('アカウント'));
 		const infoResp = await page.goto(BASE + '/account/info', { waitUntil: 'load' });
 		check('account: info page', !!infoResp && infoResp.status() === 200 && (await page.content()).includes('ユーザー情報'), String(infoResp && infoResp.status()));
-		await page.goto(BASE + '/account/logout', { waitUntil: 'load' });
-		await page.waitForTimeout(500);
-		const afterLogout = await page.goto(BASE + '/account', { waitUntil: 'load' });
+		// ログアウトは API のみ。ダッシュボードのボタン → 確認モーダル → ログイン画面
+		await page.goto(BASE + '/account', { waitUntil: 'load' });
+		await page.locator('button[data-btn="logout"]').first().click();
+		await page.waitForSelector('[data-modal="1"]', { timeout: 5000 });
+		await page.locator('[data-modal="1"]').click();
+		await page.waitForFunction(() => location.pathname === '/account/login', null, { timeout: 15000 }).catch(() => {});
 		check('account: logout works', page.url().includes('/account/login'), page.url());
 	}
 

@@ -11,6 +11,7 @@ use App\Routing\RouteNotFoundException;
 use App\Support\Dates;
 use App\Support\DocsRenderer;
 use App\Support\Toc;
+use App\Support\UserPrivacy;
 use App\View\View;
 
 /**
@@ -75,6 +76,7 @@ final class DocsController
 				'tags' => $doc['tags'],
 				'updated_at' => Dates::format((string) $doc['updatedAt']),
 				'author_name' => (string) ($doc['ownerName'] !== '' ? $doc['ownerName'] : $doc['updatedByName']),
+				'editors' => $this->editorRows($doc),
 				'like_count' => DocsRepository::likeCount($docId),
 				'thumbnail_url' => DocsRenderer::thumbnailUrl($doc) ?? '',
 				'url' => url('docs.show', ['title' => $docTitle]),
@@ -103,8 +105,48 @@ final class DocsController
 			'updated_at' => Dates::format((string) $doc['updatedAt']),
 			'tags' => $doc['tags'],
 			'author_name' => (string) $doc['ownerName'],
+			'editors' => $this->editorRows($doc),
 			'like_count' => DocsRepository::likeCount($docId),
 		];
+	}
+
+	/**
+	 * 資料の編集者アバター（オーナー＋承認済み共同投稿者）。
+	 * V1 src/router/Docs.php の editorsHtml() 相当。
+	 *
+	 * @param array<string,mixed> $doc
+	 * @return list<array{user_id:string,name:string,hidden:bool,img_url:string,user_url:string}>
+	 */
+	private function editorRows(array $doc): array
+	{
+		$rows = [];
+		$add = static function (string $internalId, string $userId, string $name) use (&$rows): void {
+			if ($userId === '') {
+				return;
+			}
+			$hidden = $internalId !== '' && UserPrivacy::isHidden($internalId);
+			$rows[] = [
+				'user_id' => $userId,
+				'name' => $hidden ? '非公開ユーザー' : $name,
+				'hidden' => $hidden,
+				'img_url' => url('api.act.img', ['id' => $userId]),
+				'user_url' => url('user', ['user_id' => $userId]),
+			];
+		};
+
+		$add(
+			(string) ($doc['owner'] ?? ''),
+			(string) ($doc['ownerUserId'] ?? ''),
+			(string) (($doc['ownerName'] ?? '') !== '' ? $doc['ownerName'] : ($doc['updatedByName'] ?? '')),
+		);
+		foreach ((array) ($doc['coAuthors'] ?? []) as $co) {
+			if (!is_array($co) || (string) ($co['status'] ?? '') !== 'approved') {
+				continue;
+			}
+			$add((string) ($co['user'] ?? ''), (string) ($co['userId'] ?? ''), (string) ($co['name'] ?? ''));
+		}
+
+		return $rows;
 	}
 
 	/**

@@ -35,7 +35,7 @@ declare(strict_types=1);
 		<div class="auth-links">
 			<button class="get-authn btn outline blue"><i class="fa-solid fa-key"></i> パスキーを使用する</button>
 			<hr>
-			<a href="basic-auth">Basic-認証でログインする</a>
+			<a href="basic-auth" data-turbo="false" data-turbo-prefetch="false">Basic-認証でログインする</a>
 			<a href="signup">初めての方は登録から</a>
 			<a href="reset-password">パスワードを忘れた場合</a>
 			<a href="ban">利用停止確認</a>

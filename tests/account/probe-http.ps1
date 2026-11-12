@@ -106,9 +106,11 @@ if ($s) {
 		$loc = [string]$r.Headers['Location']
 		Check '/account/notice/admin(role0) 302 /account' ($r.StatusCode -eq 302 -and $loc -eq '/account') ('status=' + $r.StatusCode + ' loc=' + $loc)
 	}
-	# 最後にログアウト（以降セッション無効になるため他の検証より後）
+	# 最後にログアウト（APIのみ。以降セッション無効になるため他の検証より後）
+	$r = Invoke-WebRequest -Uri ($BaseUrl + '/api/act/logout') -Method POST -ContentType 'application/json' -Body '{}' -WebSession $s -SkipHttpErrorCheck -TimeoutSec 30
+	Check '/api/act/logout 200' ($r.StatusCode -eq 200) ('status=' + $r.StatusCode)
 	$r = Get-Page '/account/logout' $s
-	Check '/account/logout 200' ($r.StatusCode -eq 200) ('status=' + $r.StatusCode)
+	Check '/account/logout 404（APIのみ）' ($r.StatusCode -eq 404) ('status=' + $r.StatusCode)
 	$r = Get-Page '/account' $s
 	Check 'ログアウト後 /account はログインへ' ($r.StatusCode -eq 302 -and ([string]$r.Headers['Location']).StartsWith('/account/login')) ('status=' + $r.StatusCode)
 }

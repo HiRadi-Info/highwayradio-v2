@@ -10,7 +10,7 @@
 
 - ルーティング: `#[Route]` 属性 + コンパイル済みキャッシュ（`App\Routing`）
 - コントローラ: `App\Controller\...`（`Request` を受け取り `Response` を返す）
-- データ: `App\Repository\...`（`App\Database\Database` 経由・V2 複製 DB）
+- データ: `App\Repository\...`（`App\Database\Database` 経由・V1 と共通の DB）
 - ロジック: `App\Support\...`
 - HTML: `backend/resources/views/pages/...`（`e()` エスケープ）
 
@@ -75,9 +75,8 @@ backend/resources/views/pages/account/  … ダッシュボード・info・認�
 - 未文書化の HTTP メソッド（例: GET /api/act/login）は 405 JSON。documented メソッドは V1 と同じ。
 - JSON は compact 出力（V1 の echoJson は pretty print）。キー・status・code 値は同一。
 - 認証ページの Turnstile sitekey は `config('legacy.turnstile_sitekey')`（develop は公式テストキー）。
-- V2 複製 DB の外部キーが V1 DB を参照していた問題を修正:
-  `scripts/fix-v2-foreign-keys.php` で `highwayradio_{map,act}` → `*_v2` へ貼り替え。
-  `scripts/setup-phase2.ps1` も複製後に自動実行する。
+- （旧構成）V2 複製 DB の外部キーが V1 DB を参照していた問題は `scripts/fix-v2-foreign-keys.php` で修正していた。
+  DB を V1 と共通化した現在は不要のため、スクリプトは撤去済み。
 - SMTP・画像/音声 CDN は開発では安全に失敗する（V1 と同じ code 98/99 系）。
 
 ## 6. 検証結果（最終）
@@ -102,5 +101,5 @@ backend/resources/views/pages/account/  … ダッシュボード・info・認�
 - 新規ページ/API は `#[Route]` コントローラ + Repository/Support + View で追加する（本ドキュメントの規約を踏襲）。
 - コントローラを追加・変更したら `php backend/bin/route-cache.php` を実行し、`--check` で最新を確認する。
 - 本番デプロイ時は `cd backend; composer install --no-dev -o`（PSR-4 は `App\\` のみ）。
-- V2 DB を再作成したら `php scripts/fix-v2-foreign-keys.php` を実行する（setup-phase2.ps1 は自動実行）。
+- DB は V1 と共通のため V2 用 DB の再作成は不要。非公開 data と公開画像は `pwsh -File scripts/setup-phase2.ps1` で同期する。
 - 回帰テスト: 上記 6 章のコマンド一式（開発サーバー 8080 起動・test-account 作成済みが前提）。

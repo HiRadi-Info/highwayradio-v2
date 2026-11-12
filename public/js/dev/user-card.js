@@ -1,7 +1,7 @@
 /**
  * ユーザーカード（編集者アバターのポップアップ）
  *
- * - .edit-avatar を1回クリック → アバターの下にポップアップ
+ * - [data-user]（編集者アバター・現地調査のユーザーリンク）を1回クリック → 下にポップアップ
  * - もう1回クリック / 外側クリック / Esc → 閉じる
  * - ダブルクリック → そのユーザーの画面へ
  *
@@ -157,7 +157,7 @@ if (typeof window.__highwayradioUserCardLoaded === "undefined") {
 	}
 
 	document.addEventListener("click",event => {
-		const avatar = event.target.closest(".edit-avatar");
+		const avatar = event.target.closest("[data-user]");
 		if(avatar) {
 			event.preventDefault();
 			// js/show.js のページ遷移（document のバブリング）に横取りされないようにする
