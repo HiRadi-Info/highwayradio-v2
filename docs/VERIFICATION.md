@@ -9,7 +9,7 @@
 
 | テスト | コマンド | 結果 |
 |---|---|---|
-| PHP lint（backend/public/scripts/tests/tools） | php -l | 84ファイル エラー0 |
+| PHP lint（backend/public_html/scripts/tests/tools） | php -l | 84ファイル エラー0 |
 | ルーター単体テスト | php tests/run.php | 38/38 OK |
 | ビューのサンプルレンダリング | php tests/views/render.php | 20ケース OK |
 | ビューの重複 id チェック | php tests/views/check-ids.php | 20ファイル 重複0 |
@@ -60,7 +60,7 @@
 ### 検証結果（最終）
 | 検証 | 結果 |
 |---|---|
-| PHP lint（backend/public/scripts/tests/tools） | 91ファイル エラー0 |
+| PHP lint（backend/public_html/scripts/tests/tools） | 91ファイル エラー0 |
 | ルーター単体テスト | 38/38 OK |
 | ビュー 24ケース / 重複id | OK / 0 |
 | リポジトリ実DB検証（履歴・集計含む） | 44/44 OK |
@@ -264,7 +264,7 @@
 
 | 検証 | コマンド | 結果 |
 |---|---|---|
-| PHP lint | php -l（backend/public/scripts/tests/tools、vendor除く） | 520ファイル エラー0 |
+| PHP lint | php -l（backend/public_html/scripts/tests/tools、vendor除く） | 520ファイル エラー0 |
 | ルーター単体テスト | php tests/run.php | 38 / 38 OK |
 | リポジトリ実DB検証 | php tests/pages/verify-repositories.php | 70 / 70 OK |
 | ルートキャッシュ | php backend/bin/route-cache.php | 静的131 / 動的末端9 / 名前付き147 / ソース90 |

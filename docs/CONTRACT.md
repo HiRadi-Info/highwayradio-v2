@@ -375,7 +375,7 @@ resultsShape（検索フォーム送信後の初期表示なら index に、Turb
 ### 8.1 Vite
 - frontend/package.json、type: module。dependencies: @hotwired/turbo（8.x）。devDependencies: vite。
 - vite.config.mjs:
-  - build.outDir: ../public/assets
+  - build.outDir: ../public_html/assets
   - build.emptyOutDir: true
   - build.manifest: true
   - build.rollupOptions.input: { app: src/main.js, style: src/styles/style.css, dark: src/styles/dark.css, docs: src/styles/docs.css }

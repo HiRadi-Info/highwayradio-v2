@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 /**
  * @var string $base
+ * @var string $version
+ * @var string $build
  */
 ?>
-			<p>It works!</p>
+			<pre>ハイウェイラジオ 情報まとめ<br><br>Version <?= $version ?><br>Build   <?= $build ?> (<?= $date_version ?>)<br></pre>

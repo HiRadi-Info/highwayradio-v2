@@ -4,7 +4,7 @@
 /tools/verify/node_modules/
 
 # build output
-/public/assets/
+/public_html/assets/
 
 # environment
 /.env

@@ -333,6 +333,7 @@ function openSettingsMenu(anchor) {
 		</div>
 		<hr>
 		<button class="btn red" data-btn="remove-latlng"><i class="fa-solid fa-trash"></i> 地図移動データの削除</button>
+		${isDevelop ? /* html */ `<button class="btn light" data-btn="show-modal-warning">利用上の注意</button>` : ""}
 		<pre>${escHtml(siteVersionLabel())}</pre>
 	`);
 }
@@ -2761,6 +2762,7 @@ document.addEventListener("click", (event) => {
 			}
 			showAlert("地図移動データを削除しました", "success");
 		});
+		document.querySelector(`[data-btn="show-modal-warning"]`)?.addEventListener("click",showModalWarning);
 		return;
 	}
 
@@ -2932,7 +2934,41 @@ document.addEventListener("turbo:load", () => {
 	initPage();
 });
 
-document.addEventListener("DOMContentLoaded", initPage);
+const DEV_NOTICE_STORAGE_KEY = "dev-notice-hidden";
+
+document.addEventListener("DOMContentLoaded",() => {
+	initPage();
+	if(isDevelop && localStorage.getItem(DEV_NOTICE_STORAGE_KEY) !== "true") showModalWarning();
+});
+
+document.addEventListener("change",(e) => {
+	if(e.target?.id !== "dev-notice-hide") return;
+	if(e.target.checked) {
+		localStorage.setItem(DEV_NOTICE_STORAGE_KEY,"true");
+	} else {
+		localStorage.removeItem(DEV_NOTICE_STORAGE_KEY);
+	}
+});
+
+function showModalWarning() {
+	if(!isDevelop) return;
+
+	modalControl(true,"利用上の注意",/* html */ `
+		<p>
+			このサーバーは、<strong>バージョン2</strong>の開発・デバッグ用です。<br>
+			以下の注意点をよく読みご利用下さい。
+		</p>
+		<ol>
+			<li>メール送信は<strong class="text-orange">失敗</strong>します。そのため、新規登録や一時停止対応が動作しません。</li>
+			<li>Windows PCで動かしているため、アクセスできないタイミングがあるかもしれません。</li>
+			<li>内部モデレーター専用です。<strong class="text-red">絶対に漏らさないでください。</strong></li>
+		</ol>
+		<label class="dev-notice-checkbox">
+			<input type="checkbox" id="dev-notice-hide" ${localStorage.getItem(DEV_NOTICE_STORAGE_KEY) === "true" ? "checked" : ""}>
+			理解したので、2度と表示しない
+		</label>
+	`);
+}
 
 // キャッシュされる前にページ固有の状態を後始末する
 document.addEventListener("turbo:before-cache", () => {

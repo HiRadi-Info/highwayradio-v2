@@ -2501,7 +2501,12 @@ details.compact summary {
 	left: 0;
 	right: 0;
 	bottom: 0;
-	background: rgba(0, 0, 0, 0.6);
+	/* 水面のようなごく淡い光だまりを重ねる */
+	background:
+		radial-gradient(ellipse at 50% 0%, rgba(180, 220, 240, 0.28), transparent 70%),
+		rgba(210, 230, 240, 0.28);
+	backdrop-filter: blur(10px) saturate(120%);
+	-webkit-backdrop-filter: blur(10px) saturate(120%);
 	z-index: 1002;
 	display: flex;
 	justify-content: center;
@@ -2509,7 +2514,7 @@ details.compact summary {
 	padding: 20px;
 	opacity: 0;
 	pointer-events: none;
-	transition: opacity 0.2s ease;
+	transition: opacity 0.3s ease;
 }
 
 .modal-toggle:checked ~ .modal {
@@ -2518,27 +2523,59 @@ details.compact summary {
 }
 
 .modal-content {
-	background: #fff;
-	border-radius: 16px;
+	/* ガラス＋中に張った水をイメージした淡いグラデーション */
+	background:
+		linear-gradient(160deg,
+			rgba(255, 255, 255, 0.6) 0%,
+			rgba(240, 250, 255, 0.45) 45%,
+			rgba(210, 235, 245, 0.45) 100%);
+	backdrop-filter: blur(16px) saturate(150%);
+	-webkit-backdrop-filter: blur(16px) saturate(150%);
+	border: 1px solid rgba(255, 255, 255, 0.65);
+	border-radius: 20px;
 	padding: 24px;
 	max-width: 700px;
 	width: 100%;
 	max-height: 80vh;
 	position: relative;
-	transform: translateY(20px);
-	transition: transform 0.2s ease;
+	transform: translateY(20px) scale(0.98);
+	box-shadow:
+		0 10px 40px rgba(80, 140, 170, 0.18),
+		0 2px 8px rgba(80, 140, 170, 0.08),
+		inset 0 1px 0 rgba(255, 255, 255, 0.9),   /* 上辺のガラス反射 */
+		inset 0 -1px 0 rgba(170, 210, 230, 0.4);  /* 下辺の水の色 */
+	transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 	display: flex;
 	flex-direction: column;
+	overflow: hidden;
+}
+
+/* ガラス上部の、水の表面のような細いハイライト */
+.modal-content::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	height: 1px;
+	background: linear-gradient(90deg,
+		transparent 0%,
+		rgba(255, 255, 255, 0.95) 50%,
+		transparent 100%);
+	pointer-events: none;
+	z-index: 1;
 }
 
 .modal-body {
 	overflow: auto;
 	flex: 1;
 	min-height: 0;
+	position: relative;
+	z-index: 0;
 }
 
 .modal-toggle:checked ~ .modal .modal-content {
-	transform: translateY(0);
+	transform: translateY(0) scale(1);
 }
 
 .modal-header {
@@ -2547,19 +2584,23 @@ details.compact summary {
 	align-items: center;
 	padding-bottom: 16px;
 	margin-bottom: 16px;
-	border-bottom: 1px solid #e5e7eb;
+	/* 罫線を淡い水色にして浮きすぎないように */
+	border-bottom: 1px solid rgba(170, 210, 230, 0.4);
 	flex-shrink: 0;
+	position: relative;
+	z-index: 2;
 }
 
 .modal-header h2 {
 	margin: 0;
 	font-size: 1.25rem;
+	color: #2c4a5a; /* 水を連想させる落ち着いた青緑寄りの文字色 */
 }
 
 .modal-close {
 	font-size: 1rem;
 	cursor: pointer;
-	color: #777;
+	color: #6b8a9a;
 	text-decoration: none;
 	border-radius: 50%;
 	width: 24px;
@@ -2579,7 +2620,8 @@ details.compact summary {
 }
 
 .modal-close:hover {
-	background-color: #ff0000;
+	/* 赤から淡いアクア系に変更（控えめに） */
+	background-color: rgba(150, 200, 225, 0.6);
 	color: #ffffff;
 }
 
@@ -4463,7 +4505,8 @@ APIドキュメント
 	width: 340px;
 	max-width: calc(100vw - 16px);
 	max-height: calc(100vh - 16px);
-	background: #fff;
+	background: rgba(255, 255, 255, 0.25);
+	backdrop-filter: blur(25px);
 	border: 1px solid #e5e7eb;
 	border-radius: 16px;
 	box-shadow: 0 12px 32px rgba(0, 0, 0, .2);

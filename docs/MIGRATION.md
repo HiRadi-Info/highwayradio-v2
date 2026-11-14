@@ -83,7 +83,7 @@ backend/resources/views/pages/account/  … ダッシュボード・info・認�
 
 | 検証 | 結果 |
 |---|---|
-| PHP lint（backend/public/scripts/tests/tools、vendor 除く） | 520 ファイル エラー 0 |
+| PHP lint（backend/public_html/scripts/tests/tools、vendor 除く） | 520 ファイル エラー 0 |
 | `php tests/run.php` | 38 / 38 OK |
 | `php tests/pages/verify-repositories.php` | 70 / 70 OK |
 | `php backend/bin/route-cache.php` | OK（静的 131 / 動的末端 9 / 名前付き 147） |

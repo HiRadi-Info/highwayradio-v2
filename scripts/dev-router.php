@@ -6,7 +6,7 @@ declare(strict_types=1);
  * 実ファイルはそのまま配信し、それ以外は front controller へ送る。
  */
 
-$publicDir = realpath(dirname(__DIR__) . '/public');
+$publicDir = realpath(dirname(__DIR__) . '/public_html');
 $requestPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
 $requestPath = is_string($requestPath) && $requestPath !== '' ? $requestPath : '/';
 // 日本語ファイル名などは URL エンコードされて届くため、静的ファイル判定の前にデコードする
@@ -29,4 +29,4 @@ if ($publicDir !== false && $requestPath !== '/' && !str_contains($requestPath, 
 	}
 }
 
-require dirname(__DIR__) . '/public/index.php';
+require dirname(__DIR__) . '/public_html/index.php';

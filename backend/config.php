@@ -12,7 +12,9 @@ $root = dirname(__DIR__);
 return [
 	"app" => [
 		"name" => "ハイウェイラジオ 情報まとめ",
-		"version" => "2.0.0-dev",
+		"version" => "2.0.0-dev2",
+		"updated_at" => "2026-11-14",
+		"updated_at_num" => 1,
 		"env" => "develop",
 		"debug" => true,
 		"timezone" => "Asia/Tokyo",
@@ -21,11 +23,11 @@ return [
 	"paths" => [
 		"root" => $root,
 		"backend" => __DIR__,
-		"public" => $root."/public",
+		"public" => $root."/public_html",
 		"views" => __DIR__."/resources/views",
 		"storage" => $root."/storage",
 		"route_cache" => $root."/storage/cache/routes.php",
-		"asset_manifest" => $root."/public/assets/.vite/manifest.json",
+		"asset_manifest" => $root."/public_html/assets/.vite/manifest.json",
 		"log_dir" => $root."/storage/logs",
 		"data_dir" => $root."/data",
 	],

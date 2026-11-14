@@ -2,7 +2,7 @@ import { defineConfig } from "vite";
 
 // highwayradio-v2 / Vite ビルド設定（CONTRACT §8.1）
 //
-// - 出力先: ../public/assets （PHP の AssetManager が .vite/manifest.json を読む）
+// - 出力先: ../public_html/assets （PHP の AssetManager が .vite/manifest.json を読む）
 // - manifest のキーは src/main.js / src/styles/*.css（config.php の aliases と対応）
 // - assetsDir を "." にして public/assets 直下へフラット出力する
 //   （AssetManager::url() は base + "/assets/" + manifest.file で解決するため）
@@ -11,7 +11,7 @@ import { defineConfig } from "vite";
 export default defineConfig({
 	base: "./",
 	build: {
-		outDir: "../public/assets",
+		outDir: "../public_html/assets",
 		emptyOutDir: true,
 		manifest: true,
 		assetsDir: ".",
