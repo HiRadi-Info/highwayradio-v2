@@ -33,3 +33,4 @@ Thumbs.db
 
 # JS
 /js/minify/
+/js/build-result.txt
