@@ -32,5 +32,5 @@ Thumbs.db
 /tools/verify/fix-shots/
 
 # JS
-/js/minify/
-/js/build-result.txt
+/public_html/js/minify/
+/public_html/js/build-result.txt
