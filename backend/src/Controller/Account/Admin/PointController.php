@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Controller\Account\Admin;
 
+use App\App;
+use App\Config;
 use App\Http\Request;
 use App\Http\Response;
 use App\Repository\AdminRepository;
@@ -17,6 +19,7 @@ final class PointController
 	#[Route('/account/admin/point', name: 'account.admin.point', methods: ['GET'])]
 	public function index(Request $request): Response
 	{
+		$jsPath = Config::isDevelop() ? "dev" : "minify";
 		[$redirect] = AdminAccess::page();
 		if ($redirect !== null) {
 			return $redirect;
@@ -34,7 +37,7 @@ final class PointController
 
 		return View::render('pages/account/admin/point', [
 			'title' => '管理パネル - ポイント履歴管理',
-			'page_scripts' => [static_url('js/act.js')],
+			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 			'total' => $stats['total'],
 			'old' => $stats['old'],
 			'old_date' => $stats['old_date'],

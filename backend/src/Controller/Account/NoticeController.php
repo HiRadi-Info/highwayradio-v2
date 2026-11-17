@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Controller\Account;
 
+use App\App;
+use App\Config;
 use App\Http\Request;
 use App\Http\Response;
 use App\Repository\AccountRepository;
@@ -21,6 +23,7 @@ final class NoticeController
 	#[Route('/account/notice', name: 'account.notice', methods: ['GET'])]
 	public function index(Request $request): Response
 	{
+		$jsPath = Config::isDevelop() ? "dev" : "minify";
 		$guard = Auth::guard();
 		if ($guard !== null) {
 			return $guard;
@@ -39,7 +42,7 @@ final class NoticeController
 		return View::render('pages/account/notice', [
 			'title' => 'アカウント - お知らせ',
 			'show_title' => true,
-			'page_scripts' => [static_url('js/act.js')],
+			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 		]);
 	}
 }

@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Controller\Account;
 
+use App\App;
+use App\Config;
 use App\Http\Request;
 use App\Http\Response;
 use App\Routing\Route;
@@ -18,6 +20,7 @@ final class DashboardController
 	#[Route('/account', name: 'account', methods: ['GET'])]
 	public function index(Request $request): Response
 	{
+		$jsPath = Config::isDevelop() ? "dev" : "minify";
 		$guard = Auth::guard();
 		if ($guard !== null) {
 			return $guard;
@@ -37,7 +40,7 @@ final class DashboardController
 			'is_admin' => $role >= 3,
 			'is_notice_admin' => $role >= 2,
 			'unread_notice_count' => NoticeState::unreadCount((string) $user['id']),
-			'page_scripts' => [static_url('js/act.js')],
+			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 		]);
 	}
 }

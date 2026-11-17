@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Controller\Account;
 
+use App\App;
+use App\Config;
 use App\Http\Request;
 use App\Http\Response;
 use App\Routing\Route;
@@ -72,6 +74,7 @@ final class SurveyController
 	 */
 	private static function scripts(): array
 	{
-		return [static_url('js/act.js'), static_url('js/line-editor.js')];
+		$jsPath = Config::isDevelop() ? "dev" : "minify";
+		return [App::basePath()."/js/".$jsPath."/act.js", App::basePath()."/js/".$jsPath."/line-editor.js"];
 	}
 }

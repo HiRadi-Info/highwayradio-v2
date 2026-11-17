@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controller\Account\Admin;
 
 use App\App;
+use App\Config;
 use App\Http\Request;
 use App\Http\Response;
 use App\Repository\AdminRepository;
@@ -19,6 +20,7 @@ final class ContactController
 	#[Route('/account/admin/contact', name: 'account.admin.contact', methods: ['GET'])]
 	public function index(Request $request): Response
 	{
+		$jsPath = Config::isDevelop() ? "dev" : "minify";
 		[$redirect] = AdminAccess::page();
 		if ($redirect !== null) {
 			return $redirect;
@@ -50,7 +52,7 @@ final class ContactController
 
 		return View::render('pages/account/admin/contact', [
 			'title' => '管理パネル - 問い合わせ一覧',
-			'page_scripts' => [static_url('js/act.js')],
+			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 			'sort' => $result['sort'],
 			'order' => $result['order'],
 			'page' => $result['page'],
@@ -68,6 +70,7 @@ final class ContactController
 	#[Route('/account/admin/contact/view', name: 'account.admin.contact.view', methods: ['GET'])]
 	public function view(Request $request): Response
 	{
+		$jsPath = Config::isDevelop() ? "dev" : "minify";
 		[$redirect, $admin] = AdminAccess::page();
 		if ($redirect !== null) {
 			return $redirect;
@@ -92,7 +95,7 @@ final class ContactController
 
 		return View::render('pages/account/admin/contact-view', [
 			'title' => '管理パネル - 問い合わせ表示',
-			'page_scripts' => [static_url('js/act.js')],
+			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 			'error' => null,
 			'encoded_name' => urlencode(basename($file)),
 			'content' => $content,
@@ -187,9 +190,10 @@ final class ContactController
 
 	private function renderState(string $message): Response
 	{
+		$jsPath = Config::isDevelop() ? "dev" : "minify";
 		return View::render('pages/account/admin/contact-view', [
 			'title' => '管理パネル - 問い合わせ表示',
-			'page_scripts' => [static_url('js/act.js')],
+			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 			'error' => $message,
 			'encoded_name' => '',
 			'content' => '',

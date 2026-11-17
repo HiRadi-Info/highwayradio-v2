@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controller\Account\Admin;
 
 use App\App;
+use App\Config;
 use App\Data\UserRole;
 use App\Http\Request;
 use App\Http\Response;
@@ -20,6 +21,7 @@ final class UsersController
 	#[Route('/account/admin/users', name: 'account.admin.users', methods: ['GET'])]
 	public function index(Request $request): Response
 	{
+		$jsPath = Config::isDevelop() ? "dev" : "minify";
 		[$redirect] = AdminAccess::page();
 		if ($redirect !== null) {
 			return $redirect;
@@ -60,7 +62,7 @@ final class UsersController
 
 		return View::render('pages/account/admin/users', [
 			'title' => '管理パネル - ユーザー管理',
-			'page_scripts' => [static_url('js/act.js')],
+			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 			'search' => $search,
 			'sort' => $result['sort'],
 			'order' => $result['order'],
@@ -75,6 +77,7 @@ final class UsersController
 	#[Route('/account/admin/users/edit', name: 'account.admin.users.edit', methods: ['GET'])]
 	public function edit(Request $request): Response
 	{
+		$jsPath = Config::isDevelop() ? "dev" : "minify";
 		[$redirect, $admin] = AdminAccess::page();
 		if ($redirect !== null) {
 			return $redirect;
@@ -136,7 +139,7 @@ final class UsersController
 
 		return View::render('pages/account/admin/users-edit', [
 			'title' => '管理パネル - ユーザー編集',
-			'page_scripts' => [static_url('js/act.js')],
+			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 			'error' => null,
 			'user' => [
 				'id' => (string) $target['id'],
@@ -160,9 +163,10 @@ final class UsersController
 
 	private function renderError(string $message): Response
 	{
+		$jsPath = Config::isDevelop() ? "dev" : "minify";
 		return View::render('pages/account/admin/users-edit', [
 			'title' => '管理パネル - ユーザー編集',
-			'page_scripts' => [static_url('js/act.js')],
+			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 			'error' => $message,
 			'user' => null,
 			'role_options' => [],

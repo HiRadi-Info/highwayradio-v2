@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Controller\Account;
 
+use App\App;
+use App\Config;
 use App\Data\UserRole;
 use App\Http\Request;
 use App\Http\Response;
@@ -22,6 +24,7 @@ final class InfoController
 	#[Route('/account/info', name: 'account.info', methods: ['GET'])]
 	public function home(Request $request): Response
 	{
+		$jsPath = Config::isDevelop() ? "dev" : "minify";
 		$user = $this->requireUser();
 		if ($user instanceof Response) {
 			return $user;
@@ -32,13 +35,14 @@ final class InfoController
 			'role' => UserRole::of((int) $user['role']),
 			'last_login' => Dates::format((string) ($user['last_login'] ?? ''), 'Y/m/d H:i:s'),
 			'updated_at' => Dates::format((string) ($user['updated_at'] ?? ''), 'Y/m/d H:i:s'),
-			'page_scripts' => [static_url('js/act.js')],
+			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 		]);
 	}
 
 	#[Route('/account/info/edit', name: 'account.info.edit', methods: ['GET'])]
 	public function edit(Request $request): Response
 	{
+		$jsPath = Config::isDevelop() ? "dev" : "minify";
 		$user = $this->requireUser();
 		if ($user instanceof Response) {
 			return $user;
@@ -47,13 +51,14 @@ final class InfoController
 		return AccountPage::render('pages/account/info/edit', 'アカウント - プロフィール編集', 'edit', [
 			'user' => $user,
 			'turnstile_sitekey' => $this->turnstileSitekey(),
-			'page_scripts' => [static_url('js/act.js')],
+			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 		]);
 	}
 
 	#[Route('/account/info/graph', name: 'account.info.graph', methods: ['GET'])]
 	public function graph(Request $request): Response
 	{
+		$jsPath = Config::isDevelop() ? "dev" : "minify";
 		$user = $this->requireUser();
 		if ($user instanceof Response) {
 			return $user;
@@ -67,39 +72,42 @@ final class InfoController
 			'check' => (int) $contrib['check'],
 			'comment' => (int) $contrib['comment'],
 			'contribution_html' => ContributionGraph::html($contrib),
-			'page_scripts' => [static_url('js/act.js')],
+			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 		]);
 	}
 
 	#[Route('/account/info/notifications', name: 'account.info.notifications', methods: ['GET'])]
 	public function notifications(Request $request): Response
 	{
+		$jsPath = Config::isDevelop() ? "dev" : "minify";
 		$user = $this->requireUser();
 		if ($user instanceof Response) {
 			return $user;
 		}
 
 		return AccountPage::render('pages/account/info/notifications', 'アカウント - 通知', 'notifications', [
-			'page_scripts' => [static_url('js/act.js')],
+			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 		]);
 	}
 
 	#[Route('/account/info/favorites', name: 'account.info.favorites', methods: ['GET'])]
 	public function favorites(Request $request): Response
 	{
+		$jsPath = Config::isDevelop() ? "dev" : "minify";
 		$user = $this->requireUser();
 		if ($user instanceof Response) {
 			return $user;
 		}
 
 		return AccountPage::render('pages/account/info/favorites', 'アカウント - お気に入り', 'favorites', [
-			'page_scripts' => [static_url('js/act.js')],
+			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 		]);
 	}
 
 	#[Route('/account/info/leave', name: 'account.info.leave', methods: ['GET'])]
 	public function leave(Request $request): Response
 	{
+		$jsPath = Config::isDevelop() ? "dev" : "minify";
 		$user = $this->requireUser();
 		if ($user instanceof Response) {
 			return $user;
@@ -107,7 +115,7 @@ final class InfoController
 
 		return AccountPage::render('pages/account/info/leave', 'アカウント - 退会', 'leave', [
 			'turnstile_sitekey' => $this->turnstileSitekey(),
-			'page_scripts' => [static_url('js/act.js')],
+			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 		]);
 	}
 

@@ -613,7 +613,7 @@ input:checked + .slider {
 }
 
 .modal-close:hover {
-	background-color: rgba(70, 130, 150, 0.3);
+	background-color: rgb(169, 73, 73);
 	color: #eef6f8;
 }
 
@@ -1276,7 +1276,8 @@ input:checked + .slider {
 
 /* アカウント / 設定ポップオーバー（ダーク） */
 .menu-popover {
-	background: #0a140f;
+	background: rgba(10, 20, 15, 0.25);
+	backdrop-filter: blur(25px);
 	border-color: #2a3a2e;
 	color: #e0e0e0;
 	box-shadow: 0 12px 32px rgba(0, 0, 0, .6);

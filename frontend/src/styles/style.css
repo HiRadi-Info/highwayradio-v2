@@ -2523,7 +2523,6 @@ details.compact summary {
 }
 
 .modal-content {
-	/* ガラス＋中に張った水をイメージした淡いグラデーション */
 	background:
 		linear-gradient(160deg,
 			rgba(255, 255, 255, 0.6) 0%,
@@ -2542,15 +2541,14 @@ details.compact summary {
 	box-shadow:
 		0 10px 40px rgba(80, 140, 170, 0.18),
 		0 2px 8px rgba(80, 140, 170, 0.08),
-		inset 0 1px 0 rgba(255, 255, 255, 0.9),   /* 上辺のガラス反射 */
-		inset 0 -1px 0 rgba(170, 210, 230, 0.4);  /* 下辺の水の色 */
+		inset 0 1px 0 rgba(255, 255, 255, 0.9),
+		inset 0 -1px 0 rgba(170, 210, 230, 0.4);
 	transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 	display: flex;
 	flex-direction: column;
 	overflow: hidden;
 }
 
-/* ガラス上部の、水の表面のような細いハイライト */
 .modal-content::before {
 	content: '';
 	position: absolute;
@@ -2584,7 +2582,6 @@ details.compact summary {
 	align-items: center;
 	padding-bottom: 16px;
 	margin-bottom: 16px;
-	/* 罫線を淡い水色にして浮きすぎないように */
 	border-bottom: 1px solid rgba(170, 210, 230, 0.4);
 	flex-shrink: 0;
 	position: relative;
@@ -2594,7 +2591,7 @@ details.compact summary {
 .modal-header h2 {
 	margin: 0;
 	font-size: 1.25rem;
-	color: #2c4a5a; /* 水を連想させる落ち着いた青緑寄りの文字色 */
+	color: #2c4a5a;
 }
 
 .modal-close {
@@ -2620,12 +2617,10 @@ details.compact summary {
 }
 
 .modal-close:hover {
-	/* 赤から淡いアクア系に変更（控えめに） */
-	background-color: rgba(150, 200, 225, 0.6);
+	background-color: rgb(244, 70, 70);
 	color: #ffffff;
 }
 
-/* 進行中モーダル（送信中・登録中など）では×ボタンを表示しない */
 .modal-locked .modal-close {
 	display: none;
 }

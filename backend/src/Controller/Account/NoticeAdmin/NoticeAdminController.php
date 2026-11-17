@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Controller\Account\NoticeAdmin;
 
+use App\App;
+use App\Config;
 use App\Controller\Account\Admin\AdminAccess;
 use App\Http\Request;
 use App\Http\Response;
@@ -34,6 +36,7 @@ final class NoticeAdminController
 	#[Route('/account/notice/admin', name: 'account.notice.admin', methods: ['GET'])]
 	public function index(Request $request): Response
 	{
+		$jsPath = Config::isDevelop() ? "dev" : "minify";
 		[$redirect] = AdminAccess::page(2);
 		if ($redirect !== null) {
 			return $redirect;
@@ -58,7 +61,7 @@ final class NoticeAdminController
 
 		return View::render('pages/account/notice-admin/index', [
 			'title' => 'お知らせ管理',
-			'page_scripts' => [static_url('js/act.js')],
+			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 			'rows' => $rows,
 			'add_url' => url('account.notice.admin.add'),
 		]);
@@ -94,6 +97,7 @@ final class NoticeAdminController
 	 */
 	private function renderForm(?array $notice, bool $isEdit): Response
 	{
+		$jsPath = Config::isDevelop() ? "dev" : "minify";
 		$notice ??= ['id' => '', 'title' => '', 'type' => 'info', 'content' => '', 'for' => 'act'];
 		$type = (string) ($notice['type'] ?? 'info');
 		$for = (string) ($notice['for'] ?? 'act');
@@ -120,7 +124,7 @@ final class NoticeAdminController
 
 		return View::render('pages/account/notice-admin/form', [
 			'title' => 'お知らせ管理 - ' . $formTitle,
-			'page_scripts' => [static_url('js/act.js')],
+			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 			'form_title' => $formTitle,
 			'notice' => [
 				'id' => (string) ($notice['id'] ?? ''),

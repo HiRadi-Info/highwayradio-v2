@@ -14,7 +14,6 @@
 
 	const base = document.querySelector('meta[name="site-base"]')?.content ?? "";
 
-	/** window.showAlert（V2 main.js）が使えない場合のフォールバック。 */
 	function showMessage(message, type = "error", bottom = false, always = false) {
 		if (typeof window.showAlert === "function") {
 			window.showAlert(message, type, bottom, always);

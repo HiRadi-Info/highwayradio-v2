@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Controller\Account\Admin;
 
+use App\App;
+use App\Config;
 use App\Http\Request;
 use App\Http\Response;
 use App\Repository\AdminRepository;
@@ -29,6 +31,7 @@ final class CheckController
 	#[Route('/account/admin/check', name: 'account.admin.check', methods: ['GET'])]
 	public function index(Request $request): Response
 	{
+		$jsPath = Config::isDevelop() ? "dev" : "minify";
 		[$redirect] = AdminAccess::page();
 		if ($redirect !== null) {
 			return $redirect;
@@ -81,7 +84,7 @@ final class CheckController
 
 		return View::render('pages/account/admin/check', [
 			'title' => '管理パネル - 放送局管理',
-			'page_scripts' => [static_url('js/act.js')],
+			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 			'search' => $search,
 			'sort' => $result['sort'],
 			'order' => $result['order'],

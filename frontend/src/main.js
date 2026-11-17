@@ -15,9 +15,9 @@ if (Turbo?.config?.drive) {
 	Turbo.config.drive.progressBarDelay = 200;
 }
 
-/* ============================================================
+/* 
    ユーティリティ
-   ============================================================ */
+*/
 
 const base = document.querySelector('meta[name="site-base"]')?.content ?? "";
 const meta = document.querySelector(`meta[name="site-is-develop"]`)?.content ?? "0";
@@ -58,9 +58,9 @@ function setThemeCookie(isDark) {
 	document.cookie = `isDark=${value}; path=/; max-age=${maxAge}; SameSite=Lax`;
 }
 
-/* ============================================================
+/* 
    アラート・モーダル（V1 js/main.js の showAlert / modalControl 相当）
-   ============================================================ */
+*/
 
 function showAlert(message, type = "error", bottom = false, always = false) {
 	const existingAlert = document.querySelector(".alert");
@@ -133,10 +133,10 @@ function modalControl(show, title = "", body = "", loading = false, closable = t
 	if (loadingEl) loadingEl.style.display = loading ? "" : "none";
 }
 
-/* ============================================================
+/* 
    アカウント / 設定メニューのポップオーバー
    （モーダルではなく、押したボタンの下に縦長のパネルを出す）
-   ============================================================ */
+*/
 
 let activeMenuPopover = null;
 let activeMenuAnchor = null;
@@ -338,10 +338,10 @@ function openSettingsMenu(anchor) {
 	`);
 }
 
-/* ============================================================
+/* 
    アカウントメニューのカスタマイズ
    （カタログから select で追加し、ドラッグ / 矢印 / 削除で並べ替え）
-   ============================================================ */
+*/
 
 const ACCOUNT_MENU_API = "/api/act/account-menu";
 
@@ -821,9 +821,9 @@ async function openNexcoLicense() {
 	}
 }
 
-/* ============================================================
+/* 
    画像拡大オーバーレイ（V1 js/img-overlay.js の Turbo 対応版）
-   ============================================================ */
+*/
 
 function ensureImageOverlay() {
 	let overlay = document.querySelector(".img-overlay");
@@ -945,9 +945,9 @@ function closeImageOverlay() {
 	}
 }
 
-/* ============================================================
+/* 
    放送マップ（V1 js/map.js の stations 描画・フィルタ・popup 部分）
-   ============================================================ */
+*/
 
 const LINE_UP_COLOR = "#0063c6";
 const LINE_DOWN_COLOR = "#009ec6";
@@ -1439,12 +1439,12 @@ function initMapPage() {
 	pageCleanups.push(() => destroyMap());
 }
 
-/* ============================================================
+/* 
    詳細ページの地図（#detail-map）
    views が data-detail-up / data-detail-down に V1 互換の GeoJSON LineString
    （{"type":"LineString","coordinates":[[lng,lat],...]}）を出力する。
    素の配列 [[lng,lat],...] でも動くようにしておく。
-   ============================================================ */
+*/
 
 /** data-detail-up/down を [[lat,lng],...] に変換する。解釈できない場合は空配列。 */
 function parseDetailLine(rawValue) {
@@ -1514,10 +1514,10 @@ function initDetailMap() {
 	pageCleanups.push(() => destroyMap());
 }
 
-/* ============================================================
+/* 
    GPS記録ページの地図（#gps-map）
    V1 js/map.js の gps-map 相当。data-gps-points（[[lng,lat],...]）を描画する。
-   ============================================================ */
+*/
 
 /** /gps/{id} の #gps-map を Leaflet で初期化する。座標が無い場合は何もしない。 */
 function initGpsMap() {
@@ -1565,11 +1565,11 @@ function initGpsMap() {
 	pageCleanups.push(() => destroyMap());
 }
 
-/* ============================================================
+/* 
    アカウント - 現地調査の地図（#survey-map）
    V1 js/map.js 630-791 を Turbo 対応で移植。
    /api/survey/map の局データ（line_*_geojson / my_surveys）を描画する。
-   ============================================================ */
+*/
 
 /** V1 の getSurveyedIcon / getNormalIcon 相当。調査済みなら survey.svg、無ければ other.svg。 */
 function surveyMapStationIcon(hasSurveys) {
@@ -1705,9 +1705,9 @@ function initSurveyMap() {
 	});
 }
 
-/* ============================================================
+/* 
    検索: Turbo Frame の自動サブミット（input は 300ms デバウンス）
-   ============================================================ */
+*/
 
 function initSearchFrame() {
 	const form = document.querySelector('form[data-turbo-frame="search-results"]');
@@ -1748,9 +1748,9 @@ function initSearchFrame() {
 	});
 }
 
-/* ============================================================
+/* 
    検索ページ: ペイン切替（都道府県 / 検索）・放送局/ユーザー・フィルターモーダル
-   ============================================================ */
+*/
 
 /** フィルターモーダルのステータス定義（V1 js/main.js と同じ）。 */
 const SEARCH_FILTER_STATUS_DEFS = [
@@ -2001,9 +2001,9 @@ function initSearchPage() {
 	initSearchFilterButton();
 }
 
-/* ============================================================
+/*
    詳細ページ: 現地調査の日付タブ切替（V1 js/main.js と同じ）
-   ============================================================ */
+*/
 
 /**
  * .survey-tab をクリックしたら .survey-tab / .survey-content の active を切り替え、
@@ -2027,9 +2027,9 @@ function initSurveyTabs() {
 	});
 }
 
-/* ============================================================
+/*
    更新履歴: 左のタブ切替（V1 js/main.js の .history-tab 相当）
-   ============================================================ */
+*/
 
 /**
  * .history-tab をクリックしたら .history-tab / .history-content の active を切り替え、
@@ -2053,10 +2053,10 @@ function initHistoryTabs() {
 	});
 }
 
-/* ============================================================
+/*
    ナンバリングジェネレーター（/web/numbering）
    V1 js/main.js の generate-numbering 相当。
-   ============================================================ */
+*/
 
 /** /api/web/numbering の URL。#preview の data-numbering-api、window.siteUrl、BASE の順で解決。 */
 function numberingApiUrl() {
@@ -2164,10 +2164,10 @@ function initNumberingGenerator() {
 	updateTypeUi(typeSelect.value);
 }
 
-/* ============================================================
+/*
    APIドキュメント（/api-docs）
    V1 js/api-docs.js を Turbo 対応で移植。
-   ============================================================ */
+*/
 
 /** 現在の API ドキュメントページの表示切替関数（turbo:before-cache 後の hash 同期用）。 */
 let apiDocsShow = null;
@@ -2233,11 +2233,11 @@ function initApiDocs() {
 	show(window.location.hash);
 }
 
-/* ============================================================
+/*
    お知らせ（アカウント - お知らせ / Top のお知らせカード）
    V1 js/main.js の typeNotice / noticeDetail / noticeList / [data-notice-open] を移植。
    /api/notice は一覧 {status,notice:[...]} / 1件 {status,notice:{...,content}} を返す。
-   ============================================================ */
+*/
 
 /** V1 typeNotice 相当。お知らせの種類ラベル。 */
 function noticeTypeLabel(type) {
@@ -2370,11 +2370,11 @@ async function openNoticeModal(id) {
 	}
 }
 
-/* ============================================================
-   アカウント - お気に入り / 通知
-   V1 js/main.js 2520-2555（#favTiles）/ 2557-2607（#notificationList）を
-   Turbo 対応で移植。turbo:load ごとに新しい DOM で実行する。
-   ============================================================ */
+/*
+  アカウント - お気に入り / 通知
+  V1 js/main.js 2520-2555（#favTiles）/ 2557-2607（#notificationList）を
+  Turbo 対応で移植。turbo:load ごとに新しい DOM で実行する。
+*/
 
 /** #favTiles（お気に入り一覧）を /api/act/favorite から描画する。 */
 async function initFavoriteTiles() {
@@ -2515,9 +2515,7 @@ async function initNotificationList() {
 	}
 }
 
-/* ============================================================
-   ページ単位の初期化（DOMContentLoaded / turbo:load から呼ぶ）
-   ============================================================ */
+// ページ単位の初期化（DOMContentLoaded / turbo:load から呼ぶ）
 
 let initializedBody = null;
 let pageCleanups = [];
@@ -2633,12 +2631,6 @@ function ensureAccountAuthScript() {
 	document.head.appendChild(script);
 }
 
-/* ============================================================
-   レガシースクリプト互換グローバル
-   public/js/*.js（V1 由来の act.js / line-editor.js 等）は classic script として
-   defer 読み込みされ、グローバル関数 showAlert / modalControl / modalConfirm に依存する。
-   ============================================================ */
-
 /**
  * V1 js/main.js の PREF_GROUPS。レガシースクリプト（public/js/act.js）が
  * 都道府県セレクトの生成に参照するためグローバル公開する。
@@ -2728,9 +2720,7 @@ window.showAlert = showAlert;
 window.modalControl = modalControl;
 window.modalConfirm = modalConfirm;
 
-/* ============================================================
-   グローバルイベント（document レベルなので Turbo 遷移でも1回だけ登録）
-   ============================================================ */
+// グローバルイベント（document レベルなので Turbo 遷移でも1回だけ登録）
 
 // ナンバリング画像が存在しない道路コードでも崩れないよう、読み込み失敗した画像は隠す
 document.addEventListener("error", (event) => {
@@ -2884,9 +2874,7 @@ document.addEventListener("keydown", (event) => {
 	}
 });
 
-/* ============================================================
-   Turbo ライフサイクル
-   ============================================================ */
+// Turbo ライフサイクル
 
 /**
  * エラーページのちらつき対策。

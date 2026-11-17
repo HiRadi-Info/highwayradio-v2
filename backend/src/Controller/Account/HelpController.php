@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controller\Account;
 
 use App\App;
+use App\Config;
 use App\Http\Request;
 use App\Http\Response;
 use App\Routing\Route;
@@ -20,6 +21,7 @@ final class HelpController
 	#[Route('/account/help', name: 'account.help', methods: ['GET'])]
 	public function index(Request $request): Response
 	{
+		$jsPath = Config::isDevelop() ? "dev" : "minify";
 		$user = Auth::user();
 		$isLoggedIn = false;
 		if ($user !== null && !in_array((int) $user['status'], [-2, -4], true)) {
@@ -34,7 +36,7 @@ final class HelpController
 			'title' => 'アカウント - ヘルプ',
 			'show_title' => true,
 			'back_link' => $isLoggedIn ? url('account') : App::basePath(),
-			'page_scripts' => [static_url('js/act.js')],
+			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 		]);
 	}
 }

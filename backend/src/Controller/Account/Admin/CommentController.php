@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Controller\Account\Admin;
 
+use App\App;
+use App\Config;
 use App\Http\Request;
 use App\Http\Response;
 use App\Repository\AdminRepository;
@@ -18,6 +20,7 @@ final class CommentController
 	#[Route('/account/admin/comment', name: 'account.admin.comment', methods: ['GET'])]
 	public function index(Request $request): Response
 	{
+		$jsPath = Config::isDevelop() ? "dev" : "minify";
 		[$redirect] = AdminAccess::page();
 		if ($redirect !== null) {
 			return $redirect;
@@ -59,7 +62,7 @@ final class CommentController
 
 		return View::render('pages/account/admin/comment', [
 			'title' => '管理パネル - コメント管理',
-			'page_scripts' => [static_url('js/act.js')],
+			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 			'search' => $search,
 			'sort' => $result['sort'],
 			'order' => $result['order'],

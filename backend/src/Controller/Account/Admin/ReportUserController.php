@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Controller\Account\Admin;
 
+use App\App;
+use App\Config;
 use App\Http\Request;
 use App\Http\Response;
 use App\Repository\AdminRepository;
@@ -18,6 +20,7 @@ final class ReportUserController
 	#[Route('/account/admin/report/user', name: 'account.admin.report-user', methods: ['GET'])]
 	public function index(Request $request): Response
 	{
+		$jsPath = Config::isDevelop() ? "dev" : "minify";
 		[$redirect] = AdminAccess::page();
 		if ($redirect !== null) {
 			return $redirect;
@@ -41,7 +44,7 @@ final class ReportUserController
 
 		return View::render('pages/account/admin/report-user', [
 			'title' => '管理パネル - ユーザー報告',
-			'page_scripts' => [static_url('js/act.js')],
+			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 			'rows' => $rows,
 		]);
 	}
@@ -49,6 +52,7 @@ final class ReportUserController
 	#[Route('/account/admin/report/user/view', name: 'account.admin.report-user.view', methods: ['GET'])]
 	public function view(Request $request): Response
 	{
+		$jsPath = Config::isDevelop() ? "dev" : "minify";
 		[$redirect] = AdminAccess::page();
 		if ($redirect !== null) {
 			return $redirect;
@@ -66,7 +70,7 @@ final class ReportUserController
 
 		return View::render('pages/account/admin/report-user-view', [
 			'title' => '管理パネル - ユーザー報告 表示',
-			'page_scripts' => [static_url('js/act.js')],
+			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 			'error' => null,
 			'encoded_name' => urlencode($report['name']),
 			'report' => $report,
@@ -105,9 +109,10 @@ final class ReportUserController
 
 	private function renderState(string $message): Response
 	{
+		$jsPath = Config::isDevelop() ? "dev" : "minify";
 		return View::render('pages/account/admin/report-user-view', [
 			'title' => '管理パネル - ユーザー報告 表示',
-			'page_scripts' => [static_url('js/act.js')],
+			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 			'error' => $message,
 			'encoded_name' => '',
 			'report' => null,
