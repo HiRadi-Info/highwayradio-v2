@@ -34,3 +34,6 @@ Thumbs.db
 # JS
 /public_html/js/minify/
 /public_html/js/build-result.txt
+
+# Other
+/AGENTS.md
