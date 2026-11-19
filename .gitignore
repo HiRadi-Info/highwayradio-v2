@@ -37,3 +37,6 @@ Thumbs.db
 
 # Other
 /AGENTS.md
+/account_recover
+/account_reset
+/verify
