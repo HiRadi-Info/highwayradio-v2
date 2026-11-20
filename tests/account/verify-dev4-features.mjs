@@ -1,7 +1,7 @@
 /**
  * dev4 機能検証: 資料編集アカウントページ + お知らせ管理 TinyMCE
  * 実行: node tests/account/verify-dev4-features.mjs
- * 前提: http://localhost:7632 で V2 開発サーバー起動、test-account / testpass123 (role=4)
+ * 前提: http://localhost:7632 で V2 開発サーバー起動、role=4 の test-account（php tests/account/setup-test-user.php 4 で作成）
  */
 import { createRequire } from 'node:module';
 import path from 'node:path';
