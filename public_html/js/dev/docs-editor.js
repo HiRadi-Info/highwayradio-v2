@@ -98,14 +98,25 @@
 		}
 	}
 
-	// ビルド後は docs.css が /assets/docs-XXXX.css のようなハッシュ付き URL になるため、
-	// href に /docs を含む CSS を探して TinyMCE の content_css に使う。
-	function docsCssHref() {
+	// ビルド後は CSS が /assets/docs-XXXX.css・/assets/style-XXXX.css のような
+	// ハッシュ付き URL になるため、ページが読み込んでいる CSS から探して
+	// TinyMCE の content_css に使う（エディタ内の見た目を公開ページに寄せる）。
+	function stylesheetHref(predicate) {
 		const link = Array.from(document.querySelectorAll('link[rel="stylesheet"]')).find((node) => {
 			const href = node.getAttribute("href") || "";
-			return href.includes("/docs") && href.endsWith(".css");
+			return href.endsWith(".css") && predicate(href);
 		});
 		return link ? link.href : "";
+	}
+
+	/** サイト共通の style.css（画像の max-width など） */
+	function siteCssHref() {
+		return stylesheetHref((href) => /\/style(?:-[\w-]+)?\.css$/i.test(href));
+	}
+
+	/** 資料ページ用の docs.css（.docs-body img[data-img="click-large"] など） */
+	function docsCssHref() {
+		return stylesheetHref((href) => href.includes("/docs") && !href.includes("/dark"));
 	}
 
 	/** 現在の本文 HTML（TinyMCE が無い場合は textarea の値）。 */
@@ -137,7 +148,9 @@
 		if (editor() || textarea.dataset.tinymceInitialized === "1") return true;
 		textarea.dataset.tinymceInitialized = "1";
 
-		const contentCss = docsCssHref();
+		// style.css と docs.css の両方を読み込むことで、公開ページと同じ
+		// img max-width や .docs-body img[data-img="click-large"] の縮小が効く。
+		const contentCss = [siteCssHref(), docsCssHref()].filter((href) => href !== "").join(",");
 		window.tinymce.init({
 			selector: "#" + EDITOR_ID,
 			license_key: "gpl",
@@ -153,7 +166,11 @@
 			branding: false,
 			convert_urls: false,
 			relative_urls: false,
+			// エディタ本文にも公開ページと同じクラスを付ける（.docs-body / .docs-detail）
+			body_class: "docs-body docs-detail",
 			content_css: contentCss !== "" ? contentCss : undefined,
+			// content_css の読み込みに失敗しても画像が巨大化しないためのフォールバック
+			content_style: "html,body{max-width:100%;}img{max-width:100%;height:auto;}img[data-img=\"click-large\"]{max-height:150px;width:auto;height:auto;vertical-align:middle;}",
 			block_formats: "段落=p;見出し1=h1;見出し2=h2;見出し3=h3;見出し4=h4;見出し5=h5",
 			// 下線は span + style ではなく許可タグの u で出力する（style 属性は保存時に除去されるため）
 			formats: {
