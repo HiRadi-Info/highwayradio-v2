@@ -11,6 +11,7 @@ use App\Http\Response;
 use App\Repository\NoticeAdminRepository;
 use App\Routing\Route;
 use App\Support\Dates;
+use App\Support\NoticeHtml;
 use App\View\View;
 
 /**
@@ -18,6 +19,12 @@ use App\View\View;
  */
 final class NoticeAdminController
 {
+	/** TinyMCE 7 本体（CDN 固定）。head で通常読み込みする。 */
+	private const TINYMCE_SCRIPT = "https://cdn.jsdelivr.net/npm/tinymce@7.9.3/tinymce.min.js";
+
+	/** TinyMCE 7 日本語パック（CDN 固定）。TINYMCE_SCRIPT の後に読み込む。 */
+	private const TINYMCE_JA_SCRIPT = "https://cdn.jsdelivr.net/npm/tinymce-i18n@26.11.2/langs7/ja.js";
+
 	/** @var array<string,string> */
 	private const TYPE_LABELS = [
 		'notice' => 'お知らせ',
@@ -124,13 +131,19 @@ final class NoticeAdminController
 
 		return View::render('pages/account/notice-admin/form', [
 			'title' => 'お知らせ管理 - ' . $formTitle,
-			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
+			'page_scripts' => [
+				App::basePath()."/js/".$jsPath."/act.js",
+				App::basePath()."/js/".$jsPath."/notice-admin.js",
+			],
+			// TinyMCE はフォーム画面のみ読み込む（一覧 index では不要）。
+			'head_scripts' => [self::TINYMCE_SCRIPT, self::TINYMCE_JA_SCRIPT],
 			'form_title' => $formTitle,
 			'notice' => [
 				'id' => (string) ($notice['id'] ?? ''),
 				'title' => (string) ($notice['title'] ?? ''),
 				'type' => $type,
-				'content' => (string) ($notice['content'] ?? ''),
+				// 旧プレーンテキストは nl2br(e()) で HTML 化し、HTML はサニタイズしてエディタに渡す
+				'content' => NoticeHtml::toHtml((string) ($notice['content'] ?? '')),
 				'for' => $for,
 			],
 			'type_options' => $typeOptions,

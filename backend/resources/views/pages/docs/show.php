@@ -20,11 +20,12 @@ $docAuthorName = (string) ($doc['author_name'] ?? '');
 $docEditors = is_array($doc['editors'] ?? null) ? $doc['editors'] : [];
 $docLikeCount = (int) ($doc['like_count'] ?? 0);
 $docThumbnailUrl = (string) ($doc['thumbnail_url'] ?? '');
+$docEditUrl = (string) ($doc['edit_url'] ?? '');
 $docsRootUrl = $base . '/docs';
 ?>
 <?= raw_html($docTocHtml) ?>
 			<div class="docs-detail">
-				<p class="docs-breadcrumb"><a href="<?= e($docsRootUrl) ?>" class="btn"><i class="fa-solid fa-arrow-left"></i> 資料一覧</a></p>
+				<p class="docs-breadcrumb"><a href="<?= e($docsRootUrl) ?>" class="btn"><i class="fa-solid fa-arrow-left"></i> 資料一覧</a><?php if ($docEditUrl !== ''): ?> <a href="<?= e($docEditUrl) ?>" class="docs-edit-link"><i class="fa-solid fa-pen-to-square"></i> 編集</a><?php endif; ?></p>
 				<div class="docs-detail-head">
 <?php if ($docThumbnailUrl !== ''): ?>
 					<img src="<?= e($docThumbnailUrl) ?>" alt="" loading="lazy" decoding="async">

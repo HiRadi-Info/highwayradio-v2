@@ -304,7 +304,8 @@ async function handleLogout() {
 		`,false,!isAccountPath);
 		if(isAccountPath) {
 			window.setTimeout(() => {
-				location.href = `${base}/login`;
+				// V2 のログイン画面は /account/login（/login は存在しない）
+				location.href = `${base}/account/login`;
 			},1000);
 		}
 	} catch(error) {
@@ -2250,13 +2251,18 @@ function noticeTypeLabel(type) {
 	}
 }
 
-/** V1 と同じ詳細ビュー（タイトル・本文はサーバー側でエスケープ/HTML整形済み）。 */
+/**
+ * V1 と同じ詳細ビュー（タイトル・本文はサーバー側でエスケープ/HTML整形済み）。
+ * 本文は /api/notice?id= の html（サニタイズ済み表示 HTML）を優先し、
+ * 無い場合は旧来どおり content をエスケープして表示する。
+ */
 function noticeDetailHtml(notice) {
+	const bodyHtml = notice?.html ?? escHtml(notice?.content ?? "");
 	return /* html */ `
 		<h2>${String(notice?.title ?? "")}</h2>
 		<small>種類: ${escHtml(noticeTypeLabel(notice?.type))}<br>更新日時: ${escHtml(notice?.updated_at ?? "")}</small>
 		<hr>
-		<p>${String(notice?.content ?? "")}</p>
+		<div class="notice-body">${bodyHtml}</div>
 	`;
 }
 

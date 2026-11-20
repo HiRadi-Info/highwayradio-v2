@@ -26,6 +26,12 @@ if ($unread_notice_count > 0) {
 				<h2><i class="fa-solid fa-list-check"></i> 予備調査</h2>
 				<p>各放送局の情報を編集</p>
 			</a>
+			<?php if ($role >= 1): ?>
+				<a href="<?= e(url('account.docs')) ?>" class="tile">
+					<h2><i class="fa-solid fa-file-lines"></i> 資料編集</h2>
+					<p>資料（/docs）の投稿・編集</p>
+				</a>
+			<?php endif; ?>
 			<a href="<?= e(url('account.info')) ?>" class="tile">
 				<h2><i class="fa-solid fa-address-card"></i> ユーザー情報</h2>
 				<p>アカウントの情報を確認できます。</p>

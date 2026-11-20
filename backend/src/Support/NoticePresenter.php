@@ -45,9 +45,11 @@ final class NoticePresenter
 
 	/**
 	 * お知らせ本文の表示用 HTML（信頼済み HTML）。
+	 *
+	 * 旧プレーンテキストは nl2br(e()) で互換表示し、TinyMCE の HTML はサニタイズして返す。
 	 */
 	public static function bodyHtml(string $content): string
 	{
-		return nl2br(e($content), false);
+		return NoticeHtml::toHtml($content);
 	}
 }

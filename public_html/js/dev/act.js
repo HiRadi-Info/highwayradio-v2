@@ -1678,7 +1678,9 @@ async function initActPage() {
 			const title = document.getElementById("noticeTitle").value.trim();
 			const type = document.getElementById("noticeType").value;
 			const forValue = document.getElementById("noticeFor")?.value ?? "act";
-			const content = document.getElementById("noticeContent").value.trim();
+			// TinyMCE 導入後はエディタの内容（HTML）を優先する。無ければ textarea の値を使う。
+			const contentTextarea = document.getElementById("noticeContent");
+			const content = (window.tinymce?.get("noticeContent")?.getContent() ?? contentTextarea?.value ?? "").trim();
 			
 			if(!title || !content) {
 				showAlert("タイトルと内容を入力してください。");

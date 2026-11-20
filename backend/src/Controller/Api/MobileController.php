@@ -14,6 +14,7 @@ use App\Support\ErrCode;
 use App\Support\GeoLine;
 use App\Support\Input;
 use App\Support\Mobile;
+use App\Support\NoticeHtml;
 use App\Support\NoticeState;
 use App\Support\Push;
 use App\Support\UserPrivacy;
@@ -365,11 +366,14 @@ final class MobileController
 			$data = [];
 			foreach ($rows as $row) {
 				$id = (string) ($row['id'] ?? '');
+				$contentHtml = NoticeHtml::toHtml((string) ($row['content'] ?? ''));
 				$data[] = [
 					'id' => $id,
 					'title' => (string) ($row['title'] ?? ''),
 					'type' => (string) ($row['type'] ?? ''),
 					'content' => (string) ($row['content'] ?? ''),
+					// PWA の一覧はタグを除いたプレーンテキストで抜粋表示する
+					'content_text' => trim((string) preg_replace('/\s+/u', ' ', strip_tags($contentHtml))),
 					'for' => (string) ($row['for'] ?? ''),
 					'updated_at' => $row['updated_at'] ?? null,
 					'unread' => !isset($readSet[$id]),
@@ -402,6 +406,8 @@ final class MobileController
 					'title' => (string) ($notice['title'] ?? ''),
 					'type' => (string) ($notice['type'] ?? ''),
 					'content' => (string) ($notice['content'] ?? ''),
+					// TinyMCE の HTML を PWA でも整形表示できるよう、サニタイズ済み表示 HTML を返す
+					'html' => NoticeHtml::toHtml((string) ($notice['content'] ?? '')),
 					'for' => (string) ($notice['for'] ?? ''),
 					'updated_at' => $notice['updated_at'] ?? null,
 					'unread' => !isset($readSet[$noticeId]),

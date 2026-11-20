@@ -5273,3 +5273,260 @@ CSS 定義は V1 互換のため残している。 */
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
 }
+
+/* ============================================================
+   資料編集（/account/docs）
+   ============================================================ */
+
+.docs-editor {
+	margin: 0 0 40px;
+}
+
+.docs-editor [hidden] {
+	display: none !important;
+}
+
+.docs-editor-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 10px;
+	margin: 8px 0 14px;
+}
+
+.docs-editor-status-group {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+.docs-editor-state {
+	font-size: 0.85rem;
+	color: #6b7280;
+}
+
+.docs-editor-actions {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.docs-editor-card {
+	background: #fff;
+	border: 1px solid #e0e5e0;
+	border-radius: 15px;
+	padding: 14px 16px;
+	margin: 0 0 12px;
+}
+
+.docs-editor-card .input-group {
+	margin-top: 10px;
+}
+
+.docs-editor-card .input-group:first-child {
+	margin-top: 0;
+}
+
+.docs-editor-card-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+.docs-editor-card-head .btn {
+	margin: 0;
+}
+
+.docs-editor-meta {
+	color: #6b7280;
+	font-size: 0.85rem;
+	margin: 6px 0;
+}
+
+.docs-editor-list-title {
+	font-weight: 600;
+	color: #006432;
+	text-decoration: none;
+}
+
+.docs-editor-list-title:hover {
+	text-decoration: underline;
+}
+
+.docs-editor-list-actions {
+	white-space: nowrap;
+}
+
+.docs-editor-list-actions .btn {
+	margin: 2px 2px 2px 0;
+}
+
+.docs-editor-empty {
+	padding: 40px 0;
+	text-align: center;
+	color: #6b7280;
+}
+
+.docs-editor-images {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+	gap: 10px;
+	margin-top: 10px;
+}
+
+.docs-editor-image {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	border: 2px solid #e0e5e0;
+	border-radius: 15px;
+	background: #fff;
+}
+
+.docs-editor-image.is-thumb {
+	border-color: #006432;
+	box-shadow: 0 0 0 3px rgba(0, 100, 50, 0.12);
+}
+
+.docs-editor-image img {
+	width: 100%;
+	height: 110px;
+	object-fit: cover;
+	display: block;
+	background: #f3f4f6;
+}
+
+.docs-editor-thumb-badge {
+	position: absolute;
+	top: 6px;
+	left: 6px;
+	z-index: 1;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	background: #006432;
+	color: #fff;
+	font-size: 11px;
+	padding: 2px 8px;
+	border-radius: 999px;
+}
+
+.docs-editor-image-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	padding: 6px;
+}
+
+.docs-editor-image-actions .btn {
+	margin: 0;
+	padding: 3px 8px;
+	font-size: 0.75rem;
+}
+
+.docs-editor-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px;
+	margin: 0 0 8px;
+}
+
+.docs-editor-toolbar .btn {
+	margin: 0;
+	padding: 4px 10px;
+	font-size: 0.85rem;
+}
+
+.docs-editor-sep {
+	width: 1px;
+	height: 20px;
+	background: #d8ded8;
+	margin: 0 4px;
+}
+
+.docs-editor-layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 14px;
+	align-items: stretch;
+}
+
+.docs-editor-layout.has-preview {
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.docs-editor-pane {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.docs-editor-area {
+	min-height: 520px;
+	height: 62vh;
+	resize: vertical;
+	font-family: "IBM Plex Mono", "IBM Plex Sans JP", monospace;
+	font-size: 0.92rem;
+	line-height: 1.7;
+	tab-size: 2;
+}
+
+.docs-editor-preview-pane {
+	background: #fff;
+	border: 1px solid #e0e5e0;
+	border-radius: 15px;
+	padding: 12px 16px;
+	overflow: auto;
+	max-height: 72vh;
+}
+
+.docs-editor-preview-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 8px;
+	border-bottom: 1px solid #eef1ee;
+	padding-bottom: 8px;
+	margin-bottom: 10px;
+}
+
+.docs-editor-preview {
+	min-height: 200px;
+}
+
+.docs-editor-preview h1 {
+	font-size: 1.35rem;
+}
+
+.docs-editor-count {
+	margin: 4px 0 0;
+}
+
+@media (max-width: 900px) {
+	.docs-editor-layout,
+	.docs-editor-layout.has-preview {
+		grid-template-columns: 1fr;
+	}
+
+	.docs-editor-area {
+		height: 46vh;
+		min-height: 320px;
+	}
+
+	.docs-editor-preview-pane {
+		max-height: none;
+	}
+
+	.docs-editor-head {
+		align-items: flex-start;
+		flex-direction: column;
+	}
+}
+

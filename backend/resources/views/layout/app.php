@@ -16,6 +16,7 @@ use App\Config;
  * @var string $siteName
  * @var string $siteHost
  * @var string $requestPath
+ * @var list<string> $head_scripts head で読み込む外部スクリプトの URL（任意。ページ固有の CDN スクリプト用）
  */
 
 $pageTitle = (string)($title ?? "");
@@ -35,6 +36,16 @@ $pageUri = (string)($_SERVER["REQUEST_URI"] ?? "/");
 $ogUrl = "https://".$pageSiteHost.$pageUri;
 $headTitle = $pageTitle !== "" ? $pageSiteName." | ".$pageTitle : $pageSiteName;
 $isDevelop = Config::isDevelop();
+
+// ページ固有の head スクリプト（CDN の TinyMCE 等）。未指定ページには何も出力しない。
+$headScriptList = [];
+if(!empty($head_scripts) && is_array($head_scripts)) {
+	foreach ($head_scripts as $headScript) {
+		if(is_string($headScript) && $headScript !== "") {
+			$headScriptList[] = $headScript;
+		}
+	}
+}
 ?>
 <!--
 @copyright 𛃤ー / yu-.
@@ -84,6 +95,9 @@ $isDevelop = Config::isDevelop();
 		<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css" media="print" onload="this.media='all'">
 		<link rel="manifest" href="<?= e(static_url("manifest.webmanifest")) ?>">
 		<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js" defer></script>
+		<?php foreach ($headScriptList as $headScript): ?>
+		<script src="<?= e($headScript) ?>"></script>
+		<?php endforeach; ?>
 		<script type="module" src="<?= e(asset("app.js")) ?>"></script>
 		<?php if (in_array(($requestPath ?? ""), ["/account/login", "/account/signup"], true)): ?>
 			<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>

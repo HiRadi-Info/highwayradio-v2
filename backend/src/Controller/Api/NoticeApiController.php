@@ -7,6 +7,7 @@ use App\Http\Request;
 use App\Http\Response;
 use App\Repository\NoticeRepository;
 use App\Routing\Route;
+use App\Support\NoticeHtml;
 
 /**
  * GET /api/notice（V1 src/router/Api/Notice.php 相当）。
@@ -29,6 +30,8 @@ final class NoticeApiController
 			if ($notice === null) {
 				return Response::json(['status' => false], 404);
 			}
+			// 表示用のサニタイズ済み HTML（content は互換のためそのまま残す）
+			$notice['html'] = NoticeHtml::toHtml((string) ($notice['content'] ?? ''));
 			return Response::json(['status' => true, 'notice' => $notice]);
 		}
 

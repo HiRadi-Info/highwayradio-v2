@@ -9,6 +9,7 @@ use App\Repository\NoticeAdminRepository;
 use App\Routing\Route;
 use App\Support\Auth;
 use App\Support\Input;
+use App\Support\NoticeHtml;
 
 /**
  * お知らせ管理 API（V1 src/router/Api/Notice/Admin.php 相当。role>=2）。
@@ -17,6 +18,16 @@ use App\Support\Input;
  */
 final class AdminController
 {
+	/** 本文のサーバー側上限（文字数。HTML を含む。DBへ入れる前にこの時点で弾く）。 */
+	private const MAX_CONTENT_LENGTH = 100000;
+
+	/**
+	 * 本文のサーバー側上限（バイト数）。
+	 * highwayradio_notice.list.content は V1 共通スキーマの TEXT（最大65,535バイト）なので、
+	 * 非strictモードでの無言切断を避けるため余裕を持って60,000バイトで弾く。
+	 */
+	private const MAX_CONTENT_BYTES = 60000;
+
 	/** @var list<string> */
 	private const ALLOWED_TYPES = ['notice', 'alert', 'issue', 'maintenance', 'info', 'warning', 'error', 'success'];
 
@@ -60,6 +71,28 @@ final class AdminController
 			return Response::json(['status' => false, 'code' => 1]);
 		}
 
+		// サーバー側の文字数上限（100,000文字）
+		if (mb_strlen($content) > self::MAX_CONTENT_LENGTH) {
+			return Response::json(['status' => false, 'code' => 2], 400);
+		}
+
+		// 許可リスト方式でサニタイズしてから保存する（script / iframe / style / on* 等は除去）。
+		// サニタイズ後に空になった場合（script だけ等）は保存しない。
+		$content = NoticeHtml::sanitize($content);
+		if (trim($content) === '') {
+			return Response::json(['status' => false, 'code' => 1]);
+		}
+
+		// DB の content カラムは TEXT（最大65,535バイト）。超過分は DB 側で無言に
+		// 切断され得るため、保存前にバイト数で弾く（日本語で約2万字が目安）。
+		if (strlen($content) > self::MAX_CONTENT_BYTES) {
+			return Response::json([
+				'status' => false,
+				'code' => 2,
+				'message' => '本文が長すぎます。HTML を含めて 60,000 バイト以内にしてください。',
+			], 400);
+		}
+
 		try {
 			$savedId = NoticeAdminRepository::save($id, $title, $type, $content, $userId, $for);
 		} catch (\Throwable $e) {
@@ -67,12 +100,18 @@ final class AdminController
 			return Response::json(['status' => false, 'code' => 99], 400);
 		}
 
-		// PWA（Web Push）へバックグラウンド通知（V1 pushNoticeToSubscribers 相当・ベストエフォート）
+		// PWA（Web Push）へバックグラウンド通知（V1 pushNoticeToSubscribers 相当・ベストエフォート）。
+		// TinyMCE の HTML をそのまま送らず、ブロック要素を区切ってタグを除去したプレーンテキストにする。
+		$plainContent = trim((string) preg_replace(
+			'/[ \t]+/u',
+			' ',
+			strip_tags((string) preg_replace('~</(?:p|h[2-4]|li|tr|blockquote|pre)>~i', ' ', $content)),
+		));
 		self::pushToSubscribers([
 			'id' => $savedId,
 			'title' => $title,
 			'type' => $type,
-			'content' => $content,
+			'content' => $plainContent,
 		]);
 
 		return Response::json(['status' => true, 'code' => 0, 'id' => $savedId]);

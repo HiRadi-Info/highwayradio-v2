@@ -1394,3 +1394,33 @@ input:checked + .slider {
 	opacity: .55;
 	cursor: wait;
 }
+
+/* 資料編集ページ（/account/docs）（ダーク） */
+.docs-editor-card,
+.docs-editor-image,
+.docs-editor-preview-pane {
+	background: #12221a;
+	border-color: #2a3a2e;
+	color: #e0e0e0;
+}
+
+.docs-editor-image img {
+	background: #0a140f;
+}
+
+.docs-editor-state,
+.docs-editor-meta {
+	color: #9db5a3;
+}
+
+.docs-editor-list-title {
+	color: #66bb6a;
+}
+
+.docs-editor-preview-head {
+	border-bottom-color: #2a3a2e;
+}
+
+.docs-editor-sep {
+	background: #2a3a2e;
+}

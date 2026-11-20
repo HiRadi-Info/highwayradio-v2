@@ -33,6 +33,14 @@ final class AccountMenuCatalog
 			'action' => '',
 			'min_role' => 0,
 		],
+		'docs' => [
+			'id' => 'docs',
+			'label' => '資料編集',
+			'icon' => 'fa-file-lines',
+			'route' => 'account.docs',
+			'action' => '',
+			'min_role' => 1,
+		],
 		'info' => [
 			'id' => 'info',
 			'label' => 'ユーザー情報',

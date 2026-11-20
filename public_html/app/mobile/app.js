@@ -1157,7 +1157,7 @@
 				return /* html */ `
 				<a class="notice-item" href="#/notice/${esc(n.id)}">
 					<h3>${isUnread ? `<span class="unread-dot" title="未読"></span>` : ""}${esc(n.title)}</h3>
-					<p>${esc(excerpt(n.content))}</p>
+					<p>${esc(excerpt(n.content_text ?? n.content))}</p>
 					<div class="notice-meta">
 						${noticeTypeHtml(n.type)}
 						${n.for === "act" ? `<span class="notice-type notice-account-badge">アカウント専用</span>` : ""}
@@ -1209,7 +1209,7 @@
 						<span>${fmtDateTime(n.updated_at)}</span>
 					</div>
 					<h2 style="margin-top:10px">${esc(n.title)}</h2>
-					<div class="notice-body">${esc(n.content)}</div>
+					<div class="notice-body">${n.html ?? esc(n.content)}</div>
 				</div>
 				<div class="space-12"></div>
 				<p><a class="btn block" href="#/notices"><i class="fa-solid fa-bell"></i> すべてのお知らせ</a></p>`;

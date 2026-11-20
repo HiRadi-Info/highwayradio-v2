@@ -8,6 +8,7 @@ use App\Http\Response;
 use App\Repository\DocsRepository;
 use App\Routing\Route;
 use App\Routing\RouteNotFoundException;
+use App\Support\Auth;
 use App\Support\Dates;
 use App\Support\DocsRenderer;
 use App\Support\Toc;
@@ -66,6 +67,12 @@ final class DocsController
 		$docId = (string) $doc['id'];
 		$docTitle = (string) $doc['title'];
 
+		// ログイン中ユーザーが owner のときだけ編集ボタンを出す（V1 docsCanEdit 相当）
+		$currentUser = Auth::user();
+		$canEdit = $currentUser !== null
+			&& (int) ($currentUser['role'] ?? 0) >= 1
+			&& (string) ($currentUser['id'] ?? '') === (string) ($doc['owner'] ?? '');
+
 		return View::render('pages/docs/show', [
 			'title' => $docTitle,
 			'doc' => [
@@ -80,6 +87,7 @@ final class DocsController
 				'like_count' => DocsRepository::likeCount($docId),
 				'thumbnail_url' => DocsRenderer::thumbnailUrl($doc) ?? '',
 				'url' => url('docs.show', ['title' => $docTitle]),
+				'edit_url' => $canEdit ? url('account.docs.edit', ['id' => $docId]) : '',
 			],
 			'related' => $related,
 		]);
