@@ -18,7 +18,7 @@ $isPublished = (bool) ($doc['is_published'] ?? false);
 $publicUrl = (string) ($doc['public_url'] ?? '');
 $thumbnail = (string) ($doc['thumbnail'] ?? '');
 $tagsText = (string) ($doc['tags_text'] ?? '');
-$markdown = (string) ($doc['markdown'] ?? '');
+$html = (string) ($doc['html'] ?? '');
 $statusLabel = $isPublished ? '公開中' : '下書き';
 $thumbState = $thumbnail !== '' ? 'サムネイル: ' . $thumbnail : 'サムネイル: 未設定（本文の最初の画像を使います）';
 ?>
@@ -42,7 +42,6 @@ $thumbState = $thumbnail !== '' ? 'サムネイル: ' . $thumbnail : 'サムネ�
 		</div>
 		<div class="docs-editor-actions">
 			<a class="btn small" data-docs-role="view-link" href="<?= e($publicUrl) ?>" target="_blank" rel="noopener"<?= $publicUrl === '' ? ' hidden' : '' ?>><i class="fa-solid fa-eye"></i> 表示</a>
-			<button type="button" class="btn small" data-docs-act="preview"><i class="fa-solid fa-magnifying-glass"></i> プレビュー</button>
 			<button type="button" class="btn small blue" data-docs-act="save"><i class="fa-solid fa-floppy-disk"></i> 保存</button>
 			<button type="button" class="btn small blue" data-docs-act="publish"<?= $isPublished ? ' hidden' : '' ?>><i class="fa-solid fa-upload"></i> 公開</button>
 			<button type="button" class="btn small" data-docs-act="unpublish"<?= $isPublished ? '' : ' hidden' ?>><i class="fa-solid fa-download"></i> 下書きに戻す</button>
@@ -90,29 +89,9 @@ $thumbState = $thumbnail !== '' ? 'サムネイル: ' . $thumbnail : 'サムネ�
 		</div>
 	</div>
 
-	<div class="docs-editor-toolbar" role="toolbar" aria-label="Markdown ツールバー">
-		<button type="button" class="btn small" data-docs-md="## " title="見出し2">H2</button>
-		<button type="button" class="btn small" data-docs-md="### " title="見出し3">H3</button>
-		<span class="docs-editor-sep"></span>
-		<button type="button" class="btn small" data-docs-wrap="**" title="太字">B</button>
-		<button type="button" class="btn small" data-docs-wrap="*" title="斜体">I</button>
-		<button type="button" class="btn small" data-docs-code="1" title="コード"><i class="fa-solid fa-code"></i></button>
-		<span class="docs-editor-sep"></span>
-		<button type="button" class="btn small" data-docs-link="1" title="リンク"><i class="fa-solid fa-link"></i></button>
-		<button type="button" class="btn small" data-docs-md="- " title="箇条書き"><i class="fa-solid fa-list-ul"></i></button>
-		<button type="button" class="btn small" data-docs-md="1. " title="番号付き"><i class="fa-solid fa-list-ol"></i></button>
-		<button type="button" class="btn small" data-docs-md="&gt; " title="引用"><i class="fa-solid fa-quote-left"></i></button>
-		<button type="button" class="btn small" data-docs-md="---&#10;" title="区切り線"><i class="fa-solid fa-minus"></i></button>
-	</div>
-
-	<div class="docs-editor-layout" data-docs-role="layout">
-		<div class="docs-editor-pane">
-			<textarea class="input docs-editor-area" data-docs-field="markdown" spellcheck="false" placeholder="# 見出し&#10;本文を Markdown で書きます。"><?= e($markdown) ?></textarea>
-			<p class="docs-editor-meta docs-editor-count" data-docs-role="count"></p>
-		</div>
-		<div class="docs-editor-pane docs-editor-preview-pane" data-docs-role="preview" hidden>
-			<div class="docs-editor-preview-head"><strong>プレビュー</strong><span class="docs-editor-meta">保存前の表示</span></div>
-			<div class="docs-editor-preview docs-body" data-docs-role="preview-body"></div>
+	<div class="docs-editor-layout">
+		<div class="docs-editor-pane docs-editor-wysiwyg">
+			<textarea class="input docs-editor-area" id="docsContent" data-docs-field="html" spellcheck="false" placeholder="本文を入力します。"><?= e($html) ?></textarea>
 		</div>
 	</div>
 </div>

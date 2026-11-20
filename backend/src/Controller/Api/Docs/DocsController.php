@@ -10,6 +10,7 @@ use App\Repository\DocsRepository;
 use App\Routing\Route;
 use App\Support\Auth;
 use App\Support\DocsRenderer;
+use App\Support\DocsSanitizer;
 use App\Support\Input;
 
 /**
@@ -25,6 +26,7 @@ use App\Support\Input;
 final class DocsController
 {
 	private const BODY_MAX = 300000;
+	private const HTML_MAX = 500000;
 	private const TAG_MAX = 10;
 	private const TAG_LEN = 30;
 	private const IMAGE_MAX = 100;
@@ -163,8 +165,15 @@ final class DocsController
 		}
 		$doc['title'] = $title;
 		$doc['tags'] = self::normalizeTags(array_key_exists('tags', $input) ? $input['tags'] : ($doc['tags'] ?? []));
-		$markdown = array_key_exists('markdown', $input) ? self::text($input['markdown']) : (string) ($doc['markdown'] ?? '');
-		$doc['markdown'] = mb_substr($markdown, 0, self::BODY_MAX);
+		if (array_key_exists('html', $input)) {
+			// TinyMCE（WYSIWYG）からの保存。保存時にサニタイズして html に持たせる。
+			$html = mb_substr(self::text($input['html']), 0, self::HTML_MAX);
+			$doc['html'] = DocsSanitizer::sanitize($html, (string) $doc['id']);
+		} elseif (array_key_exists('markdown', $input)) {
+			// 従来クライアント（Markdown テキストエリア）からの保存。html は空にして renderer に markdown を使わせる。
+			$doc['markdown'] = mb_substr(self::text($input['markdown']), 0, self::BODY_MAX);
+			$doc['html'] = '';
+		}
 
 		if (array_key_exists('images', $input)) {
 			$images = [];
@@ -272,6 +281,7 @@ final class DocsController
 			'title' => (string) $doc['title'],
 			'tags' => $doc['tags'],
 			'markdown' => (string) $doc['markdown'],
+			'html' => DocsRenderer::editorHtml($doc),
 			'images' => $doc['images'],
 			'thumbnail' => (string) $doc['thumbnail'],
 			'status' => (string) $doc['status'],

@@ -11,6 +11,7 @@ use App\Http\Response;
 use App\Repository\DocsRepository;
 use App\Routing\Route;
 use App\Support\Dates;
+use App\Support\DocsRenderer;
 use App\View\View;
 
 /**
@@ -23,6 +24,12 @@ use App\View\View;
  */
 final class DocsController
 {
+	/** TinyMCE 7 本体（CDN 固定）。head で読み込む。 */
+	private const TINYMCE_SCRIPT = "https://cdn.jsdelivr.net/npm/tinymce@7.9.3/tinymce.min.js";
+
+	/** TinyMCE 7 日本語パック（CDN 固定）。TINYMCE_SCRIPT の後に読み込む。 */
+	private const TINYMCE_JA_SCRIPT = "https://cdn.jsdelivr.net/npm/tinymce-i18n@26.11.2/langs7/ja.js";
+
 	#[Route('/account/docs', name: 'account.docs', methods: ['GET'])]
 	public function index(Request $request): Response
 	{
@@ -114,7 +121,7 @@ final class DocsController
 				'id' => $formId,
 				'title' => $title,
 				'tags_text' => implode(', ', $doc['tags']),
-				'markdown' => (string) $doc['markdown'],
+				'html' => DocsRenderer::editorHtml($doc),
 				'images' => $images,
 				'thumbnail' => (string) $doc['thumbnail'],
 				'status' => $status,
@@ -127,6 +134,7 @@ final class DocsController
 			'img_cdn' => rtrim((string) Config::get('img_cdn', ''), '/'),
 			'back_url' => url('account.docs'),
 			'page_scripts' => self::scripts(),
+			'head_scripts' => [self::TINYMCE_SCRIPT, self::TINYMCE_JA_SCRIPT],
 		]);
 	}
 

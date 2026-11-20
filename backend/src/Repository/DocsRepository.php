@@ -82,6 +82,7 @@ final class DocsRepository
 			'ownerUserId' => (string) ($user['user_id'] ?? ''),
 			'coAuthors' => [],
 			'markdown' => '',
+			'html' => '',
 			'images' => [],
 			'thumbnail' => '',
 			'status' => 'draft',
@@ -207,6 +208,7 @@ final class DocsRepository
 		$doc['ownerUserId'] = $toStr($doc['ownerUserId'] ?? '');
 		$doc['coAuthors'] = array_values(array_filter(is_array($doc['coAuthors'] ?? null) ? $doc['coAuthors'] : [], 'is_array'));
 		$doc['markdown'] = $toStr($doc['markdown'] ?? '');
+		$doc['html'] = $toStr($doc['html'] ?? '');
 		$doc['images'] = $toList($doc['images'] ?? []);
 		$doc['thumbnail'] = $toStr($doc['thumbnail'] ?? '');
 		$status = $toStr($doc['status'] ?? 'draft');

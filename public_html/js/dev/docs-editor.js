@@ -1,15 +1,25 @@
 /**
  * 資料編集（/account/docs/edit）用スクリプト。
  *
- * V1 js/conpane/app/docs/module.js のエディタを通常ページ向けに移植したもの。
- * SSR で出力済みの初期値を読み、保存・プレビュー・公開/下書き・削除・
- * 画像アップロード・サムネイル選択・Markdown 挿入を /api/docs 経由で行う。
+ * TinyMCE 7 の WYSIWYG エディタで本文（HTML）を編集し、保存・公開/下書き・削除・
+ * 画像アップロード・サムネイル選択を /api/docs 経由で行う。
+ *
+ * 記事は保存時に docs JSON の html へ（サニタイズして）保存され、公開ページでは
+ * html があればそちらを、無ければ従来どおり markdown を描画する。
  *
  * Turbo 遷移でも再初期化できるよう、初期化は DOMContentLoaded と turbo:load の両方から
  * 呼び、data-docs-editor に初期化済みフラグを付けて二重初期化を防ぐ。
+ * turbo:before-cache では TinyMCE を破棄して本文を textarea へ書き戻す。
  */
 (() => {
 	"use strict";
+
+	const EDITOR_ID = "docsContent";
+	const LANGUAGE_URL = "https://cdn.jsdelivr.net/npm/tinymce-i18n@26.11.2/langs7/ja.js";
+
+	// backend/src/Support/DocsSanitizer.php の許可タグ・属性に合わせる（保存時に再サニタイズされる）
+	const VALID_ELEMENTS = "h1,h2,h3,h4,h5,p,div[class],span[class|style],strong/b,em/i,u,s/strike,del,ins,code,pre,blockquote,ul,ol,li,dl,dt,dd,hr,br,small,table,thead,tbody,tfoot,tr,th[colspan|rowspan|scope],td[colspan|rowspan],caption,a[href|title|target|rel],img[src|alt|width|height|loading|data-img|data-desc],details,summary,figure,figcaption";
+	const INVALID_ELEMENTS = "script,style,iframe,object,embed,form,input,select,textarea,svg,math";
 
 	const base = document.querySelector('meta[name="site-base"]')?.content ?? "";
 
@@ -35,22 +45,22 @@
 	}
 
 	function field(name) {
-		return state.el?.querySelector(`[data-docs-field="${name}"]`) ?? null;
+		return state.el?.querySelector('[data-docs-field="' + name + '"]') ?? null;
 	}
 
 	function role(name) {
-		return state.el?.querySelector(`[data-docs-role="${name}"]`) ?? null;
+		return state.el?.querySelector('[data-docs-role="' + name + '"]') ?? null;
 	}
 
 	function act(name) {
-		return state.el?.querySelector(`[data-docs-act="${name}"]`) ?? null;
+		return state.el?.querySelector('[data-docs-act="' + name + '"]') ?? null;
 	}
 
 	function showAlert(message, type = "error") {
 		const existing = document.querySelector(".alert");
 		if (existing) existing.remove();
 		const alert = document.createElement("div");
-		alert.className = `alert ${type}`;
+		alert.className = "alert " + type;
 		alert.textContent = message;
 		document.body.appendChild(alert);
 		window.setTimeout(() => {
@@ -69,10 +79,117 @@
 		if (node) node.textContent = text ?? "";
 	}
 
-	function updateCount() {
-		const area = field("markdown");
-		const out = role("count");
-		if (area && out) out.textContent = area.value.length.toLocaleString("ja-JP") + " 文字";
+	/* ---------- TinyMCE ---------- */
+
+	function editor() {
+		try {
+			return window.tinymce?.get(EDITOR_ID) ?? null;
+		} catch {
+			return null;
+		}
+	}
+
+	function hasJapanese() {
+		try {
+			const tinymce = window.tinymce;
+			return !!tinymce && typeof tinymce.util?.I18n?.hasCode === "function" && tinymce.util.I18n.hasCode("ja");
+		} catch {
+			return false;
+		}
+	}
+
+	// ビルド後は docs.css が /assets/docs-XXXX.css のようなハッシュ付き URL になるため、
+	// href に /docs を含む CSS を探して TinyMCE の content_css に使う。
+	function docsCssHref() {
+		const link = Array.from(document.querySelectorAll('link[rel="stylesheet"]')).find((node) => {
+			const href = node.getAttribute("href") || "";
+			return href.includes("/docs") && href.endsWith(".css");
+		});
+		return link ? link.href : "";
+	}
+
+	/** 現在の本文 HTML（TinyMCE が無い場合は textarea の値）。 */
+	function contentHtml() {
+		const instance = editor();
+		if (instance) return instance.getContent();
+		return field("html")?.value ?? "";
+	}
+
+	/** 本文のカーソル位置へ HTML を挿入する。 */
+	function insertHtml(html) {
+		const instance = editor();
+		if (instance) {
+			instance.insertContent(html);
+			instance.focus();
+			markDirty();
+			return;
+		}
+		// TinyMCE が読み込めなかった場合は textarea（プレーンな HTML）へ追記する
+		const area = field("html");
+		if (!area) return;
+		area.value += html;
+		markDirty();
+	}
+
+	function initTinyMce() {
+		const textarea = document.getElementById(EDITOR_ID);
+		if (!textarea || !window.tinymce) return false;
+		if (editor() || textarea.dataset.tinymceInitialized === "1") return true;
+		textarea.dataset.tinymceInitialized = "1";
+
+		const contentCss = docsCssHref();
+		window.tinymce.init({
+			selector: "#" + EDITOR_ID,
+			license_key: "gpl",
+			language: "ja",
+			// head の日本語パックが Turbo 遷移の読み込み順で先に失敗しても確実に日本語化する
+			language_url: hasJapanese() ? undefined : LANGUAGE_URL,
+			// メニューバー（ファイル/編集/表示/挿入/書式/表/ツール）を表示する
+			menubar: true,
+			height: 600,
+			plugins: "lists link table code autolink",
+			toolbar: "undo redo | blocks | bold italic underline strikethrough | bullist numlist | link table | removeformat code",
+			promotion: false,
+			branding: false,
+			convert_urls: false,
+			relative_urls: false,
+			content_css: contentCss !== "" ? contentCss : undefined,
+			block_formats: "段落=p;見出し1=h1;見出し2=h2;見出し3=h3;見出し4=h4;見出し5=h5",
+			// 下線は span + style ではなく許可タグの u で出力する（style 属性は保存時に除去されるため）
+			formats: {
+				underline: { inline: "u" },
+			},
+			valid_elements: VALID_ELEMENTS,
+			invalid_elements: INVALID_ELEMENTS,
+			setup: (instance) => {
+				instance.on("input change undo redo", markDirty);
+			},
+		});
+		return true;
+	}
+
+	let retryTimer = 0;
+	let retryAttempts = 0;
+
+	function stopRetry() {
+		if (retryTimer !== 0) {
+			window.clearInterval(retryTimer);
+			retryTimer = 0;
+		}
+	}
+
+	// TinyMCE がまだ読み込まれていない場合（Turbo 遷移直後など）は短時間だけ再試行する
+	function startRetry() {
+		stopRetry();
+		retryAttempts = 0;
+		retryTimer = window.setInterval(() => {
+			retryAttempts += 1;
+			if (!document.getElementById(EDITOR_ID)) {
+				stopRetry();
+				return;
+			}
+			if (initTinyMce() || retryAttempts >= 100) stopRetry();
+		}, 100);
 	}
 
 	/* ---------- API ---------- */
@@ -80,7 +197,7 @@
 	async function api(payload, query = {}) {
 		const params = new URLSearchParams(query);
 		const suffix = params.toString() !== "" ? "?" + params.toString() : "";
-		const res = await fetch(`${base}/api/docs${suffix}`, {
+		const res = await fetch(base + "/api/docs" + suffix, {
 			method: "POST",
 			credentials: "same-origin",
 			headers: { "Content-Type": "application/json", "Accept": "application/json" },
@@ -93,7 +210,7 @@
 			json = null;
 		}
 		if (!res.ok || !json || json.status !== true) {
-			const error = new Error(json?.message || `処理に失敗しました（${res.status}）`);
+			const error = new Error(json?.message || "処理に失敗しました（" + res.status + "）");
 			error.code = json?.code ?? null;
 			error.status = res.status;
 			throw error;
@@ -102,7 +219,7 @@
 	}
 
 	function imageUrl(name) {
-		return `${state.imgCdn}/${encodeURIComponent(state.id)}/${encodeURIComponent(name)}`;
+		return state.imgCdn + "/" + encodeURIComponent(state.id) + "/" + encodeURIComponent(name);
 	}
 
 	/* ---------- 収集・反映 ---------- */
@@ -112,7 +229,7 @@
 			id: state.id,
 			title: field("title")?.value ?? "",
 			tags: (field("tags")?.value ?? "").split(/[,、]/).map((tag) => tag.trim()).filter(Boolean),
-			markdown: field("markdown")?.value ?? "",
+			html: contentHtml(),
 			images: state.images.map((image) => image.name),
 			thumbnail: state.thumbnail,
 			base_updated_at: state.updatedAt,
@@ -131,9 +248,10 @@
 			return { name: imageName, url: imageUrl(imageName) };
 		});
 		if (wasNew && state.id !== "") {
-			// 新規保存後は再読み込み・再編集できるよう URL に id を付ける
-			const next = `${base}/account/docs/edit?id=${encodeURIComponent(state.id)}`;
-			window.history.replaceState({}, "", next);
+			// 新規保存後は再読み込み・再編集できるよう URL に id を付ける。
+			// Turbo の履歴メタデータ（history.state.turbo）を消すと戻る/進むの復元が壊れるため維持する。
+			const next = base + "/account/docs/edit?id=" + encodeURIComponent(state.id);
+			window.history.replaceState(window.history.state, "", next);
 			state.el.dataset.docId = state.id;
 		}
 		state.el.dataset.status = state.status;
@@ -164,7 +282,7 @@
 		const viewReady = state.id !== "" && state.status === "published" && title !== "";
 		if (viewLink) {
 			viewLink.hidden = !viewReady;
-			if (viewReady) viewLink.href = `${base}/docs/${encodeURIComponent(title)}`;
+			if (viewReady) viewLink.href = base + "/docs/" + encodeURIComponent(title);
 		}
 		renderThumbState();
 	}
@@ -180,23 +298,25 @@
 		const host = role("images");
 		if (!host) return;
 		if (state.images.length === 0) {
-			host.innerHTML = /* html */ `<p class="docs-editor-meta">画像はまだありません。</p>`;
+			host.innerHTML = /* html */ '<p class="docs-editor-meta">画像はまだありません。</p>';
 			renderThumbState();
 			return;
 		}
 		host.innerHTML = state.images.map((image) => {
 			const isThumb = state.thumbnail === image.name;
-			return /* html */ `
-			<div class="docs-editor-image${isThumb ? " is-thumb" : ""}" data-image-name="${escHtml(image.name)}" data-image-url="${escHtml(image.url)}">
-				${isThumb ? /* html */ `<span class="docs-editor-thumb-badge"><i class="fa-solid fa-image"></i> サムネイル</span>` : ""}
-				<img src="${escHtml(image.url)}" alt="" loading="lazy" decoding="async">
-				<div class="docs-editor-image-actions">
-					<button type="button" class="btn small" data-docs-insert-image="${escHtml(image.name)}">挿入</button>
-					${isThumb
-						? /* html */ `<button type="button" class="btn small" data-docs-unthumb="1">解除</button>`
-						: /* html */ `<button type="button" class="btn small" data-docs-thumb="${escHtml(image.name)}">サムネイル</button>`}
-				</div>
-			</div>`;
+			const badge = isThumb
+				? /* html */ '<span class="docs-editor-thumb-badge"><i class="fa-solid fa-image"></i> サムネイル</span>'
+				: "";
+			const thumbButton = isThumb
+				? /* html */ '<button type="button" class="btn small" data-docs-unthumb="1">解除</button>'
+				: /* html */ '<button type="button" class="btn small" data-docs-thumb="' + escHtml(image.name) + '">サムネイル</button>';
+			return /* html */ '<div class="docs-editor-image' + (isThumb ? " is-thumb" : "") + '" data-image-name="' + escHtml(image.name) + '" data-image-url="' + escHtml(image.url) + '">'
+				+ badge
+				+ '<img src="' + escHtml(image.url) + '" alt="" loading="lazy" decoding="async">'
+				+ '<div class="docs-editor-image-actions">'
+				+ '<button type="button" class="btn small" data-docs-insert-image="' + escHtml(image.name) + '">挿入</button>'
+				+ thumbButton
+				+ "</div></div>";
 		}).join("");
 		renderThumbState();
 	}
@@ -205,18 +325,6 @@
 
 	function markDirty() {
 		showState("未保存の変更があります");
-		updateCount();
-	}
-
-	function insertText(before, after = "", placeholder = "") {
-		const area = field("markdown");
-		if (!area) return;
-		const start = area.selectionStart ?? area.value.length;
-		const end = area.selectionEnd ?? start;
-		const selected = area.value.slice(start, end) || placeholder;
-		area.setRangeText(before + selected + after, start, end, "end");
-		area.focus();
-		markDirty();
 	}
 
 	function setBusy(flag) {
@@ -288,37 +396,12 @@
 			await api({ id: state.id }, { action: "delete" });
 			showAlert("削除しました", "success");
 			window.setTimeout(() => {
-				window.location.href = `${base}/account/docs`;
+				window.location.href = base + "/account/docs";
 			}, 600);
 		} catch (error) {
 			showState("");
 			showAlert(error.message, "error");
 			setBusy(false);
-		}
-	}
-
-	async function preview() {
-		const pane = role("preview");
-		const body = role("preview-body");
-		if (!pane || !body) return;
-		pane.hidden = false;
-		role("layout")?.classList.add("has-preview");
-		body.innerHTML = /* html */ `<p class="docs-editor-meta"><i class="fa-solid fa-spinner"></i> プレビューを生成中…</p>`;
-		try {
-			const res = await api({
-				id: state.id,
-				markdown: field("markdown")?.value ?? "",
-			}, { type: "preview" });
-			const title = (field("title")?.value ?? "").trim();
-			const tags = (field("tags")?.value ?? "").split(/[,、]/).map((tag) => tag.trim()).filter(Boolean);
-			body.innerHTML = /* html */ `
-				${title !== "" ? `<h1>${escHtml(title)}</h1>` : ""}
-				${tags.length > 0
-					? `<div class="docs-detail-tags">${tags.map((tag) => `<span class="docs-tag">#${escHtml(tag)}</span>`).join("")}</div>`
-					: ""}
-				${res.html ?? ""}`;
-		} catch (error) {
-			body.innerHTML = /* html */ `<p class="alert2 error">${escHtml(error.message)}</p>`;
 		}
 	}
 
@@ -343,7 +426,7 @@
 		Array.from(files).forEach((file) => form.append("images[]", file));
 		showState("アップロード中…");
 		try {
-			const res = await fetch(`${base}/api/docs/upload`, {
+			const res = await fetch(base + "/api/docs/upload", {
 				method: "POST",
 				credentials: "same-origin",
 				body: form,
@@ -368,10 +451,10 @@
 			}
 			const names = Array.isArray(json.files) ? json.files.map(String) : [];
 			if (names.length > 0) {
-				// 本文のカーソル位置へ Markdown 画像を挿入する
-				const markdown = names.map((name) => `![${name}](${name})`).join("\n");
-				insertText(markdown + "\n", "");
-				showAlert(`${names.length}枚アップロードしました`, "success");
+				// 本文のカーソル位置へ画像（HTML）を挿入する
+				const imgHtml = names.map((name) => /* html */ '<img src="' + escHtml(imageUrl(name)) + '" alt="' + escHtml(name) + '">').join("");
+				insertHtml(imgHtml);
+				showAlert(names.length + "枚アップロードしました", "success");
 			}
 			showState("");
 		} catch (error) {
@@ -403,29 +486,7 @@
 		const insertImage = event.target.closest("[data-docs-insert-image]");
 		if (insertImage) {
 			const name = insertImage.dataset.docsInsertImage ?? "";
-			insertText(`![${name}](${name})\n`, "");
-			return;
-		}
-		const md = event.target.closest("[data-docs-md]");
-		if (md) {
-			insertText(md.dataset.docsMd ?? "", "");
-			return;
-		}
-		const wrap = event.target.closest("[data-docs-wrap]");
-		if (wrap) {
-			const token = wrap.dataset.docsWrap ?? "";
-			insertText(token, token);
-			return;
-		}
-		if (event.target.closest("[data-docs-code]")) {
-			const tick = String.fromCharCode(96);
-			insertText(tick, tick);
-			return;
-		}
-		if (event.target.closest("[data-docs-link]")) {
-			const url = window.prompt("リンク先のURL", "https://");
-			if (url) insertText("[", `](${url})`);
-			return;
+			insertHtml(/* html */ '<img src="' + escHtml(imageUrl(name)) + '" alt="' + escHtml(name) + '">');
 		}
 	}
 
@@ -434,14 +495,12 @@
 		act("publish")?.addEventListener("click", () => saveDoc(true));
 		act("unpublish")?.addEventListener("click", unpublish);
 		act("delete")?.addEventListener("click", removeDoc);
-		act("preview")?.addEventListener("click", preview);
 		field("images")?.addEventListener("change", (event) => upload(event.target.files));
 		field("title")?.addEventListener("input", () => {
 			markDirty();
 			syncChrome();
 		});
 		field("tags")?.addEventListener("input", () => markDirty());
-		field("markdown")?.addEventListener("input", () => markDirty());
 		state.el.addEventListener("click", handleClick);
 	}
 
@@ -461,20 +520,59 @@
 		state.thumbnail = el.querySelector(".docs-editor-image.is-thumb")?.dataset.imageName ?? "";
 		bind();
 		syncChrome();
-		updateCount();
 		showState(state.id === "" ? "未保存（新規）" : "");
+		if (!initTinyMce()) startRetry();
 	}
 
-	// Turbo の戻る・進むでキャッシュから復元される場合、data-docs-editor-ready が
-	// 残っているとイベントを結び直せない。キャッシュ保存前にフラグを落としておく。
-	document.addEventListener("turbo:before-cache", () => {
+	// Turbo は turbo:before-cache より前にスナップショットを作るため、その時点の
+	// textarea 内容がキャッシュに残らない。Turbo 遷移の開始時（before-visit）に
+	// 現在の本文を textarea へ書き戻しておく。
+	function handleBeforeVisit() {
+		const instance = editor();
+		if (!instance) return;
+		const textarea = document.getElementById(EDITOR_ID);
+		if (!textarea) return;
+		const content = instance.getContent();
+		textarea.textContent = content;
+		textarea.value = content;
+	}
+
+	// Turbo の戻る・進むでキャッシュから復元される場合、初期化フラグや TinyMCE の
+	// 残骸が残っていると再初期化できない。キャッシュ保存前に後始末する。
+	function handleBeforeCache() {
+		stopRetry();
+		const instance = editor();
+		if (instance) {
+			// 復元時に内容が戻るよう textarea へ書き戻してから破棄する
+			const content = instance.getContent();
+			try {
+				instance.remove();
+			} catch (error) {
+				console.error(error);
+			}
+			const restored = document.getElementById(EDITOR_ID);
+			if (restored) {
+				// Turbo のスナップショットは textarea の value プロパティではなく子テキストを
+				// シリアライズするため、textContent にも書き戻してキャッシュ復元に備える。
+				restored.textContent = content;
+				restored.value = content;
+			}
+		}
+		const textarea = document.getElementById(EDITOR_ID);
+		if (textarea) delete textarea.dataset.tinymceInitialized;
 		document.querySelectorAll("[data-docs-editor]").forEach((el) => {
 			delete el.dataset.docsEditorReady;
 		});
 		document.querySelectorAll(".alert").forEach((el) => el.remove());
-	});
+	}
 
-	document.addEventListener("turbo:load", init);
+	if (!window.__docsEditorBound) {
+		window.__docsEditorBound = true;
+		document.addEventListener("turbo:load", init);
+		document.addEventListener("turbo:before-visit", handleBeforeVisit);
+		document.addEventListener("turbo:before-cache", handleBeforeCache);
+	}
+
 	if (document.readyState === "loading") {
 		document.addEventListener("DOMContentLoaded", init);
 	} else {

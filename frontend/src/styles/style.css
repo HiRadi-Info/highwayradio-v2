@@ -5430,36 +5430,11 @@ CSS 定義は V1 互換のため残している。 */
 	font-size: 0.75rem;
 }
 
-.docs-editor-toolbar {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 4px;
-	margin: 0 0 8px;
-}
-
-.docs-editor-toolbar .btn {
-	margin: 0;
-	padding: 4px 10px;
-	font-size: 0.85rem;
-}
-
-.docs-editor-sep {
-	width: 1px;
-	height: 20px;
-	background: #d8ded8;
-	margin: 0 4px;
-}
-
 .docs-editor-layout {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	gap: 14px;
 	align-items: stretch;
-}
-
-.docs-editor-layout.has-preview {
-	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
 .docs-editor-pane {
@@ -5468,6 +5443,7 @@ CSS 定義は V1 互換のため残している。 */
 	min-width: 0;
 }
 
+/* TinyMCE 初期化前・読み込み失敗時のフォールバック textarea */
 .docs-editor-area {
 	min-height: 520px;
 	height: 62vh;
@@ -5478,50 +5454,33 @@ CSS 定義は V1 互換のため残している。 */
 	tab-size: 2;
 }
 
-.docs-editor-preview-pane {
-	background: #fff;
+/* TinyMCE 7（WYSIWYG）エディタ */
+.docs-editor .tox-tinymce {
 	border: 1px solid #e0e5e0;
 	border-radius: 15px;
-	padding: 12px 16px;
-	overflow: auto;
-	max-height: 72vh;
+	overflow: hidden;
 }
 
-.docs-editor-preview-head {
-	display: flex;
-	align-items: baseline;
-	justify-content: space-between;
-	gap: 8px;
-	border-bottom: 1px solid #eef1ee;
-	padding-bottom: 8px;
-	margin-bottom: 10px;
+.docs-editor .tox .tox-editor-header {
+	border-radius: 15px 15px 0 0;
 }
 
-.docs-editor-preview {
-	min-height: 200px;
+.docs-editor .tox .tox-statusbar {
+	border-radius: 0 0 15px 15px;
 }
 
-.docs-editor-preview h1 {
-	font-size: 1.35rem;
-}
-
-.docs-editor-count {
-	margin: 4px 0 0;
+.docs-editor-wysiwyg {
+	margin-top: 4px;
 }
 
 @media (max-width: 900px) {
-	.docs-editor-layout,
-	.docs-editor-layout.has-preview {
+	.docs-editor-layout {
 		grid-template-columns: 1fr;
 	}
 
 	.docs-editor-area {
 		height: 46vh;
 		min-height: 320px;
-	}
-
-	.docs-editor-preview-pane {
-		max-height: none;
 	}
 
 	.docs-editor-head {

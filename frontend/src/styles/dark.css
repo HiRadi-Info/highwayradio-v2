@@ -1397,8 +1397,7 @@ input:checked + .slider {
 
 /* 資料編集ページ（/account/docs）（ダーク） */
 .docs-editor-card,
-.docs-editor-image,
-.docs-editor-preview-pane {
+.docs-editor-image {
 	background: #12221a;
 	border-color: #2a3a2e;
 	color: #e0e0e0;
@@ -1417,10 +1416,6 @@ input:checked + .slider {
 	color: #66bb6a;
 }
 
-.docs-editor-preview-head {
-	border-bottom-color: #2a3a2e;
-}
-
-.docs-editor-sep {
-	background: #2a3a2e;
+.docs-editor .tox-tinymce {
+	border-color: #2a3a2e;
 }

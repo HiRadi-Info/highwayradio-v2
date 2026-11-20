@@ -44,7 +44,8 @@
 			language: "ja",
 			// head の日本語パックが Turbo 遷移の読み込み順で先に失敗しても確実に日本語化する
 			language_url: hasJapanese() ? undefined : LANGUAGE_URL,
-			menubar: false,
+			// メニューバー（ファイル/編集/表示/挿入/書式/表/ツール）を表示する
+			menubar: true,
 			height: 420,
 			plugins: "lists link table code autolink",
 			toolbar: "undo redo | blocks | bold italic underline strikethrough | bullist numlist | link table | removeformat code",

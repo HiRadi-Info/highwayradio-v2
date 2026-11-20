@@ -62,17 +62,21 @@ try {
 
 	await page.goto(BASE + '/account/docs/edit', { waitUntil: 'load' });
 	check('docs: 新規エディタ表示', await page.locator('[data-docs-editor]').count() === 1);
+	await page.waitForFunction(() => !!document.querySelector('.tox-tinymce iframe') && !!window.tinymce?.get('docsContent'), null, { timeout: 20000 });
+	const docsEditorInfo = await page.evaluate(() => ({
+		iframe: !!document.querySelector('.tox-tinymce iframe'),
+		menubar: !!document.querySelector('.tox-menubar'),
+		menuLabels: Array.from(document.querySelectorAll('.tox-mbtn__select-label')).map((el) => el.textContent || ''),
+		textareaHidden: !document.getElementById('docsContent')?.offsetParent,
+	}));
+	check('docs: TinyMCE表示', docsEditorInfo.iframe, JSON.stringify(docsEditorInfo));
+	check('docs: 資料エディタもメニューバー表示', docsEditorInfo.menubar && docsEditorInfo.menuLabels.some((label) => label.includes('編集')), JSON.stringify(docsEditorInfo.menuLabels));
 	await page.fill('[data-docs-field="title"]', docTitle);
 	await page.fill('[data-docs-field="tags"]', 'E2E, テスト');
-	await page.fill('[data-docs-field="markdown"]', '## E2E見出し\n\n**太字** と [リンク](https://example.com)\n\n- 項目1\n- 項目2');
+	await page.evaluate(() => {
+		window.tinymce.get('docsContent').setContent('<h2>E2E見出し</h2><p><strong>太字</strong> と <a href="https://example.com">リンク</a></p><ul><li>項目1</li><li>項目2</li></ul>');
+	});
 	await page.screenshot({ path: path.join(OUT, 'v2-docs-editor.png'), fullPage: false });
-
-	await page.click('[data-docs-act="preview"]');
-	await page.waitForFunction(() => {
-		const body = document.querySelector('[data-docs-role="preview-body"]');
-		return !!body && body.textContent.includes('E2E見出し');
-	}, null, { timeout: 15000 });
-	check('docs: Markdownプレビュー', true);
 
 	await page.click('[data-docs-act="save"]');
 	await page.waitForFunction(() => location.search.includes('id='), null, { timeout: 15000 });
@@ -84,6 +88,7 @@ try {
 		return { status: r.status, json: await r.json().catch(() => null) };
 	}, docId);
 	check('docs: APIで下書き取得', savedDoc.status === 200 && savedDoc.json?.data?.status === 'draft' && savedDoc.json?.data?.title === docTitle, JSON.stringify(savedDoc.json?.data?.status));
+	check('docs: WYSIWYG本文がhtmlで保存', (savedDoc.json?.data?.html || '').includes('<h2>E2E見出し</h2>') && (savedDoc.json?.data?.html || '').includes('<strong>太字</strong>'), (savedDoc.json?.data?.html || '').slice(0, 100));
 
 	await page.click('[data-docs-act="publish"]');
 	await page.waitForFunction(() => {
@@ -99,8 +104,15 @@ try {
 	await page.screenshot({ path: path.join(OUT, 'v2-docs-show.png'), fullPage: false });
 
 	await page.click('.docs-edit-link');
-	await page.waitForFunction(() => !!document.querySelector('[data-docs-editor]'), null, { timeout: 15000 });
+	await page.waitForFunction(() => !!document.querySelector('.tox-tinymce iframe') && !!window.tinymce?.get('docsContent'), null, { timeout: 20000 });
 	check('docs: 編集リンクからエディタ', await page.inputValue('[data-docs-field="title"]') === docTitle);
+	// TinyMCE の初期化直後は本文が空のことがあるため、内容が入るまで待つ
+	await page.waitForFunction(() => {
+		const ed = window.tinymce?.get('docsContent');
+		return !!ed && (ed.getContent() || '').includes('E2E見出し');
+	}, null, { timeout: 20000 }).catch(() => {});
+	const restoredHtml = await page.evaluate(() => window.tinymce?.get('docsContent')?.getContent() || '');
+	check('docs: 再編集でWYSIWYG本文復元', restoredHtml.includes('E2E見出し') && restoredHtml.includes('太字'), restoredHtml.slice(0, 80));
 
 	await page.click('[data-docs-act="unpublish"]');
 	await page.waitForFunction(() => {
@@ -120,6 +132,11 @@ try {
 	}, docTitle);
 	check('docs: 削除した資料が一覧に無い', remains === false);
 
+	// 既存の Markdown 資料（html 未保存）も従来どおり公開表示できる
+	const legacyDoc = await page.goto(BASE + '/docs/' + encodeURIComponent('ハイウェイラジオとは'), { waitUntil: 'load' });
+	const legacyHtml = await page.content();
+	check('docs: 既存markdown資料の公開表示', !!legacyDoc && legacyDoc.status() === 200 && legacyHtml.includes('ハイウェイラジオは') && legacyHtml.includes('color-icon'), 'status=' + (legacyDoc && legacyDoc.status()));
+
 	// 未ログインではログインへ
 	const anon = await browser.newContext({ locale: 'ja-JP' });
 	const anonPage = await anon.newPage();
@@ -135,9 +152,12 @@ try {
 		i18n: window.tinymce?.util?.I18n?.getCode?.() || '',
 		boldLabel: Array.from(document.querySelectorAll('.tox-tbtn')).map((b) => b.getAttribute('aria-label') || '').find((label) => label.includes('太字')) || '',
 		iframe: !!document.querySelector('.tox-tinymce iframe'),
+		menubar: !!document.querySelector('.tox-menubar'),
+		menuLabels: Array.from(document.querySelectorAll('.tox-mbtn__select-label')).map((el) => el.textContent || ''),
 	}));
 	check('notice: TinyMCE表示', tinymceInfo.version === '7' && tinymceInfo.iframe, JSON.stringify(tinymceInfo));
 	check('notice: 日本語UI', tinymceInfo.i18n === 'ja' && tinymceInfo.boldLabel.includes('太字'), JSON.stringify(tinymceInfo));
+	check('notice: メニューバー表示', tinymceInfo.menubar && tinymceInfo.menuLabels.some((label) => label.includes('編集')), JSON.stringify(tinymceInfo.menuLabels));
 	await page.screenshot({ path: path.join(OUT, 'v2-notice-admin-tinymce.png'), fullPage: false });
 
 	await page.fill('#noticeTitle', noticeTitle);

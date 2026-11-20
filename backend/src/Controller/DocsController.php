@@ -50,7 +50,7 @@ final class DocsController
 			throw new RouteNotFoundException('資料が見つかりません: ' . $title);
 		}
 
-		$html = DocsRenderer::render((string) $doc['markdown'], $doc);
+		$html = DocsRenderer::renderDoc($doc);
 		$tocHtml = Toc::build($html);
 
 		$related = [];

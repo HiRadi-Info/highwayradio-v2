@@ -14,7 +14,7 @@ $rows = is_array($rows ?? null) ? $rows : [];
 <a href="<?= e($base) ?>/account" class="btn"><i class="fa-solid fa-arrow-left"></i> 戻る</a>
 <hr>
 <div class="docs-editor-head">
-	<p class="docs-editor-meta">Markdown で資料を書けます。下書きのまま保存し、公開すると <a href="<?= e($public_docs_url) ?>">資料一覧</a> に表示されます。</p>
+	<p class="docs-editor-meta">リッチテキスト（WYSIWYG）で資料を書けます。下書きのまま保存し、公開すると <a href="<?= e($public_docs_url) ?>">資料一覧</a> に表示されます。</p>
 	<div class="docs-editor-actions">
 		<a href="<?= e($public_docs_url) ?>" class="btn"><i class="fa-solid fa-eye"></i> 公開ページ</a>
 		<a href="<?= e($add_url) ?>" class="btn blue"><i class="fa-solid fa-plus"></i> 新規作成</a>
