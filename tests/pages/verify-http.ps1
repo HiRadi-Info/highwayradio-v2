@@ -250,6 +250,10 @@ $homePage = Get-Http '/'
 Assert 'home topic' ($homePage.body.Contains('今日のトピック'))
 Assert 'home notices' ($homePage.body.Contains('お知らせ'))
 
+$infoPanel = Get-Http '/api/info-panel'
+Assert 'api/info-panel json' ($infoPanel.code -eq 200 -and $infoPanel.contentType -match 'application/json' -and $infoPanel.body -match '"info-1":\[\{' -and $infoPanel.body -match '"info-4":\[\{')
+Assert 'api/info-panel desc colors' ($infoPanel.body.Contains('[color=white]') -and $infoPanel.body.Contains('data/img/info/'))
+
 $mapPage = Get-Http '/map'
 Assert 'map filter markup' ($mapPage.body.Contains('id="map"') -and $mapPage.body.Contains('mapFilterStatus') -and $mapPage.body.Contains('mapFilterOperator'))
 

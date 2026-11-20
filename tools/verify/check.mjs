@@ -30,6 +30,10 @@ async function waitTurbo(page) {
 
 const browser = await chromium.launch({ executablePath: EDGE, headless: true });
 const context = await browser.newContext({ viewport: { width: 1400, height: 1100 }, locale: 'ja-JP' });
+// 開発サーバーでは初回に「利用上の注意」モーダルが出て操作を妨げるため、事前に非表示にする
+await context.addInitScript(() => {
+	try { localStorage.setItem('dev-notice-hidden', 'true'); } catch (e) { /* ignore */ }
+});
 const page = await context.newPage();
 const pageErrors = [];
 const consoleErrors = [];
@@ -55,6 +59,27 @@ try {
 	check('home: header/footer', await page.evaluate(() => !!document.querySelector('.page > header') && !!document.querySelector('.page > footer')));
 	check('home: topic rendered', (await page.content()).includes('今日のトピック'));
 	check('home: ViewTransition API available', await page.evaluate(() => typeof document.startViewTransition === 'function'));
+
+	// 情報板（/api/info-panel）: 4枚とも文字・前景画像・アイコンが入り、3秒で自動切替する
+	await page.waitForFunction(() => {
+		const el = document.querySelector('.image-stack[data-id="info-1"] .text-overlay');
+		return !!el && el.textContent.trim() !== '';
+	}, null, { timeout: 15000 }).catch(() => {});
+	const infoPanels = await page.evaluate(() => Array.from(document.querySelectorAll('.image-stack[data-id]')).map((stack) => ({
+		id: stack.dataset.id,
+		desc1: (stack.querySelector('.text-overlay')?.textContent || '').trim(),
+		desc2: (stack.querySelector('.text-overlay-2')?.textContent || '').trim(),
+		foreground: !!stack.querySelector('.foreground'),
+		icon: !!stack.querySelector('.icon-overlay'),
+		fontSize: stack.querySelector('.text-overlay') ? getComputedStyle(stack.querySelector('.text-overlay')).fontSize : '',
+	})));
+	check('home: info panels filled', infoPanels.length === 4 && infoPanels.every((panel) => panel.desc1 !== '' && panel.desc2 !== ''), JSON.stringify(infoPanels));
+	check('home: info panel foreground/icon applied', infoPanels.filter((panel) => panel.foreground).length >= 3 && infoPanels.some((panel) => panel.icon), JSON.stringify(infoPanels.map((panel) => ({ id: panel.id, foreground: panel.foreground, icon: panel.icon }))));
+	check('home: info panel text sized', infoPanels.every((panel) => panel.fontSize !== '' && parseFloat(panel.fontSize) > 10), JSON.stringify(infoPanels.map((panel) => panel.fontSize)));
+	const infoBeforeRotation = await page.evaluate(() => (document.querySelector('.image-stack[data-id="info-2"] .text-overlay-2')?.textContent || '').trim());
+	await page.waitForTimeout(3400);
+	const infoAfterRotation = await page.evaluate(() => (document.querySelector('.image-stack[data-id="info-2"] .text-overlay-2')?.textContent || '').trim());
+	check('home: info panel auto rotation', infoBeforeRotation !== '' && infoAfterRotation !== '' && infoBeforeRotation !== infoAfterRotation, infoBeforeRotation + ' -> ' + infoAfterRotation);
 	check('home: css applied (header bg)', await page.evaluate(() => {
 		const header = document.querySelector('header');
 		if (!header) { return false; }

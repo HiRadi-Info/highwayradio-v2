@@ -2515,6 +2515,202 @@ async function initNotificationList() {
 	}
 }
 
+/* 
+   トップページの情報板（V1 js/main.js 861-1010 の loadInfo / parseColorTags / resizeText を Turbo 対応で移植）
+*/
+
+/**
+ * [color=...]テキスト[/color] を span に変換する（V1 parseColorTags 相当）。
+ * CSV は管理者が編集するが、色タグ以外の文字列は必ずエスケープする。
+ */
+function parseColorTags(text) {
+	return escHtml(text).replace(/\[color=(#[0-9a-fA-F]{6}|[a-z]+)\](.*?)\[\/color\]/g, (_, color, content) => {
+		if (String(color).toLowerCase() === "orange") {
+			return /* html */ `<span style="position:relative;display:inline-block;"><span style="color:red;">${content}</span><span style="color:darkgreen;position:absolute;left:0;top:0;mix-blend-mode: screen">${content}</span></span>`;
+		}
+		return /* html */ `<span style="color:${color}">${content}</span>`;
+	});
+}
+
+/** 情報板の画像パス（CSV は "data/img/..." の相対パス）を BASE 込み URL にする。 */
+function infoPanelAssetUrl(path) {
+	const value = String(path ?? "").trim();
+	if (value === "") return "";
+	if (/^(?:[a-z]+:)?\/\//i.test(value) || value.startsWith("/")) return value;
+	return `${base}/${value}`;
+}
+
+/** 情報板1枚分の表示内容を切り替える（V1 showEntry 相当）。 */
+function showInfoEntry(stack, entry) {
+	const desc1 = stack.querySelector(".text-overlay");
+	const desc2 = stack.querySelector(".text-overlay-2");
+
+	if (desc1) {
+		desc1.innerHTML = parseColorTags(entry?.desc1 ?? "");
+		desc1.classList.toggle("center", !!entry?.center1);
+	}
+	if (desc2) {
+		desc2.innerHTML = parseColorTags(entry?.desc2 ?? "");
+		desc2.classList.toggle("center", !!entry?.center2);
+	}
+
+	const background = stack.querySelector(".background");
+	let foreground = stack.querySelector(".foreground");
+	const foregroundUrl = infoPanelAssetUrl(entry?.foreground);
+	if (foregroundUrl !== "") {
+		if (!foreground) {
+			foreground = document.createElement("img");
+			foreground.className = "foreground";
+			foreground.alt = "前景";
+			if (background && background.nextSibling) {
+				stack.insertBefore(foreground, background.nextSibling);
+			} else {
+				stack.insertBefore(foreground, stack.firstChild);
+			}
+		}
+		foreground.src = foregroundUrl;
+	} else if (foreground) {
+		foreground.remove();
+	}
+
+	let icon = stack.querySelector(".icon-overlay");
+	const iconUrl = infoPanelAssetUrl(entry?.icon);
+	if (iconUrl !== "") {
+		if (!icon) {
+			icon = document.createElement("img");
+			icon.className = "icon-overlay";
+			icon.alt = "アイコン";
+			stack.appendChild(icon);
+		}
+		icon.src = iconUrl;
+	} else if (icon) {
+		icon.remove();
+	}
+
+	if (typeof stack._resizeInfoText === "function") stack._resizeInfoText();
+}
+
+/**
+ * .image-stack[data-id] に /api/info-panel の内容を描画し、複数エントリなら3秒ごとに切り替える。
+ * 文字サイズは V1 と同じく情報板の実幅から算出し、ResizeObserver で追従する。
+ */
+function initInfoPanels() {
+	const stacks = Array.from(document.querySelectorAll(".image-stack[data-id]"));
+	if (stacks.length === 0) return;
+
+	const activeIntervals = new Map();
+	const observers = [];
+	const controller = new AbortController();
+
+	pageCleanups.push(() => {
+		controller.abort();
+		for (const timer of activeIntervals.values()) window.clearInterval(timer);
+		activeIntervals.clear();
+		for (const observer of observers) observer.disconnect();
+	});
+
+	// 文字サイズ調整（V1 resizeText 相当）
+	stacks.forEach((stack) => {
+		const texts = stack.querySelectorAll(".text-overlay, .text-overlay-2");
+
+		const resizeText = () => {
+			const width = stack.clientWidth;
+			if (width <= 0) return;
+			const fontSize = width * 0.1;
+
+			const iconImg = stack.querySelector(".icon-overlay");
+			const hasIcon = !!iconImg && !!iconImg.getAttribute("src");
+			const maxWidth = (hasIcon ? width * 0.68 : width) - 40;
+
+			texts.forEach((el) => {
+				const isCenter = hasIcon && el.classList.contains("center");
+				el.style.fontSize = `${fontSize}px`;
+				el.style.transform = "scaleX(1)";
+				el.style.marginTop = "";
+
+				if (isCenter) {
+					el.style.transformOrigin = "center center";
+					el.style.textAlign = "center";
+					el.style.justifySelf = "center";
+					el.style.marginLeft = "25%";
+				} else if (hasIcon) {
+					el.style.transformOrigin = "left center";
+					el.style.textAlign = "left";
+					el.style.justifySelf = "start";
+					el.style.marginLeft = "32%";
+				} else {
+					el.style.transformOrigin = "center center";
+					el.style.textAlign = "center";
+					el.style.justifySelf = "center";
+					el.style.marginLeft = "0";
+				}
+
+				if (el.scrollWidth > maxWidth && maxWidth > 0) {
+					const ratio = maxWidth / el.scrollWidth;
+					const newFontSize = fontSize * ratio;
+					el.style.fontSize = `${newFontSize}px`;
+
+					const delta = fontSize - newFontSize;
+					const currentMargin = el.classList.contains("text-overlay-2") ? width * 0.25 : width * 0.045 * 1.1;
+					el.style.marginTop = `${currentMargin + delta / 2}px`;
+				}
+			});
+		};
+
+		stack._resizeInfoText = resizeText;
+		const observer = new ResizeObserver(() => resizeText());
+		observer.observe(stack);
+		observers.push(observer);
+		resizeText();
+	});
+
+	const load = async () => {
+		try {
+			const response = await fetch(`${base}/api/info-panel`, {
+				headers: { Accept: "application/json" },
+				cache: "no-store",
+				signal: controller.signal,
+			});
+			if (!response.ok) throw new Error(`HTTP ${response.status}`);
+			const data = await response.json();
+
+			stacks.forEach((stack) => {
+				if (!stack.isConnected) return;
+				const id = stack.dataset.id;
+				const info = Array.isArray(data?.[id]) ? data[id] : [];
+				if (info.length === 0) return;
+
+				// 5分ごとの再取得時は前回の自動切替を止めてから張り直す（V1 と同じ）
+				const previous = activeIntervals.get(stack);
+				if (previous) window.clearInterval(previous);
+				activeIntervals.delete(stack);
+
+				let index = 0;
+				showInfoEntry(stack, info[0]);
+
+				if (info.length > 1) {
+					activeIntervals.set(stack, window.setInterval(() => {
+						if (!stack.isConnected) {
+							window.clearInterval(activeIntervals.get(stack));
+							activeIntervals.delete(stack);
+							return;
+						}
+						index = (index + 1) % info.length;
+						showInfoEntry(stack, info[index]);
+					}, 3000));
+				}
+			});
+		} catch (error) {
+			if (error?.name === "AbortError") return;
+			console.error("情報板の取得に失敗:", error);
+		}
+	};
+
+	load();
+	const refreshTimer = window.setInterval(load, 5 * 60 * 1000);
+	pageCleanups.push(() => window.clearInterval(refreshTimer));
+}
+
 // ページ単位の初期化（DOMContentLoaded / turbo:load から呼ぶ）
 
 let initializedBody = null;
@@ -2605,6 +2801,7 @@ function initPage() {
 	initGpsMap();
 	initSurveyMap();
 	initNoticeDisplay();
+	initInfoPanels();
 	initFavoriteTiles();
 	initNotificationList();
 	initSurveyTabs();
