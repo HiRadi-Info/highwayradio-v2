@@ -7,7 +7,7 @@ declare(strict_types=1);
  * @var string $back_link 戻り先 URL（ログイン中は /account、未ログインはサイトルート）
  */
 ?>
-		<a href="<?= e($back_link) ?>" class="btn"><i class="fa-solid fa-arrow-left"></i> 戻る</a><br>
+		<a href="<?= e($back_link) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a><br>
 		<p>そのほかのことについては、お問い合わせより連絡をお願いします。</p>
 		<details>
 			<summary>現地調査と予備調査の違いは何ですか？</summary>

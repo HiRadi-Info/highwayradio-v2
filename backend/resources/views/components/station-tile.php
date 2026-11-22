@@ -33,16 +33,16 @@ $audioCount = (int) ($station['audio_count'] ?? 0);
 				<div class="info flex">
 					<h3><?= e($tileName) ?>局</h3>
 					<div class="icon-info">
-						<i class="fa-solid fa-camera"></i>
+						<?= ti_icon('camera') ?>
 						<span><?= e($surveyCount) ?></span>
 					</div>
 					<div class="icon-info">
-						<i class="fa-solid fa-image"></i>
+						<?= ti_icon('photo') ?>
 						<span><?= e($imgCount) ?></span>
 					</div>
 					<?php if ($showAudio): ?>
 					<div class="icon-info">
-						<i class="fa-solid fa-microphone"></i>
+						<?= ti_icon('microphone') ?>
 						<span><?= e($audioCount) ?></span>
 					</div>
 					<?php endif; ?>

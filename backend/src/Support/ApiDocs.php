@@ -357,7 +357,7 @@ final class ApiDocs
 				{"name": "id", "type": "string", "required": true, "desc": "ユーザーID（例: yu-）。UUIDでも可"}
 			],
 			"request": "GET /api/user?id=yu-",
-			"response": "成功: {\"status\":true,\"data\":{\"id\":\"019d5a57-…\",\"userId\":\"yu-\",\"name\":\"𛃤ー / yu-\",\"hidden\":false,\"img\":\"/api/act/img?id=yu-\",\"point\":84,\"roleLabel\":\"管理者\",\"roleIcon\":\"fa-crown\",\"contrib\":{\"total\":6,\"days\":[{\"date\":\"2026-07-11\",\"count\":0}]},\"profileUrl\":\"/user/yu-\"}} ／ 失敗: code 1(id未指定) / 2(ユーザーが見つからない) / 99(サーバーエラー)",
+			"response": "成功: {\"status\":true,\"data\":{\"id\":\"019d5a57-…\",\"userId\":\"yu-\",\"name\":\"𛃤ー / yu-\",\"hidden\":false,\"img\":\"/api/act/img?id=yu-\",\"point\":84,\"roleLabel\":\"管理者\",\"roleIcon\":\"crown\",\"contrib\":{\"total\":6,\"days\":[{\"date\":\"2026-07-11\",\"count\":0}]},\"profileUrl\":\"/user/yu-\"}} ／ 失敗: code 1(id未指定) / 2(ユーザーが見つからない) / 99(サーバーエラー)",
 			"auth": "none",
 			"notes": "編集者アバター（.edit-avatar）のクリックで js/user-card.js が呼ぶ。全部非公開（14）のときは data.hidden が true になり、name・point・roleLabel・contrib・profileUrl はすべて null（カードには「非公開ユーザー」とだけ表示）。一部非公開（1=ポイント / 2=ロール / 4=調査）の場合はその項目だけ null で、貢献度は集計値のみ返す。"
 		}
@@ -409,10 +409,11 @@ final class ApiDocs
 			}
 		}
 
+		$iconCode = ti_icon('code');
 		return <<<HTML
 		<div class="api-docs-layout">
 			<aside class="api-docs-sidebar">
-				<h2 class="api-docs-sidebar-title"><i class="fa-solid fa-code"></i> API一覧</h2>
+				<h2 class="api-docs-sidebar-title">{$iconCode} API一覧</h2>
 				<nav class="api-docs-nav">
 					<a href="#/" class="api-docs-link active" data-api="overview">
 						<span class="api-method overview">概要</span>

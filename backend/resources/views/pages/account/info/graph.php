@@ -11,13 +11,13 @@ declare(strict_types=1);
  * @var string $contribution_html
  */
 ?>
-		<h2 class="account-page-title"><i class="fa-solid fa-chart-column"></i> 貢献度</h2>
+		<h2 class="account-page-title"><?= ti_icon('chart-column') ?> 貢献度</h2>
 		<hr>
 		<p>過去1年の貢献（<strong><?= (int) $total ?></strong> 件）</p>
 		<div class="contrib-summary">
-			<span class="badge status-0"><i class="fa-solid fa-camera"></i> 現地調査 <?= (int) $survey ?> 件</span>
-			<span class="badge status-1"><i class="fa-solid fa-pen-to-square"></i> 予備調査 <?= (int) $check ?> 件</span>
-			<span class="badge status-2"><i class="fa-solid fa-comments"></i> コメント <?= (int) $comment ?> 件</span>
+			<span class="badge status-0"><?= ti_icon('camera') ?> 現地調査 <?= (int) $survey ?> 件</span>
+			<span class="badge status-1"><?= ti_icon('edit') ?> 予備調査 <?= (int) $check ?> 件</span>
+			<span class="badge status-2"><?= ti_icon('messages') ?> コメント <?= (int) $comment ?> 件</span>
 		</div>
 		<?= raw_html($contribution_html) ?>
 		<small>

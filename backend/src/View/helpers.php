@@ -103,6 +103,28 @@ if (!function_exists('img_cdn_url')) {
 	}
 }
 
+if (!function_exists('ti_icon')) {
+	/**
+	 * Tabler Icons（インライン SVG スプライト）の <svg> を返す。
+	 *
+	 * @param string $name Tabler のアイコン名（例: radio / brand-discord）
+	 * @param string $class 追加クラス（例: spin）
+	 */
+	function ti_icon(string $name, string $class = ''): string
+	{
+		$name = (string) preg_replace('/[^a-z0-9-]/', '', strtolower(trim($name)));
+		if ($name === '') {
+			return '';
+		}
+		$classes = 'ti ti-' . $name;
+		$extra = (string) preg_replace('/\s+/', ' ', trim($class));
+		if ($extra !== '') {
+			$classes .= ' ' . $extra;
+		}
+		return '<svg class="' . e($classes) . '" aria-hidden="true" focusable="false"><use href="#ti-' . $name . '"></use></svg>';
+	}
+}
+
 if (!function_exists('partial')) {
 	/**
 	 * レイアウト無しの部分テンプレートを文字列で返す（テンプレート用）。

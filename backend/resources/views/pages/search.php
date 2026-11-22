@@ -57,18 +57,18 @@ $searchResultsUrl = url('search.results');
 			<div class="main-side-container">
 				<div class="left"><div class="search-merged-container">
 					<div class="search-mode-tabs" role="tablist">
-						<button class="search-mode-tab<?= e($prefTabActive) ?>" data-search-pane="pref" type="button"><i class="fa-solid fa-map-location-dot"></i> 都道府県から探す</button>
-						<button class="search-mode-tab<?= e($freeTabActive) ?>" data-search-pane="free" type="button"><i class="fa-solid fa-magnifying-glass"></i> 検索から探す</button>
+						<button class="search-mode-tab<?= e($prefTabActive) ?>" data-search-pane="pref" type="button"><?= ti_icon('map-2') ?> 都道府県から探す</button>
+						<button class="search-mode-tab<?= e($freeTabActive) ?>" data-search-pane="free" type="button"><?= ti_icon('search') ?> 検索から探す</button>
 					</div>
 
 					<div class="search-pref-container" id="searchPanePref"<?= $prefPaneStyle ?>>
 <?php if ($prefResults): ?>
-						<p><a class="btn outline" href="<?= e(url('search')) ?>"><i class="fa-solid fa-arrow-left"></i> 戻る</a></p>
+						<p><a class="btn outline" href="<?= e(url('search')) ?>"><?= ti_icon('arrow-left') ?> 戻る</a></p>
 <?= partial('components/search-results', ['results' => $results, 'with_frame' => false]) ?>
 <?php else: ?>
 						<p>都道府県を選択すると、その地域のハイウェイラジオ放送局一覧を表示します。<br>
 						<small>各タイルは左から<b>調査率</b>（現地調査が1件以上ある放送局の割合）の幅だけ半透明の色で塗られます。
-						<button type="button" class="btn small light" data-btn="search-icon-help"><i class="fa-solid fa-circle-question"></i> 色・アイコンの説明</button></small></p>
+						<button type="button" class="btn small light" data-btn="search-icon-help"><?= ti_icon('help-circle') ?> 色・アイコンの説明</button></small></p>
 						<div class="pref-grid tile-container" id="prefGrid">
 <?php if ($prefs === []): ?>
 							<p>都道府県の情報を読み込めませんでした。</p>
@@ -79,7 +79,7 @@ $searchResultsUrl = url('search.results');
 <?php endif; ?>
 						</div>
 						<div id="prefResult" style="display:none;">
-							<button class="btn outline" id="prefBack"><i class="fa-solid fa-arrow-left"></i> 戻る</button>
+							<button class="btn outline" id="prefBack"><?= ti_icon('arrow-left') ?> 戻る</button>
 							<h2 id="prefTitle"></h2>
 							<div class="pref-station-list" id="prefStationList"></div>
 						</div>
@@ -90,8 +90,8 @@ $searchResultsUrl = url('search.results');
 						<p>キーワードでハイウェイラジオ放送局を検索します。</p>
 						<button class="btn light" data-btn="match_search">指定検索のやり方</button>
 						<div class="search-mode-tabs" role="tablist">
-							<button class="search-mode-tab active" data-mode="station" type="button"><i class="fa-solid fa-radio"></i> 放送局</button>
-							<button class="search-mode-tab" data-mode="user" type="button"><i class="fa-solid fa-user"></i> ユーザー</button>
+							<button class="search-mode-tab active" data-mode="station" type="button"><?= ti_icon('radio') ?> 放送局</button>
+							<button class="search-mode-tab" data-mode="user" type="button"><?= ti_icon('user') ?> ユーザー</button>
 						</div>
 						<form class="search-form" id="searchForm" action="<?= e($searchResultsUrl) ?>" method="get" data-turbo-frame="search-results" data-search-filters="<?= e($filtersJson) ?>">
 							<input type="hidden" name="type" id="searchTypeInput" value="<?= e($searchType) ?>">
@@ -108,8 +108,8 @@ $searchResultsUrl = url('search.results');
 <?php if ($filterLogic !== '' && $filtersJson !== '{}'): ?>
 							<input type="hidden" name="logic" value="<?= e($filterLogic) ?>">
 <?php endif; ?>
-							<button type="button" class="btn outline light" id="filterBtn"><i class="fa-solid fa-filter"></i></button>
-							<button class="btn blue" type="submit"><i class="fa-solid fa-magnifying-glass"></i> 検索</button>
+							<button type="button" class="btn outline light" id="filterBtn"><?= ti_icon('filter') ?></button>
+							<button class="btn blue" type="submit"><?= ti_icon('search') ?> 検索</button>
 						</form>
 						<div id="filterOperator" style="display:none;">
 							<button type="button"><selectedcontent></selectedcontent></button>
@@ -156,15 +156,15 @@ $searchResultsUrl = url('search.results');
 					<div class="info flex">
 						<h3></h3>
 						<div class="icon-info">
-							<i class="fa-solid fa-camera"></i>
+							<?= ti_icon('camera') ?>
 							<span>--</span>
 						</div>
 						<div class="icon-info">
-							<i class="fa-solid fa-image"></i>
+							<?= ti_icon('photo') ?>
 							<span>--</span>
 						</div>
 						<div class="icon-info">
-							<i class="fa-solid fa-microphone"></i>
+							<?= ti_icon('microphone') ?>
 							<span>--</span>
 						</div>
 					</div>
@@ -172,7 +172,7 @@ $searchResultsUrl = url('search.results');
 				</a>
 			</template>
 			<template id="searchIconHelpTemplate">
-				<h4><i class="fa-solid fa-palette"></i> タイルの塗り（調査率ヒートマップ）</h4>
+				<h4><?= ti_icon('palette') ?> タイルの塗り（調査率ヒートマップ）</h4>
 				<p><small>各タイルは<strong>左から調査率(%)の幅だけ半透明の色で塗られ</strong>ます（タイルの元の色は変わりません）。<br>調査率＝現地調査が1件以上ある放送局数 ÷ 放送局数</small></p>
 				<div class="legend-grid">
 					<div class="legend-row"><span class="legend-swatch heat-0"></span> 0%</div>
@@ -184,17 +184,17 @@ $searchResultsUrl = url('search.results');
 					<div class="legend-row"><span class="legend-swatch heat-6"></span> 100%</div>
 				</div>
 				<hr>
-				<h4><i class="fa-solid fa-table-list"></i> 各アイコンの意味</h4>
+				<h4><?= ti_icon('table') ?> 各アイコンの意味</h4>
 				<div class="legend-grid">
-					<div class="legend-row"><i class="fa-solid fa-list-ul"></i> 放送局数</div>
-					<div class="legend-row"><i class="fa-solid fa-clipboard-check"></i> 調査済み（現地調査が1件以上ある局数）</div>
-					<div class="legend-row"><i class="fa-solid fa-camera"></i> 現地調査数（撮影日ごとの記録）</div>
-					<div class="legend-row"><i class="fa-solid fa-image"></i> 写真数</div>
-					<div class="legend-row"><i class="fa-solid fa-microphone"></i> 音声数（mp3・m4a・ogg）</div>
-					<div class="legend-row"><i class="fa-solid fa-database"></i> 調査率（色）</div>
+					<div class="legend-row"><?= ti_icon('list') ?> 放送局数</div>
+					<div class="legend-row"><?= ti_icon('clipboard-check') ?> 調査済み（現地調査が1件以上ある局数）</div>
+					<div class="legend-row"><?= ti_icon('camera') ?> 現地調査数（撮影日ごとの記録）</div>
+					<div class="legend-row"><?= ti_icon('photo') ?> 写真数</div>
+					<div class="legend-row"><?= ti_icon('microphone') ?> 音声数（mp3・m4a・ogg）</div>
+					<div class="legend-row"><?= ti_icon('database') ?> 調査率（色）</div>
 				</div>
 				<hr>
-				<h4><i class="fa-solid fa-message"></i> ステータスメッセージ</h4>
+				<h4><?= ti_icon('message') ?> ステータスメッセージ</h4>
 				<p><small>各都道府県の調査状況に応じたメッセージがタイルに表示されます。</small></p>
 				<div class="legend-grid">
 					<div class="legend-row"><span class="legend-type critical">未開拓地域です</span> 調査率 0%</div>

@@ -48,6 +48,19 @@ final class TotpController
 	public function __invoke(Request $request): Response
 	{
 		$type = $request->queryString('type');
+
+		// 秘密鍵の再生成（create）・削除（remove）はアカウントの二要素認証設定を
+		// 変更する操作なので POST のみ許可する。GET（リンク・Turbo のプリフェッチ等）で
+		// 実行されると他サイトからの CSRF で 2FA を無効化できてしまうため。
+		$stateChanging = $type === 'create' || $type === 'remove';
+		if ($stateChanging && $request->method() !== 'POST') {
+			return Response::json(['status' => false, 'code' => 2, 'message' => 'POST required'], 405);
+		}
+		if ($stateChanging && self::isPrefetch($request)) {
+			// プリフェッチは副作用のある操作を実行しない（無視して何もしない）
+			return Response::json(['status' => false, 'code' => 2, 'message' => 'prefetch ignored'], 400);
+		}
+
 		// verify は TOTP 未認証（totp_verified === false）の状態から呼ばれるため、TOTP ゲートを外す
 		$guard = $type === 'verify' ? self::guard(false) : self::guard(true);
 		if ($guard !== null) {
@@ -160,8 +173,8 @@ final class TotpController
 
 		$code = is_string($input['code'] ?? null) ? (string) $input['code'] : '';
 		$totp = TOTP::create($secret);
-		// サーバーとクライアントの時刻ずれを許容（±15秒）
-		if ($code !== '' && $totp->verify($code, null, 15)) {
+		// サーバーとクライアントの時刻ずれを許容（±1ステップ = ±30秒）
+		if ($code !== '' && $totp->verify($code, null, 1)) {
 			$_SESSION['totp_verified'] = true;
 			$_SESSION['totp_attempts'] = 0;
 			unset($_SESSION['totp_locked_until']);
@@ -176,6 +189,15 @@ final class TotpController
 		}
 		$_SESSION['totp_attempts'] = $attempts;
 		return Response::json(['status' => false, 'code' => 1]);
+	}
+
+	/**
+	 * Turbo などのプリフェッチ要求かどうか（副作用のある処理を実行しないため）。
+	 */
+	private static function isPrefetch(Request $request): bool
+	{
+		$purpose = strtolower((string) ($request->header('X-Sec-Purpose') ?? $request->header('Sec-Purpose') ?? ''));
+		return str_contains($purpose, 'prefetch');
 	}
 
 	private function error(Throwable $e): Response

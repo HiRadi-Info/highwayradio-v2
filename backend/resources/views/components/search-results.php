@@ -49,16 +49,16 @@ $withFrame = (bool) ($with_frame ?? true);
 <?php endif; ?>
 	<p id="searchCount"><?= e($resultTotal) ?>件見つかりました<?php if ($hasFilter): ?> <span class="badge">絞り込み中</span><?php endif; ?></p>
 <?php if ($resultTotal === 0 || $resultItems === []): ?>
-	<div class="alert2 warning"><i class="fa-solid fa-triangle-exclamation"></i> <?= $resultKind === 'user' ? '該当するユーザーが見つかりませんでした。' : '該当する放送局が見つかりませんでした。' ?></div>
+	<div class="alert2 warning"><?= ti_icon('alert-triangle') ?> <?= $resultKind === 'user' ? '該当するユーザーが見つかりませんでした。' : '該当する放送局が見つかりませんでした。' ?></div>
 	<div class="pagination"><span>0 / 0 ページ（全 0件）</span></div>
 <?php else: ?>
 	<div id="searchPagination" class="pagination">
 <?php if ($prevUrl !== ''): ?>
-		<a class="btn small" href="<?= e($prevUrl) ?>"><i class="fa-solid fa-angle-left"></i> 前へ</a>
+		<a class="btn small" href="<?= e($prevUrl) ?>"><?= ti_icon('chevron-left') ?> 前へ</a>
 <?php endif; ?>
 		<span> <?= e($resultPage) ?> / <?= e($pageCount) ?> ページ（全 <?= e($resultTotal) ?>件） </span>
 <?php if ($nextUrl !== ''): ?>
-		<a class="btn small" href="<?= e($nextUrl) ?>">次へ <i class="fa-solid fa-angle-right"></i></a>
+		<a class="btn small" href="<?= e($nextUrl) ?>">次へ <?= ti_icon('chevron-right') ?></a>
 <?php endif; ?>
 	</div>
 	<div id="searchStationList" class="pref-station-list">
@@ -95,11 +95,11 @@ $withFrame = (bool) ($with_frame ?? true);
 	</div>
 	<div id="searchPaginationBottom" class="pagination">
 <?php if ($prevUrl !== ''): ?>
-		<a class="btn small" href="<?= e($prevUrl) ?>"><i class="fa-solid fa-angle-left"></i> 前へ</a>
+		<a class="btn small" href="<?= e($prevUrl) ?>"><?= ti_icon('chevron-left') ?> 前へ</a>
 <?php endif; ?>
 		<span> <?= e($resultPage) ?> / <?= e($pageCount) ?> ページ（全 <?= e($resultTotal) ?>件） </span>
 <?php if ($nextUrl !== ''): ?>
-		<a class="btn small" href="<?= e($nextUrl) ?>">次へ <i class="fa-solid fa-angle-right"></i></a>
+		<a class="btn small" href="<?= e($nextUrl) ?>">次へ <?= ti_icon('chevron-right') ?></a>
 <?php endif; ?>
 	</div>
 <?php endif; ?>

@@ -6,9 +6,9 @@ declare(strict_types=1);
  * @var string $base
  */
 ?>
-			<a href="<?= e($base) ?>/analyze" class="btn"><i class="fa-solid fa-arrow-left"></i> 戻る</a><br>
+			<a href="<?= e($base) ?>/analyze" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a><br>
 			<p>ここでは、中国製AI「DeepSeek」が生成・分析したものを情報共有したものとなります。</p>
-			<div class="alert2 warning"><i class="fa-solid fa-triangle-exclamation"></i> AIによる生成なので間違いが含まれる場合があります。利用には気を付けてください。</div>
+			<div class="alert2 warning"><?= ti_icon('alert-triangle') ?> AIによる生成なので間違いが含まれる場合があります。利用には気を付けてください。</div>
 			<h2>条件</h2>
 			<ul>
 				<li>エキスパートモード</li>

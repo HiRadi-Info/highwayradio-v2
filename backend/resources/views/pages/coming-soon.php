@@ -14,5 +14,5 @@ if ($backUrl === '') {
 	$backUrl = $base !== '' ? $base . '/' : '/';
 }
 ?>
-			<div class="alert2 info"><i class="fa-solid fa-circle-info"></i> <?= e($feature) ?> は V2 で準備中です。現在のV1版の機能は順次V2へ移行予定です。</div>
-			<p><a href="<?= e($backUrl) ?>" class="btn"><i class="fa-solid fa-arrow-left"></i> 戻る</a></p>
+			<div class="alert2 info"><?= ti_icon('info-circle') ?> <?= e($feature) ?> は V2 で準備中です。現在のV1版の機能は順次V2へ移行予定です。</div>
+			<p><a href="<?= e($backUrl) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a></p>

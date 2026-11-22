@@ -17,12 +17,12 @@ declare(strict_types=1);
 	<div class="auth-blob auth-blob-3"></div>
 	<div class="auth-card">
 		<div class="auth-card-head">
-			<i class="fa-solid fa-shield-halved"></i>
+			<?= ti_icon('shield-half') ?>
 			<h2>本人確認</h2>
 			<p><span><?= e($user_name) ?></span> さん、「ハイウェイラジオとは」は重要なコンテンツのため、編集の前に本人確認をお願いします。<br><small>認証後15分間、編集と保存ができます。</small></p>
 		</div>
 <?php if ($lock_minutes > 0): ?>
-		<div class="alert2 error"><i class="fa-solid fa-lock"></i> 試行回数の上限に達しました。約<?= (int) $lock_minutes ?>分後にもう一度お試しください。</div>
+		<div class="alert2 error"><?= ti_icon('lock') ?> 試行回数の上限に達しました。約<?= (int) $lock_minutes ?>分後にもう一度お試しください。</div>
 <?php endif; ?>
 		<form class="challenge-form">
 			<div class="input-group">
@@ -36,13 +36,13 @@ declare(strict_types=1);
 			</div>
 <?php endif; ?>
 			<div class="cf-turnstile" data-sitekey="<?= e($turnstile_sitekey) ?>"></div>
-			<button class="btn blue challenge-submit"><i class="fa-solid fa-check"></i> 認証する</button>
+			<button class="btn blue challenge-submit"><?= ti_icon('check') ?> 認証する</button>
 <?php if ($has_passkey): ?>
 			<div class="challenge-sep"><span>または</span></div>
-			<button type="button" class="btn outline blue challenge-passkey"><i class="fa-solid fa-key"></i> パスキーで認証</button>
+			<button type="button" class="btn outline blue challenge-passkey"><?= ti_icon('key') ?> パスキーで認証</button>
 <?php endif; ?>
 		</form>
-		<p class="challenge-note"><i class="fa-solid fa-circle-info"></i> パスキーを登録していない場合、パスワード（＋二要素認証を設定済みなら認証コード）で認証してください。</p>
+		<p class="challenge-note"><?= ti_icon('info-circle') ?> パスキーを登録していない場合、パスワード（＋二要素認証を設定済みなら認証コード）で認証してください。</p>
 	</div>
 </div>
 <style>

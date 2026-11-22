@@ -5,6 +5,14 @@
    - ビュー: #/top #/search #/station/{id} #/gps #/my #/history #/settings #/about
    ============================================================ */
 (() => {
+	/** Tabler Icons（インラインSVGスプライト）の <svg> を組み立てる。 */
+	function tiIcon(name, className) {
+		const safe = String(name ?? "").toLowerCase().replace(/[^a-z0-9-]/g, "");
+		if (!safe) return "";
+		const extra = className ? " " + String(className).replace(/[^a-z0-9- ]/gi, "") : "";
+		return '<svg class="ti ti-' + safe + extra + '" aria-hidden="true" focusable="false"><use href="#ti-' + safe + '"></use></svg>';
+	}
+
 	/* ---------- 定数 ---------- */
 	const VERSION = "0.3.3";
 	const IS_BETA = 1;
@@ -512,7 +520,7 @@
 	function favStarHtml(id) {
 		const on = favSet.has(id);
 		return /* html */ `<span class="fav-star${on ? " active" : ""}" data-fav-id="${esc(id)}" role="button" tabindex="0"
-			aria-label="お気に入り" title="${on ? "お気に入りを解除" : "お気に入りに追加"}"><i class="fa-solid fa-star"></i></span>`;
+			aria-label="お気に入り" title="${on ? "お気に入りを解除" : "お気に入りに追加"}">${tiIcon("star")}</span>`;
 	}
 
 	/** 表示中の★の表示を現在の状態に合わせる */
@@ -917,11 +925,11 @@
 		const label = active.state === "approach" ? "まもなく放送区間" : (active.state === "passed" || active.passed ? "通り過ぎた放送区間" : "放送区間中");
 		zone.innerHTML = /* html */ `
 			<div class="reception-card">
-				<h3><i class="fa-solid fa-radio"></i> ${label}: <b>${esc(st.name)}局</b></h3>
+				<h3>${tiIcon("radio")} ${label}: <b>${esc(st.name)}局</b></h3>
 				<p>${esc(st.road_name || "")} の放送は聞こえましたか？</p>
 				<div class="reception-buttons">
-					<button class="btn small" data-heard="1"><i class="fa-solid fa-circle-check"></i> 放送していた</button>
-					<button class="btn small secondary" data-heard="0"><i class="fa-solid fa-circle-xmark"></i> 放送していなかった</button>
+					<button class="btn small" data-heard="1">${tiIcon("circle-check")} 放送していた</button>
+					<button class="btn small secondary" data-heard="0">${tiIcon("circle-x")} 放送していなかった</button>
 				</div>
 			</div>`;
 		zone.querySelectorAll("button[data-heard]").forEach(btn => {
@@ -960,8 +968,8 @@
 			<img class="thumbnail" src="${thumbSrc(st)}" alt="${esc(st.name)}局" loading="lazy" onerror="this.src='${SITE_BASE}/data/img/no-image.avif'">
 			<div class="info">
 				<h3>${esc(st.name)}局</h3>
-				<div class="icon-info"><i class="fa-solid fa-camera"></i><span>${sur}</span></div>
-				<div class="icon-info"><i class="fa-solid fa-image"></i><span>${img}</span></div>
+				<div class="icon-info">${tiIcon("camera")}<span>${sur}</span></div>
+				<div class="icon-info">${tiIcon("photo")}<span>${img}</span></div>
 			</div>
 			<div class="station-meta">
 				<span class="road"><strong>${esc(st.road_code || "")}</strong> ${esc(st.road_name || "高速道路")}</span>
@@ -1030,7 +1038,7 @@
 			else if(view === "history") { document.title = "投稿履歴 | ハイウェイラジオ 受信マップ"; await renderHistory(seq); }
 			else if(view === "settings") { document.title = "設定 | ハイウェイラジオ 受信マップ"; await renderSettings(seq); }
 			else if(view === "about") { document.title = "このアプリについて | ハイウェイラジオ 受信マップ"; await renderAbout(seq); }
-			else { appEl().innerHTML = `<div class="empty"><i class="fa-solid fa-compass"></i>ページが見つかりません<br><a class="btn" href="#/top" style="margin-top:12px">Topへ</a></div>`; }
+			else { appEl().innerHTML = `<div class="empty">${tiIcon("compass")}ページが見つかりません<br><a class="btn" href="#/top" style="margin-top:12px">Topへ</a></div>`; }
 		} catch(e) {
 			if(seq !== renderSeq) return;
 			console.error(e);
@@ -1130,9 +1138,9 @@
 	/** お知らせページ（一覧） */
 	async function renderNotices(seq) {
 		appEl().innerHTML = /* html */ `
-			<h1 class="view-title"><i class="fa-solid fa-bell"></i> お知らせ</h1>
+			<h1 class="view-title">${tiIcon("bell")} お知らせ</h1>
 			<p class="lead">運営からのお知らせです。アカウント専用のお知らせはログイン中のみ表示されます。</p>
-			<div id="noticeList"><i class="fa-solid fa-spinner spin"></i> 読み込み中…</div>`;
+			<div id="noticeList">${tiIcon("loader", "spin")} 読み込み中…</div>`;
 
 		const listEl = $("#noticeList");
 		if(!listEl) return;
@@ -1143,7 +1151,7 @@
 			const unreadBefore = noticeUnreadCount(list, seen);
 
 			if(!list.length) {
-				listEl.innerHTML = `<div class="empty"><i class="fa-solid fa-bell-slash"></i>お知らせはありません</div>`;
+				listEl.innerHTML = `<div class="empty">${tiIcon("bell-off")}お知らせはありません</div>`;
 				updateNoticeBadge(0);
 				return;
 			}
@@ -1191,8 +1199,8 @@
 	/** お知らせ詳細 */
 	async function renderNoticeDetail(id, seq) {
 		appEl().innerHTML = /* html */ `
-			<p><a class="btn secondary small" href="javascript:history.back()"><i class="fa-solid fa-arrow-left"></i> 戻る</a></p>
-			<div id="noticeDetail"><i class="fa-solid fa-spinner spin"></i> 読み込み中…</div>`;
+			<p><a class="btn secondary small" href="javascript:history.back()">${tiIcon("arrow-left")} 戻る</a></p>
+			<div id="noticeDetail">${tiIcon("loader", "spin")} 読み込み中…</div>`;
 
 		const el = $("#noticeDetail");
 		if(!el) return;
@@ -1212,7 +1220,7 @@
 					<div class="notice-body">${n.html ?? esc(n.content)}</div>
 				</div>
 				<div class="space-12"></div>
-				<p><a class="btn block" href="#/notices"><i class="fa-solid fa-bell"></i> すべてのお知らせ</a></p>`;
+				<p><a class="btn block" href="#/notices">${tiIcon("bell")} すべてのお知らせ</a></p>`;
 			// 既読化
 			noticeSeenAdd([n.id]);
 			const u = await fetchUser();
@@ -1237,15 +1245,15 @@
 		const u = await fetchUser();
 		if(!u) {
 			appEl().innerHTML = /* html */ `
-				<h1 class="view-title"><i class="fa-solid fa-star"></i> お気に入り</h1>
+				<h1 class="view-title">${tiIcon("star")} お気に入り</h1>
 				<p class="lead">お気に入りに登録した放送局を保存します。</p>
-				<div class="empty"><i class="fa-solid fa-star"></i>お気に入りはログインが必要です<br><a class="btn" href="#/my" style="margin-top:12px">マイページ（ログイン）へ</a></div>`;
+				<div class="empty">${tiIcon("star")}お気に入りはログインが必要です<br><a class="btn" href="#/my" style="margin-top:12px">マイページ（ログイン）へ</a></div>`;
 			return;
 		}
 		appEl().innerHTML = /* html */ `
-			<h1 class="view-title"><i class="fa-solid fa-star"></i> お気に入り</h1>
+			<h1 class="view-title">${tiIcon("star")} お気に入り</h1>
 			<p class="lead">登録した放送局です。★を押すと解除できます。</p>
-			<div id="favList"><i class="fa-solid fa-spinner spin"></i> 読み込み中…</div>`;
+			<div id="favList">${tiIcon("loader", "spin")} 読み込み中…</div>`;
 
 		const listEl = $("#favList");
 		if(!listEl) return;
@@ -1254,7 +1262,7 @@
 			const res = await fetchJSON(FAV_LIST_DETAIL);
 			const rows = (res.data || []).filter(r => typeof r === "object" && r.id);
 			if(!rows.length) {
-				listEl.innerHTML = /* html */ `<div class="empty"><i class="fa-solid fa-star"></i>お気に入りはまだありません<br><a class="btn" href="#/search" style="margin-top:12px">局を検索</a></div>`;
+				listEl.innerHTML = /* html */ `<div class="empty">${tiIcon("star")}お気に入りはまだありません<br><a class="btn" href="#/search" style="margin-top:12px">局を検索</a></div>`;
 				return;
 			}
 			listEl.innerHTML = rows.map(r => {
@@ -1274,10 +1282,10 @@
 		const inDemo = typeof DEMO_POS !== "undefined" && DEMO_POS;
 
 		appEl().innerHTML = /* html */ `
-			<h1 class="view-title"><i class="fa-solid fa-house"></i> Top</h1>
+			<h1 class="view-title">${tiIcon("home")} Top</h1>
 			<p class="lead">現在地周辺のハイウェイラジオ放送区間を表示します。</p>
 			<div id="nowCard" class="tile now-card none">
-				<span class="now-status"><i class="fa-solid fa-spinner spin"></i> 位置情報を取得中…</span>
+				<span class="now-status">${tiIcon("loader", "spin")} 位置情報を取得中…</span>
 				<h3>位置情報を確認しています</h3>
 			</div>
 			<div class="map-frame"><div id="topMap"></div></div>
@@ -1298,13 +1306,13 @@
 				prevInsideId = c.st.id;
 				passedInfo = null;
 				card.className = "tile now-card broadcasting";
-				card.innerHTML = /* html */ `<span class="now-status"><i class="fa-solid fa-tower-broadcast"></i> 放送区間中</span>` + stationCardHtml(c.st, /* html */ `<span><i class="fa-solid fa-arrows-up-down"></i> 直接下 ${Math.round(c.d)}m</span>`);
+				card.innerHTML = /* html */ `<span class="now-status">${tiIcon("broadcast")} 放送区間中</span>` + stationCardHtml(c.st, /* html */ `<span>${tiIcon("arrows-up-down")} 直接下 ${Math.round(c.d)}m</span>`);
 			} else if(c.state === "approach" && c.st) {
 				card.className = "tile now-card approaching";
-				card.innerHTML = /* html */ `<span class="now-status"><i class="fa-solid fa-hourglass-half"></i> まもなくハイウェイラジオ受信区間です！</span>` + stationCardHtml(c.st, /* html */ `<span><i class="fa-solid fa-arrows-up-down"></i> 約 ${Math.round(c.d)}m</span>`);
+				card.innerHTML = /* html */ `<span class="now-status">${tiIcon("hourglass")} まもなくハイウェイラジオ受信区間です！</span>` + stationCardHtml(c.st, /* html */ `<span>${tiIcon("arrows-up-down")} 約 ${Math.round(c.d)}m</span>`);
 			} else if(c.state === "passed") {
 				card.className = "tile now-card none";
-				card.innerHTML = /* html */ `<span class="now-status"><i class="fa-solid fa-arrows-up-down"></i> 通り過ぎました</span>
+				card.innerHTML = /* html */ `<span class="now-status">${tiIcon("arrows-up-down")} 通り過ぎました</span>
 					<h3>ここは放送していません</h3>
 					<p style="font-size:.85rem;color:var(--muted)">直近の放送区間: ${c.st ? esc(c.st.name) + "局" : ""}（4分以内なら下のボタンから放送を確認できます）</p>`;
 			} else {
@@ -1313,7 +1321,7 @@
 					passedInfo = { stationId: prevInsideId, passedAt: Date.now() / 1000 };
 				}
 				card.className = "tile now-card none";
-				card.innerHTML = /* html */ `<span class="now-status"><i class="fa-solid fa-ban"></i> 放送区間外</span>
+				card.innerHTML = /* html */ `<span class="now-status">${tiIcon("ban")} 放送区間外</span>
 					<h3>ここは放送していません</h3>
 					<p style="font-size:.85rem;color:var(--muted)">最寄りの放送区間: ${c.st ? esc(c.st.name) + "局（約 " + Math.round(c.d) + "m）" : "—"}</p>`;
 			}
@@ -1333,7 +1341,7 @@
 		}
 
 		if(!("geolocation" in navigator)) {
-			$("#nowCard").innerHTML = /* html */ `<span class="now-status"><i class="fa-solid fa-ban"></i> 位置情報利用不可</span><h3>ここは放送していません</h3><p style="font-size:.85rem;color:var(--muted)">この環境では位置情報を利用できません。</p>`;
+			$("#nowCard").innerHTML = /* html */ `<span class="now-status">${tiIcon("ban")} 位置情報利用不可</span><h3>ここは放送していません</h3><p style="font-size:.85rem;color:var(--muted)">この環境では位置情報を利用できません。</p>`;
 			return;
 		}
 
@@ -1347,9 +1355,9 @@
 				const card = $("#nowCard");
 				if(card && card.innerHTML.includes("取得中")) {
 					card.className = "tile now-card none";
-					card.innerHTML = /* html */ `<span class="now-status"><i class="fa-solid fa-ban"></i> 位置情報が取得できません</span>
+					card.innerHTML = /* html */ `<span class="now-status">${tiIcon("ban")} 位置情報が取得できません</span>
 						<h3>ここは放送していません</h3>
-						<p style="font-size:.85rem;color:var(--muted)">位置情報の許可が必要です。<br><button id="geoRetry" class="btn small" style="margin-top:8px"><i class="fa-solid fa-location-crosshairs"></i> 再試行</button></p>`;
+						<p style="font-size:.85rem;color:var(--muted)">位置情報の許可が必要です。<br><button id="geoRetry" class="btn small" style="margin-top:8px">${tiIcon("current-location")} 再試行</button></p>`;
 					$("#geoRetry")?.addEventListener("click", () => { lastPos = null; startWatch(settings.gpsInterval); location.reload(); return; });
 				}
 			}
@@ -1369,10 +1377,10 @@
 		const prefOptions = PREF_NAMES.map((n, i) => i === 0 ? /* html */ `<option value="">すべて</option>` : `<option value="${i}">${n}</option>`).join("");
 
 		appEl().innerHTML = /* html */ `
-			<h1 class="view-title"><i class="fa-solid fa-magnifying-glass"></i> 局を検索</h1>
+			<h1 class="view-title">${tiIcon("search")} 局を検索</h1>
 			<div class="search-box">
 				<input id="searchInput" class="input" type="search" placeholder="局名・道路名・IC・キロポスト…" autocomplete="off">
-				<button id="searchClear" class="btn secondary" title="クリア"><i class="fa-solid fa-xmark"></i></button>
+				<button id="searchClear" class="btn secondary" title="クリア">${tiIcon("x")}</button>
 			</div>
 			<div class="search-filters">
 				<select id="searchPref" class="input">${prefOptions}</select>
@@ -1422,7 +1430,7 @@
 			countEl.textContent = `${list.length}件`;
 			results.innerHTML = list.length
 				? list.map(st => stationCardHtml(st)).join("")
-				: /* html */ `<div class="empty"><i class="fa-solid fa-magnifying-glass"></i>該当する局が見つかりませんでした</div>`;
+				: /* html */ `<div class="empty">${tiIcon("search")}該当する局が見つかりませんでした</div>`;
 		}
 
 		let deb = null;
@@ -1440,7 +1448,7 @@
 		await loadFavs();
 		const st = stationById(id);
 		if(!st) {
-			appEl().innerHTML = /* html */ `<div class="empty"><i class="fa-solid fa-ban"></i>局が見つかりませんでした<br><a class="btn" href="#/search" style="margin-top:12px">検索へ</a></div>`;
+			appEl().innerHTML = /* html */ `<div class="empty">${tiIcon("ban")}局が見つかりませんでした<br><a class="btn" href="#/search" style="margin-top:12px">検索へ</a></div>`;
 			return;
 		}
 
@@ -1457,17 +1465,17 @@
 		let moveAlert = "";
 		if(st.status === 3 && st.move_id) {
 			const moved = stationById(st.move_id);
-			moveAlert = /* html */ `<div class="alert warning"><i class="fa-solid fa-triangle-exclamation"></i> この局は統合されています。統合先: <a href="#/station/${esc(st.move_id)}">${moved ? esc(moved.name) + "局" : "不明"}</a></div>`;
+			moveAlert = /* html */ `<div class="alert warning">${tiIcon("alert-triangle")} この局は統合されています。統合先: <a href="#/station/${esc(st.move_id)}">${moved ? esc(moved.name) + "局" : "不明"}</a></div>`;
 		}
 
 		document.title = `${st.name}局 | ハイウェイラジオ 受信マップ`;
 		appEl().innerHTML = /* html */ `
-			<p><a class="btn secondary small" href="javascript:history.back()"><i class="fa-solid fa-arrow-left"></i> 戻る</a></p>
+			<p><a class="btn secondary small" href="javascript:history.back()">${tiIcon("arrow-left")} 戻る</a></p>
 			${stationCardHtml(st)}
 			${moveAlert}
 			<div class="detail-grid" style="margin-top:12px">
 				<div class="detail-section">
-					<h2><i class="fa-solid fa-circle-info"></i> 基本情報</h2>
+					<h2>${tiIcon("info-circle")} 基本情報</h2>
 					<table class="detail-table">
 						<tr><th>状態</th><td><span class="badge status-${st.status}">${status}</span> <span class="badge data-${st.data_status}">${dataStatus}</span></td></tr>
 						<tr><th>管理会社</th><td>${esc(operator)}</td></tr>
@@ -1479,28 +1487,28 @@
 						<tr><th>漏洩同軸ケーブル</th><td>${esc(cable)}</td></tr>
 						<tr><th>最終更新日</th><td>${fmtDateTime(st.updated_at)}</td></tr>
 					</table>
-					${st.description ? `<hr class="divider"><h2><i class="fa-solid fa-file-lines"></i> 説明</h2><div class="description-box">${esc(st.description)}</div>` : ""}
+					${st.description ? `<hr class="divider"><h2>${tiIcon("file-text")} 説明</h2><div class="description-box">${esc(st.description)}</div>` : ""}
 				</div>
 				<div class="detail-section">
-					<h2><i class="fa-solid fa-map-location-dot"></i> 地図</h2>
+					<h2>${tiIcon("map-2")} 地図</h2>
 					<div id="detailMap" style="height:260px;border-radius:12px;overflow:hidden"></div>
 					<p class="map-note">青: 上り線 / 水色: 下り線</p>
 				</div>
 			</div>
 			<div class="space-12"></div>
 			<a class="tile official-link-card" href="${esc(detailPath(st))}">
-				<i class="fa-solid fa-arrow-up-right-from-square"></i>
+				${tiIcon("external-link")}
 				<span>詳しい情報はこちら<small>現地調査・コメント・周辺の局を見る（サイトへ）</small></span>
 			</a>
 			<div class="space-12"></div>
 			<div class="detail-section">
-				<h2><i class="fa-solid fa-route"></i> 最近通過したユーザー（3日以内）</h2>
+				<h2>${tiIcon("route")} 最近通過したユーザー（3日以内）</h2>
 				<div id="passersList">
-					<i class="fa-solid fa-spinner spin"></i> 読み込み中…
+					${tiIcon("loader", "spin")} 読み込み中…
 				</div>
 			</div>
 			<div class="space-12"></div>
-			<p><a class="btn block" href="#/search"><i class="fa-solid fa-magnifying-glass"></i> 局を検索</a></p>`;
+			<p><a class="btn block" href="#/search">${tiIcon("search")} 局を検索</a></p>`;
 
 		// 最近通過したユーザー（3日以内・アカウント公開者のみ名前が出ます）
 		(async () => {
@@ -1519,7 +1527,7 @@
 						: /* html */ `<b>匿名ユーザー</b> <small style="color:var(--muted)">(アカウント未公開)</small>`;
 					const t = fmtDateTime(new Date(r.time).toISOString());
 					return /* html */ `<div style="display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--border)">
-						<i class="fa-solid fa-car" style="color:var(--accent)"></i>
+						${tiIcon("car")}
 						<span style="flex:1">${who}</span>
 						<small style="color:var(--muted)">${t}</small>
 					</div>`;
@@ -1614,9 +1622,9 @@
 		await loadStations();
 
 		appEl().innerHTML = /* html */ `
-			<h1 class="view-title"><i class="fa-solid fa-satellite-dish"></i> GPS（β）</h1>
+			<h1 class="view-title">${tiIcon("satellite")} GPS（β）</h1>
 			<p class="lead">ポケットラジオ（スマホ←3.5mmジャック経由）とGPSを連携し、放送区間を自動記録します。</p>
-			<div class="alert warning"><i class="fa-solid fa-triangle-exclamation"></i> <b>β版</b>です。画面を開いたままにしてください（WakeLock使用・スリープ防止）。<br>計測データはブロードキャスト区間が判明した場合にのみ自動保存されます。</div>
+			<div class="alert warning">${tiIcon("alert-triangle")} <b>β版</b>です。画面を開いたままにしてください（WakeLock使用・スリープ防止）。<br>計測データはブロードキャスト区間が判明した場合にのみ自動保存されます。</div>
 			<div id="gpsDeviceBox"></div>
 			<div class="gps-status-bar" id="gpsStatusBar">
 				<span class="led"></span>
@@ -1636,15 +1644,15 @@
 					<span class="chip" id="gpsChipSnr">SNR -</span>
 					<span class="chip" id="gpsChipFlat">平坦度 -</span>
 				</div>
-				<button class="btn small secondary" id="gpsRecal" style="margin-top:8px"><i class="fa-solid fa-sliders"></i> ノイズフロアを再取得</button>
+				<button class="btn small secondary" id="gpsRecal" style="margin-top:8px">${tiIcon("adjustments-horizontal")} ノイズフロアを再取得</button>
 			</div>
 			<div id="gpsResult"></div>
 			<div class="space-12"></div>
 			<div class="tile">
-				<h3><i class="fa-solid fa-microphone"></i> 録音した音声（デバイス内）</h3>
+				<h3>${tiIcon("microphone")} 録音した音声（デバイス内）</h3>
 				<p style="font-size:.8rem;color:var(--muted)">計測中に保存した音声です。必要に応じてダウンロードできます。</p>
 				<div id="recordingsList"></div>
-				<button class="btn small" id="recordingsRefresh"><i class="fa-solid fa-rotate"></i> 更新</button>
+				<button class="btn small" id="recordingsRefresh">${tiIcon("refresh")} 更新</button>
 			</div>
 			<hr class="divider">
 			<h2>使い方</h2>
@@ -1656,7 +1664,7 @@
 				<li>走行中の数秒のノイズ（トンネル・フェージング・段差）では終了しません。設定の「終了判定の猶予」秒だけノイズが続いたときに終了します。</li>
 				<li>短すぎる検出は誤検出として取り消され、計測はそのまま続きます。</li>
 			</ul>
-			<p class="rec-order-note"><i class="fa-solid fa-circle-info"></i> 放送中に「計測終了 (放送確認)」を押しても、その区間を確認できます。</p>`;
+			<p class="rec-order-note">${tiIcon("info-circle")} 放送中に「計測終了 (放送確認)」を押しても、その区間を確認できます。</p>`;
 
 		renderRecordingsList();
 		await renderDevicePicker(seq);
@@ -1684,14 +1692,14 @@
 	async function renderDevicePicker(seq) {
 		const box = $("#gpsDeviceBox");
 		if(!box) return;
-		box.innerHTML = /* html */ `<div class="tile"><h3><i class="fa-solid fa-plug"></i> オーディオデバイスを選択</h3><p id="gpsDeviceMsg" style="font-size:.8rem;color:var(--muted)">デバイスを読み込んでいます…</p><div id="gpsDeviceList" style="margin-top:8px"></div></div>`;
+		box.innerHTML = /* html */ `<div class="tile"><h3>${tiIcon("plug")} オーディオデバイスを選択</h3><p id="gpsDeviceMsg" style="font-size:.8rem;color:var(--muted)">デバイスを読み込んでいます…</p><div id="gpsDeviceList" style="margin-top:8px"></div></div>`;
 
 		// マイク使用許可を取得してからデバイス一覧を列挙
 		let stream = null;
 		try {
 			stream = await navigator.mediaDevices.getUserMedia({ audio: true });
 		} catch(e) {
-			$("#gpsDeviceMsg").innerHTML = /* html */ `<i class="fa-solid fa-triangle-exclamation"></i> マイク（音声入力）の使用が許可されていません。ブラウザから許可してください。<br><small>GPS計測には音声入力が必要です。</small>`;
+			$("#gpsDeviceMsg").innerHTML = /* html */ `${tiIcon("alert-triangle")} マイク（音声入力）の使用が許可されていません。ブラウザから許可してください。<br><small>GPS計測には音声入力が必要です。</small>`;
 			return;
 		}
 		stream.getTracks().forEach(t => t.stop());
@@ -1717,7 +1725,7 @@
 		listEl.innerHTML = devices.map((d, i) => {
 			const id = d.deviceId;
 			const checked = settings.gpsDeviceId === id ? "checked" : "";
-			const warn = isInternal(d) ? /* html */ `<small style="color:#b8860b"><i class="fa-solid fa-triangle-exclamation"></i> 内蔵マイクです。ポケットラジオ(3.5mmジャック)を選択してください</small>` : (isExternal(d) ? /* html */ `<small style="color:#237447"><i class="fa-solid fa-check"></i> 外部入力のようです</small>` : "");
+			const warn = isInternal(d) ? /* html */ `<small style="color:#b8860b">${tiIcon("alert-triangle")} 内蔵マイクです。ポケットラジオ(3.5mmジャック)を選択してください</small>` : (isExternal(d) ? /* html */ `<small style="color:#237447">${tiIcon("check")} 外部入力のようです</small>` : "");
 			return /* html */ `<label style="display:flex;align-items:flex-start;gap:10px;padding:8px 4px;border-bottom:1px solid var(--border);cursor:pointer">
 				<input type="radio" name="gpsDevice" value="${esc(id)}" ${checked} style="margin-top:4px">
 				<span style="flex:1;min-width:0"><b style="font-size:.9rem;word-break:break-all">${esc(d.label || `入力デバイス ${i + 1}`)}</b> ${warn}</span>
@@ -1731,18 +1739,18 @@
 			});
 		});
 
-		$("#gpsDeviceMsg").innerHTML = /* html */ `<i class="fa-solid fa-circle-info"></i> 使用する入力を選んでください（外付けマイク＝ポケットラジオ推奨）。`;
+		$("#gpsDeviceMsg").innerHTML = /* html */ `${tiIcon("info-circle")} 使用する入力を選んでください（外付けマイク＝ポケットラジオ推奨）。`;
 
 		// 開始ボタン
 		const resEl = $("#gpsResult");
 		resEl.innerHTML = /* html */ `
 			<div class="tile">
-				<button class="btn block" id="gpsStart"><i class="fa-solid fa-play"></i> 計測開始</button>
+				<button class="btn block" id="gpsStart">${tiIcon("player-play")} 計測開始</button>
 				<label style="display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer">
 					<input type="checkbox" id="gpsContinuous" ${settings.gpsContinuous ? "checked" : ""} style="width:18px;height:18px">
 					<span style="font-size:.9rem"><b>連続計測</b><br><small style="color:var(--muted)">放送区間が終わるたびに自動で保存し、次の計測を開始します（運転中の手動操作を省略）</small></span>
 				</label>
-				<p class="rec-order-note"><i class="fa-solid fa-circle-info"></i> 計測開始には上記デバイス選択が必須です。</p>
+				<p class="rec-order-note">${tiIcon("info-circle")} 計測開始には上記デバイス選択が必須です。</p>
 			</div>`;
 		$("#gpsContinuous").addEventListener("change", e => {
 			settings.gpsContinuous = e.target.checked;
@@ -1874,8 +1882,8 @@
 		// 結果エリアを差し替え: 自動停止ボタン
 		$("#gpsResult").innerHTML = /* html */ `
 			<div class="tile">
-				<button class="btn block danger" id="gpsStop"><i class="fa-solid fa-stop"></i> 計測終了（放送確認）</button>
-				${settings.autoDetect ? /* html */ `<p class="rec-order-note"><i class="fa-solid fa-circle-info"></i> 自動検出がONのときは、放送の開始〜終了を自動判定します。手動で「計測終了」を押すとその区間を確認できます。</p>` : ""}
+				<button class="btn block danger" id="gpsStop">${tiIcon("player-stop")} 計測終了（放送確認）</button>
+				${settings.autoDetect ? /* html */ `<p class="rec-order-note">${tiIcon("info-circle")} 自動検出がONのときは、放送の開始〜終了を自動判定します。手動で「計測終了」を押すとその区間を確認できます。</p>` : ""}
 			</div>`;
 		$("#gpsStop").addEventListener("click", () => { gps.lastStopAuto = false; stopGpsSession(false, seq); });
 
@@ -2106,16 +2114,16 @@
 					transcript: gps.recSessionText || "",
 				};
 				await uploadOrQueueGps(payload);
-				if(resEl) resEl.innerHTML = /* html */ `<div class="alert success"><i class="fa-solid fa-circle-check"></i> 区間を保存しました。3秒後に次の計測を開始します…</div>`;
+				if(resEl) resEl.innerHTML = /* html */ `<div class="alert success">${tiIcon("circle-check")} 区間を保存しました。3秒後に次の計測を開始します…</div>`;
 			} else if(resEl) {
-				resEl.innerHTML = /* html */ `<div class="alert info"><i class="fa-solid fa-circle-info"></i> 放送区間を検出しませんでした。計測を継続します…</div>`;
+				resEl.innerHTML = /* html */ `<div class="alert info">${tiIcon("info-circle")} 放送区間を検出しませんでした。計測を継続します…</div>`;
 			}
 			setTimeout(() => { if(seq === renderSeq) startGpsSession(seq); }, 3000);
 			return;
 		}
 
 		if(!trackPoints.length) {
-			resEl.innerHTML = /* html */ `<div class="alert warning"><i class="fa-solid fa-triangle-exclamation"></i> 測定点がありませんでした。GPSの受信状況を確認してください。${gps.dropped ? "（精度の悪い測定点を" + gps.dropped + "件除外しました）" : ""}</div>`;
+			resEl.innerHTML = /* html */ `<div class="alert warning">${tiIcon("alert-triangle")} 測定点がありませんでした。GPSの受信状況を確認してください。${gps.dropped ? "（精度の悪い測定点を" + gps.dropped + "件除外しました）" : ""}</div>`;
 			return;
 		}
 
@@ -2126,7 +2134,7 @@
 
 		resEl.innerHTML = /* html */ `
 			<div class="tile">
-				<h3><i class="fa-solid fa-flag-checkered"></i> 計測結果</h3>
+				<h3>${tiIcon("flag-3")} 計測結果</h3>
 				<p style="font-size:.85rem;color:var(--muted)">測定点: ${trackPoints.length}件 / 距離: ${trackLengthM(trackPoints) >= 1000 ? (trackLengthM(trackPoints) / 1000).toFixed(2) + "km" : Math.round(trackLengthM(trackPoints)) + "m"}${gps.measured ? " / 放送検出あり" : " / 放送検出なし"}${gps.dropped ? " / 精度不良 " + gps.dropped + "件を除外" : ""}</p>
 				<label class="field">局（保存先）</label>
 				<select class="input" id="gpsStationSelect">${optionsHtml}</select>
@@ -2137,7 +2145,7 @@
 				</select>
 				${gps.recSessionText ? `<label class="field">文字起こし（Web Speech API）</label><textarea class="input" id="gpsTranscript" rows="3">${esc(gps.recSessionText)}</textarea><p style="font-size:.72rem;color:var(--muted)">文字起こしは参考情報です。正確性は保証されません。</p>` : ""}
 				<div class="space-12"></div>
-				<button class="btn block" id="gpsSave"><i class="fa-solid fa-cloud-arrow-up"></i> 保存する</button>
+				<button class="btn block" id="gpsSave">${tiIcon("cloud-upload")} 保存する</button>
 			</div>`;
 
 		$("#gpsSave").addEventListener("click", async () => {
@@ -2157,9 +2165,9 @@
 			const ok = await uploadOrQueueGps(payload);
 			btn.disabled = false;
 			if(ok) {
-				resEl.innerHTML = /* html */ `<div class="alert success"><i class="fa-solid fa-circle-check"></i> 保存しました。<a href="#/history" style="color:#fff;text-decoration:underline">投稿履歴へ</a></div>`;
+				resEl.innerHTML = /* html */ `<div class="alert success">${tiIcon("circle-check")} 保存しました。<a href="#/history" style="color:#fff;text-decoration:underline">投稿履歴へ</a></div>`;
 			} else {
-				resEl.innerHTML = /* html */ `<div class="alert info"><i class="fa-solid fa-server"></i> オフラインまたはログインが必要なため、<b>キューに保存</b>しました。設定・履歴から再アップロードできます。</div>`;
+				resEl.innerHTML = /* html */ `<div class="alert info">${tiIcon("server")} オフラインまたはログインが必要なため、<b>キューに保存</b>しました。設定・履歴から再アップロードできます。</div>`;
 			}
 			renderRecordingsList();
 		});
@@ -2216,13 +2224,13 @@
 			const url = URL.createObjectURL(rec.blob);
 			return /* html */ `
 			<div class="recordings-item">
-				<span class="rec-icon"><i class="fa-solid fa-file-audio"></i></span>
+				<span class="rec-icon">${tiIcon("file-music")}</span>
 				<span class="rec-meta">
 					<b>${esc(rec.stationName || "位置不明")} ${fmtDuration(rec.duration)}</b>
 					<small>${fmtDateTime(rec.createdAt)}</small>
 					<audio controls preload="none" src="${url}" style="width:100%;height:30px;margin-top:4px"></audio>
 				</span>
-				<button class="btn small secondary" data-del="${rec.id}"><i class="fa-solid fa-trash-can"></i></button>
+				<button class="btn small secondary" data-del="${rec.id}">${tiIcon("trash")}</button>
 			</div>`;
 		}).join("");
 
@@ -2256,15 +2264,15 @@
 	/** 二要素認証（TOTP）のコード入力ステップ */
 	function renderTotpStep(seq) {
 		appEl().innerHTML = /* html */ `
-			<h1 class="view-title"><i class="fa-solid fa-shield-halved"></i> 二要素認証</h1>
+			<h1 class="view-title">${tiIcon("shield-half")} 二要素認証</h1>
 			<p class="lead">パスワードの確認ができました。認証アプリに表示されている6桁のコードを入力してください。</p>
 			<div class="tile">
-				<h3><i class="fa-solid fa-shield-halved"></i> 認証コード</h3>
+				<h3>${tiIcon("shield-half")} 認証コード</h3>
 				<label class="field">認証コード（6桁）</label>
 				<input class="input" id="totpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" spellcheck="false" placeholder="000000">
-				<button class="btn block" id="totpBtn"><i class="fa-solid fa-check"></i> 認証する</button>
-				<button class="btn block secondary" id="totpBack"><i class="fa-solid fa-arrow-left"></i> 戻る</button>
-				<p class="rec-order-note"><i class="fa-solid fa-circle-info"></i> 「戻る」を押すとパスワードの入力からやり直せます。</p>
+				<button class="btn block" id="totpBtn">${tiIcon("check")} 認証する</button>
+				<button class="btn block secondary" id="totpBack">${tiIcon("arrow-left")} 戻る</button>
+				<p class="rec-order-note">${tiIcon("info-circle")} 「戻る」を押すとパスワードの入力からやり直せます。</p>
 			</div>`;
 
 		const codeEl = $("#totpCode");
@@ -2314,8 +2322,8 @@
 
 	async function renderMy(seq) {
 		appEl().innerHTML = /* html */ `
-			<h1 class="view-title"><i class="fa-solid fa-user"></i> マイページ</h1>
-			<span class="now-status"><i class="fa-solid fa-spinner spin"></i> アカウント情報を取得中…</span>`;
+			<h1 class="view-title">${tiIcon("user")} マイページ</h1>
+			<span class="now-status">${tiIcon("loader", "spin")} アカウント情報を取得中…</span>`;
 			
 		await loadStations();
 		const u = await fetchUser(true);
@@ -2328,26 +2336,26 @@
 
 		if(!u) {
 			appEl().innerHTML = /* html */ `
-				<h1 class="view-title"><i class="fa-solid fa-user"></i> マイページ</h1>
+				<h1 class="view-title">${tiIcon("user")} マイページ</h1>
 				<p class="lead">放送確認やGPS記録の保存にはログインが必要です。</p>
 				<div class="tile">
-					<h3><i class="fa-solid fa-right-to-bracket"></i> ログイン</h3>
+					<h3>${tiIcon("login")} ログイン</h3>
 					<label class="field">ユーザーID または メールアドレス</label>
 					<input class="input" id="loginUser" type="text" autocomplete="username" placeholder="highway_1620">
 					<label class="field">パスワード</label>
 					<input class="input" id="loginPass" type="password" autocomplete="current-password">
 					<div class="turnstile-wrap" id="turnstileWrap"></div>
-					<button class="btn block" id="loginBtn"><i class="fa-solid fa-arrow-right-to-bracket"></i> ログイン</button>
-					<button class="btn block secondary" id="passkeyBtn"><i class="fa-solid fa-fingerprint"></i> パスキーでログイン</button>
-					<p class="rec-order-note"><i class="fa-solid fa-fingerprint"></i> パスキーをお使いの場合、ロボットでないことの確認は不要です。</p>
-					<p class="rec-order-note"><i class="fa-solid fa-circle-info"></i> アカウントが無い場合は<a href="${SITE_BASE}/account/signup" target="_blank" rel="noopener">こちらから登録</a>（サイトを開きます）。パスワードを忘れた場合は<a href="${SITE_BASE}/account/reset-password" target="_blank" rel="noopener">こちら</a>。</p>
+					<button class="btn block" id="loginBtn">${tiIcon("login")} ログイン</button>
+					<button class="btn block secondary" id="passkeyBtn">${tiIcon("fingerprint")} パスキーでログイン</button>
+					<p class="rec-order-note">${tiIcon("fingerprint")} パスキーをお使いの場合、ロボットでないことの確認は不要です。</p>
+					<p class="rec-order-note">${tiIcon("info-circle")} アカウントが無い場合は<a href="${SITE_BASE}/account/signup" target="_blank" rel="noopener">こちらから登録</a>（サイトを開きます）。パスワードを忘れた場合は<a href="${SITE_BASE}/account/reset-password" target="_blank" rel="noopener">こちら</a>。</p>
 				</div>`;
 
 			(async () => {
 				const ok = await ensureTurnstile();
 				const wrap = $("#turnstileWrap");
 				if(!ok || !wrap) {
-					wrap.innerHTML = /* html */ `<small style="color:#b8860b"><i class="fa-solid fa-triangle-exclamation"></i> 認証ウィジェットを読み込めませんでした。インターネット接続を確認してください。</small>`;
+					wrap.innerHTML = /* html */ `<small style="color:#b8860b">${tiIcon("alert-triangle")} 認証ウィジェットを読み込めませんでした。インターネット接続を確認してください。</small>`;
 					return;
 				}
 				turnstileWidget = window.turnstile.render(wrap, {
@@ -2424,7 +2432,7 @@
 		const roleName = ROLE_NAMES[u.role] || "利用者";
 		const statusName = STATUS_MAP[String(u.status)] || "不明";
 		appEl().innerHTML = /* html */ `
-			<h1 class="view-title"><i class="fa-solid fa-user"></i> マイページ</h1>
+			<h1 class="view-title">${tiIcon("user")} マイページ</h1>
 			<div class="tile profile-card">
 				<img class="avatar" src="${API.img}?id=${esc(u.user_id)}" alt="アイコン" onerror="this.style.display='none'">
 				<div class="profile-info">
@@ -2435,19 +2443,19 @@
 			</div>
 			<div class="tile-container">
 				<a class="tile menu-tile" href="#/history">
-					<span class="m-icon"><i class="fa-solid fa-clock-rotate-left"></i></span>
+					<span class="m-icon">${tiIcon("history")}</span>
 					<span class="m-body"><b>投稿履歴</b><small>放送確認・GPS記録の一覧</small></span>
-					<i class="fa-solid fa-chevron-right m-arrow"></i>
+					${tiIcon("chevron-right", "m-arrow")}
 				</a>
 				<a class="tile menu-tile" href="${SITE_BASE}/account/info" target="_blank" rel="noopener">
-					<span class="m-icon"><i class="fa-solid fa-sliders"></i></span>
+					<span class="m-icon">${tiIcon("adjustments-horizontal")}</span>
 					<span class="m-body"><b>アカウント設定（サイト）</b><small>プロフィール・パスワード・二段階認証など</small></span>
-					<i class="fa-solid fa-arrow-up-right-from-square m-arrow"></i>
+					${tiIcon("external-link", "m-arrow")}
 				</a>
 				<div class="tile menu-tile" role="button" tabindex="0" id="logoutBtn" style="cursor:pointer">
-					<span class="m-icon" style="background:#f8d7da;color:#721c24"><i class="fa-solid fa-right-from-bracket"></i></span>
+					<span class="m-icon" style="background:#f8d7da;color:#721c24">${tiIcon("logout")}</span>
 					<span class="m-body"><b>ログアウト</b><small>この端末でのログインを解除します</small></span>
-					<i class="fa-solid fa-chevron-right m-arrow"></i>
+					${tiIcon("chevron-right", "m-arrow")}
 				</div>
 			</div>`;
 
@@ -2479,19 +2487,19 @@
 		if(!u) {
 			// 未ログインでも、アップロード待ちキューだけは見られるようにする
 			appEl().innerHTML = /* html */ `
-				<h1 class="view-title"><i class="fa-solid fa-clock-rotate-left"></i> 投稿履歴</h1>
-				<div class="alert warning"><i class="fa-solid fa-triangle-exclamation"></i> 履歴を見るには<a href="#/my">ログイン</a>が必要です。</div>
+				<h1 class="view-title">${tiIcon("history")} 投稿履歴</h1>
+				<div class="alert warning">${tiIcon("alert-triangle")} 履歴を見るには<a href="#/my">ログイン</a>が必要です。</div>
 				<div id="historyQueue"></div>`;
 			await renderQueueSection(seq);
 			return;
 		}
 
 		appEl().innerHTML = /* html */ `
-			<h1 class="view-title"><i class="fa-solid fa-clock-rotate-left"></i> 投稿履歴</h1>
+			<h1 class="view-title">${tiIcon("history")} 投稿履歴</h1>
 			<p class="lead">放送確認とGPS記録の履歴です。</p>
 			<div id="historyQueue"></div>
-			<h2><i class="fa-solid fa-list"></i> 履歴</h2>
-			<div id="historyList"><div class="empty"><i class="fa-solid fa-spinner spin"></i> 読み込み中…</div></div>`;
+			<h2>${tiIcon("list")} 履歴</h2>
+			<div id="historyList"><div class="empty">${tiIcon("loader", "spin")} 読み込み中…</div></div>`;
 
 		await renderHistoryList(seq);
 		await renderQueueSection(seq);
@@ -2513,13 +2521,13 @@
 		}
 
 		if(!history.length) {
-			listEl.innerHTML = /* html */ `<div class="empty"><i class="fa-solid fa-clock"></i>履歴はまだありません。Top画面の「放送していた？」ボタンやGPS計測で記録できます。</div>`;
+			listEl.innerHTML = /* html */ `<div class="empty">${tiIcon("clock")}履歴はまだありません。Top画面の「放送していた？」ボタンやGPS計測で記録できます。</div>`;
 			return;
 		}
 
 		listEl.innerHTML = history.map(h => {
 			const isGps = h.kind === "gps";
-			const icon = isGps ? "fa-satellite-dish" : "fa-radio";
+			const icon = isGps ? "satellite" : "radio";
 			const heard = isGps
 				? (h.heard ? /* html */ `<span class="heard yes">放送していた</span>` : `<span class="heard no">放送していなかった</span>`)
 				: (h.heard ? /* html */ `<span class="heard yes">放送していた</span>` : `<span class="heard no">放送していなかった</span>`);
@@ -2528,13 +2536,13 @@
 				: `${fmtDateTime(h.created_at)} / 位置 ${h.lat.toFixed(4)}, ${h.lng.toFixed(4)}`;
 			return /* html */ `
 			<div class="history-item">
-				<span class="h-icon"><i class="fa-solid ${icon}"></i></span>
+				<span class="h-icon">${tiIcon(icon)}</span>
 				<span class="h-body">
 					<b>${esc(h.station)}</b>
 					<small>${esc(h.road_name || "")}<br>${esc(sub)}</small>
 				</span>
-				${isGps ? `<a class="btn small secondary" href="${SITE_BASE}/gps/${esc(h.id)}" target="_blank" rel="noopener"><i class="fa-solid fa-map-location-dot"></i> 詳細</a>` : ""}
-				${isGps ? `<button class="btn small secondary" data-del-gps="${esc(h.id)}"><i class="fa-solid fa-trash-can"></i></button>` : ""}
+				${isGps ? `<a class="btn small secondary" href="${SITE_BASE}/gps/${esc(h.id)}" target="_blank" rel="noopener">${tiIcon("map-2")} 詳細</a>` : ""}
+				${isGps ? `<button class="btn small secondary" data-del-gps="${esc(h.id)}">${tiIcon("trash")}</button>` : ""}
 				${heard}
 			</div>`;
 		}).join("");
@@ -2561,15 +2569,15 @@
 		try { items = await idbAll("queue"); } catch(e) {}
 		if(!items.length) { el.innerHTML = ""; return; }
 		el.innerHTML = /* html */ `
-			<h2><i class="fa-solid fa-server"></i> アップロード待ち（キュー）: ${items.length}件</h2>
+			<h2>${tiIcon("server")} アップロード待ち（キュー）: ${items.length}件</h2>
 			${items.map(q => `
 				<div class="history-item">
-					<span class="h-icon"><i class="fa-solid fa-satellite-dish"></i></span>
+					<span class="h-icon">${tiIcon("satellite")}</span>
 					<span class="h-body">
 						<b>${esc(q.payload && q.payload.map_id ? (stationById(q.payload.map_id) ? stationById(q.payload.map_id).name + "局" : "局ID " + q.payload.map_id) : "GPS記録")}</b>
 						<small>${fmtDateTime(new Date(q.createdAt).toISOString())} / 未送信</small>
 					</span>
-					<button class="btn small" data-retry="${q.id}"><i class="fa-solid fa-cloud-arrow-up"></i> 送信</button>
+					<button class="btn small" data-retry="${q.id}">${tiIcon("cloud-upload")} 送信</button>
 				</div>`).join("")}`;
 
 		el.querySelectorAll("button[data-retry]").forEach(btn => {
@@ -2600,7 +2608,7 @@
 		const stationsTtlText = `（自動更新: ${Math.max(1, Number(settings.listTtlDays) || 7)}日ごと）`;
 
 		appEl().innerHTML = /* html */ `
-			<h1 class="view-title"><i class="fa-solid fa-gear"></i> 設定</h1>
+			<h1 class="view-title">${tiIcon("settings")} 設定</h1>
 			<h2>表示</h2>
 			<div class="settings-group">
 				<div class="switch-row">
@@ -2655,7 +2663,7 @@
 			<div class="settings-group">
 				<div class="switch-row">
 					<span class="label"><b>放送局一覧</b><small style="font-size: x-small">${esc(stations.length)}局 / 最終更新 ${fmtDateTime(new Date(listSyncedAt).toISOString())} ${esc(stationsTtlText)}</small></span>
-					<button class="btn small" id="setReload"><i class="fa-solid fa-rotate"></i> 再ダウンロード</button>
+					<button class="btn small" id="setReload">${tiIcon("refresh")} 再ダウンロード</button>
 				</div>
 				<label class="field">放送局一覧を自動で更新する期間（満了時に次回起動で再取得）</label>
 				<select class="input" id="setListTtl">
@@ -2667,7 +2675,7 @@
 				</select>
 				<div class="switch-row">
 					<span class="label"><b>キャッシュを削除</b><small>更新キュー・録音も削除されます</small></span>
-					<button class="btn small danger" id="setClear"><i class="fa-solid fa-trash-can"></i> 削除</button>
+					<button class="btn small danger" id="setClear">${tiIcon("trash")} 削除</button>
 				</div>
 			</div>
 			<h2>アップデート</h2>
@@ -2678,7 +2686,7 @@
 				</div>
 				<div class="switch-row">
 					<span class="label"><b>アプリのバージョン</b><small>現在: Ver ${esc(VERSION)}${BETA_FLAG[IS_BETA]}<span id="updateResult"></span></small></span>
-					<button class="btn small" id="setCheckUpdate"><i class="fa-solid fa-rotate"></i> 更新をチェック</button>
+					<button class="btn small" id="setCheckUpdate">${tiIcon("refresh")} 更新をチェック</button>
 				</div>
 			</div>
 			<h2>通過実績</h2>
@@ -2695,16 +2703,16 @@
 					<label class="switch"><input type="checkbox" id="setNotice"><span class="slider"></span></label>
 				</div>
 				<p class="rec-order-note" id="pushNote" style="${settings.noticeNotify ? "" : "display:none"}">
-					<i class="fa-solid fa-circle-info"></i> この端末のプッシュ登録状態: <b id="pushState">確認中…</b>
+					${tiIcon("info-circle")} この端末のプッシュ登録状態: <b id="pushState">確認中…</b>
 				</p>
 			</div>
 			<h2>アプリについて</h2>
 			<div class="settings-group">
-				<a class="tile" href="#/about" style="margin:10px 0"><i class="fa-solid fa-circle-info"></i> このアプリについて</a>
+				<a class="tile" href="#/about" style="margin:10px 0">${tiIcon("info-circle")} このアプリについて</a>
 				<a class="tile menu-tile" href="${SITE_BASE}/" target="_blank" rel="noopener">
-					<span class="m-icon"><i class="fa-solid fa-radio"></i></span>
+					<span class="m-icon">${tiIcon("radio")}</span>
 					<span class="m-body"><b>サイトを開く</b><small>ハイウェイラジオ 情報まとめ</small></span>
-					<i class="fa-solid fa-arrow-up-right-from-square m-arrow"></i>
+					${tiIcon("external-link", "m-arrow")}
 				</a>
 			</div>
 			<p class="tagline">Ver ${VERSION}${BETA_FLAG[IS_BETA]}</p>`;
@@ -2886,7 +2894,7 @@
 	async function renderAbout(seq) {
 		await loadStations();
 		appEl().innerHTML = /* html */ `
-			<h1 class="view-title"><i class="fa-solid fa-circle-info"></i> このアプリについて</h1>
+			<h1 class="view-title">${tiIcon("info-circle")} このアプリについて</h1>
 			<div class="about-logo">
 				<img src="/data/img/Header.avif" alt="">
 				<h1>ハイウェイラジオ 受信マップ</h1>
@@ -2911,7 +2919,7 @@
 					<li>トンネル・フェージングなどの短いノイズでは終了せず、設定した猶予秒数ぶんノイズが続いたときに区間を確定します。短すぎる検出は取り消して計測を続けます</li>
 					<li>放送区間のGPSトラックをサーバーにアップロード / 音声は端末内に保存（文字起こしはWeb Speech API、参考程度）</li>
 				</ol>
-				<div class="alert warning" style="margin-top:12px"><i class="fa-solid fa-triangle-exclamation"></i> 運転中の操作はおやめください。計測は同乗者または停車中に行ってください。</div>
+				<div class="alert warning" style="margin-top:12px">${tiIcon("alert-triangle")} 運転中の操作はおやめください。計測は同乗者または停車中に行ってください。</div>
 				<h2>データについて</h2>
 				<ul>
 					<li>放送局データ・写真・音声は<a href="${SITE_BASE}/" target="_blank" rel="noopener">「ハイウェイラジオ 情報まとめ」</a>のデータを使用しています。</li>
@@ -2919,9 +2927,9 @@
 					<li><a href="${SITE_BASE}/terms" target="_blank" rel="noopener">利用規約</a> / <a href="${SITE_BASE}/privacy" target="_blank" rel="noopener">プライバシーポリシー</a> / <a href="${SITE_BASE}/config-site" target="_blank" rel="noopener">サイトの仕様・仕組み</a></li>
 				</ul>
 				<h2>謝辞</h2>
-				<p>アイコン: Font Awesome / 地図: OpenStreetMap contributors, 国土地理院 / オープンソースライブラリ: Leaflet</p>
+				<p>アイコン: Tabler Icons (MIT License) / 地図: OpenStreetMap contributors, 国土地理院 / オープンソースライブラリ: Leaflet</p>
 				<hr class="divider">
-				<p class="center"><a class="btn" href="#/top"><i class="fa-solid fa-house"></i> Topへ</a></p>
+				<p class="center"><a class="btn" href="#/top">${tiIcon("home")} Topへ</a></p>
 			</div>`;
 	}
 

@@ -125,45 +125,45 @@ final class LoginSecurity
 	}
 
 	/**
-	 * User-Agent からブラウザ名と Font Awesome アイコンクラスを推定する。
+	 * User-Agent からブラウザ名と Tabler アイコン名を推定する。
 	 *
 	 * @return array{0:string,1:string}
 	 */
 	public static function parseUserAgentBrowser(string $ua): array
 	{
 		if ($ua === '' || $ua === 'unknown') {
-			return ['不明', 'fa-solid fa-question'];
+			return ['不明', 'question-mark'];
 		}
 		return match (true) {
-			(bool) preg_match('/HighwayRadioApp\//i', $ua) => ['ハイウェイラジオ アプリ', 'fa-solid fa-desktop'],
-			(bool) preg_match('/Edg\//i', $ua) => ['Microsoft Edge', 'fa-brands fa-edge'],
-			(bool) preg_match('/OPR\/|Opera/i', $ua) => ['Opera', 'fa-brands fa-opera'],
-			(bool) preg_match('/SamsungBrowser/i', $ua) => ['Samsung Internet', 'fa-solid fa-globe'],
-			(bool) preg_match('/FxiOS|Firefox/i', $ua) => ['Firefox', 'fa-brands fa-firefox-browser'],
-			(bool) preg_match('/CriOS|Chrome/i', $ua) => ['Chrome', 'fa-brands fa-chrome'],
-			(bool) preg_match('/CFNetwork|Safari/i', $ua) => ['Safari', 'fa-brands fa-safari'],
-			(bool) preg_match('/MSIE|Trident/i', $ua) => ['Internet Explorer', 'fa-brands fa-internet-explorer'],
-			default => ['その他', 'fa-solid fa-globe'],
+			(bool) preg_match('/HighwayRadioApp\//i', $ua) => ['ハイウェイラジオ アプリ', 'device-desktop'],
+			(bool) preg_match('/Edg\//i', $ua) => ['Microsoft Edge', 'brand-edge'],
+			(bool) preg_match('/OPR\/|Opera/i', $ua) => ['Opera', 'brand-opera'],
+			(bool) preg_match('/SamsungBrowser/i', $ua) => ['Samsung Internet', 'world'],
+			(bool) preg_match('/FxiOS|Firefox/i', $ua) => ['Firefox', 'brand-firefox'],
+			(bool) preg_match('/CriOS|Chrome/i', $ua) => ['Chrome', 'brand-chrome'],
+			(bool) preg_match('/CFNetwork|Safari/i', $ua) => ['Safari', 'brand-safari'],
+			(bool) preg_match('/MSIE|Trident/i', $ua) => ['Internet Explorer', 'browser'],
+			default => ['その他', 'world'],
 		};
 	}
 
 	/**
-	 * User-Agent から OS 名と Font Awesome アイコンクラスを推定する。
+	 * User-Agent から OS 名と Tabler アイコン名を推定する。
 	 *
 	 * @return array{0:string,1:string}
 	 */
 	public static function parseUserAgentOs(string $ua): array
 	{
 		if ($ua === '' || $ua === 'unknown') {
-			return ['不明', 'fa-solid fa-question'];
+			return ['不明', 'question-mark'];
 		}
 		return match (true) {
-			(bool) preg_match('/Windows/i', $ua) => ['Windows', 'fa-brands fa-windows'],
-			(bool) preg_match('/iPhone|iPad|iPod/i', $ua) => ['iOS', 'fa-brands fa-apple'],
-			(bool) preg_match('/Mac OS X|Macintosh/i', $ua) => ['macOS', 'fa-brands fa-apple'],
-			(bool) preg_match('/Android/i', $ua) => ['Android', 'fa-brands fa-android'],
-			(bool) preg_match('/Linux/i', $ua) => ['Linux', 'fa-brands fa-linux'],
-			default => ['その他', 'fa-solid fa-desktop'],
+			(bool) preg_match('/Windows/i', $ua) => ['Windows', 'brand-windows'],
+			(bool) preg_match('/iPhone|iPad|iPod/i', $ua) => ['iOS', 'brand-apple'],
+			(bool) preg_match('/Mac OS X|Macintosh/i', $ua) => ['macOS', 'brand-apple'],
+			(bool) preg_match('/Android/i', $ua) => ['Android', 'brand-android'],
+			(bool) preg_match('/Linux/i', $ua) => ['Linux', 'brand-ubuntu'],
+			default => ['その他', 'device-desktop'],
 		};
 	}
 
@@ -413,7 +413,8 @@ final class LoginSecurity
 			}
 			try {
 				$totp = TOTP::create($secret);
-				if (!$totp->verify($code, null, 15)) {
+				// 時刻ずれ許容は ±1ステップ（±30秒）。広げすぎると総当たり・再利用の窓が広がる。
+				if (!$totp->verify($code, null, 1)) {
 					return 2;
 				}
 			} catch (Throwable $e) {

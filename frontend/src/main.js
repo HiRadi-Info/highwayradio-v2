@@ -14,6 +14,14 @@ import * as Turbo from "@hotwired/turbo";
 if (Turbo?.config?.drive) {
 	Turbo.config.drive.progressBarDelay = 200;
 }
+/** Tabler Icons（インラインSVGスプライト）の <svg> を組み立てる。 */
+function tiIcon(name, className) {
+	const safe = String(name ?? "").toLowerCase().replace(/[^a-z0-9-]/g, "");
+	if (!safe) return "";
+	const extra = className ? " " + String(className).replace(/[^a-z0-9- ]/gi, "") : "";
+	return '<svg class="ti ti-' + safe + extra + '" aria-hidden="true" focusable="false"><use href="#ti-' + safe + '"></use></svg>';
+}
+
 
 /* 
    ユーティリティ
@@ -212,7 +220,7 @@ function openMenuPopover(anchor, title, body) {
 	popover.setAttribute("role", "dialog");
 	popover.setAttribute("aria-label", title);
 	/* html */
-	popover.innerHTML = `<div class="menu-popover-head"><span>${escHtml(title)}</span><button type="button" class="menu-popover-close" aria-label="閉じる"><i class="fa-solid fa-xmark"></i></button></div><div class="menu-popover-body">${body}</div>`;
+	popover.innerHTML = `<div class="menu-popover-head"><span>${escHtml(title)}</span><button type="button" class="menu-popover-close" aria-label="閉じる">${tiIcon("x")}</button></div><div class="menu-popover-body">${body}</div>`;
 	document.body.appendChild(popover);
 	activeMenuPopover = popover;
 	activeMenuAnchor = anchor;
@@ -333,7 +341,7 @@ function openSettingsMenu(anchor) {
 			<span>ダークモード</span>
 		</div>
 		<hr>
-		<button class="btn red" data-btn="remove-latlng"><i class="fa-solid fa-trash"></i> 地図移動データの削除</button>
+		<button class="btn red" data-btn="remove-latlng">${tiIcon("trash")} 地図移動データの削除</button>
 		${isDevelop ? /* html */ `<button class="btn light" data-btn="show-modal-warning">利用上の注意</button>` : ""}
 		<pre>${escHtml(siteVersionLabel())}</pre>
 	`);
@@ -349,7 +357,7 @@ const ACCOUNT_MENU_API = "/api/act/account-menu";
 let accountMenuSaveQueue = Promise.resolve();
 
 function accountMenuIcon(icon) {
-	return '<i class="fa-solid ' + escHtml(icon) + '"></i>';
+	return tiIcon(icon);
 }
 
 function accountMenuCatalogItem(state, id) {
@@ -358,9 +366,9 @@ function accountMenuCatalogItem(state, id) {
 
 function accountMenuHomeTileHtml(state) {
 	if (state.editMode) {
-		return '<div class="tile account-menu-fixed"><h3><i class="fa-solid fa-user"></i> アカウントホームへ <span class="account-menu-lock" title="このボタンは固定です"><i class="fa-solid fa-lock"></i></span></h3></div>';
+		return '<div class="tile account-menu-fixed"><h3>' + tiIcon("user") + ' アカウントホームへ <span class="account-menu-lock" title="このボタンは固定です">' + tiIcon("lock") + '</span></h3></div>';
 	}
-	return '<a href="' + escHtml(base) + '/account" class="tile account-menu-fixed"><h3><i class="fa-solid fa-user"></i> アカウントホームへ</h3></a>';
+	return '<a href="' + escHtml(base) + '/account" class="tile account-menu-fixed"><h3>' + tiIcon("user") + ' アカウントホームへ</h3></a>';
 }
 
 function accountMenuNormalTileHtml(item) {
@@ -377,12 +385,12 @@ function accountMenuEditRowHtml(state, id, index) {
 	const isFirst = index === 0;
 	const isLast = index === state.items.length - 1;
 	const tools = [];
-	tools.push('<button type="button" class="account-menu-tool" data-amenu-action="up" aria-label="上へ移動" title="上へ移動"' + (isFirst ? " disabled" : "") + '><i class="fa-solid fa-arrow-up"></i></button>');
-	tools.push('<button type="button" class="account-menu-tool" data-amenu-action="down" aria-label="下へ移動" title="下へ移動"' + (isLast ? " disabled" : "") + '><i class="fa-solid fa-arrow-down"></i></button>');
-	tools.push('<button type="button" class="account-menu-tool account-menu-tool-danger" data-amenu-action="delete" aria-label="このボタンを削除" title="このボタンを削除"><i class="fa-solid fa-trash"></i></button>');
+	tools.push('<button type="button" class="account-menu-tool" data-amenu-action="up" aria-label="上へ移動" title="上へ移動"' + (isFirst ? " disabled" : "") + '>' + tiIcon("arrow-up") + '</button>');
+	tools.push('<button type="button" class="account-menu-tool" data-amenu-action="down" aria-label="下へ移動" title="下へ移動"' + (isLast ? " disabled" : "") + '>' + tiIcon("arrow-down") + '</button>');
+	tools.push('<button type="button" class="account-menu-tool account-menu-tool-danger" data-amenu-action="delete" aria-label="このボタンを削除" title="このボタンを削除">' + tiIcon("trash") + '</button>');
 	const lines = [];
 	lines.push('<div class="tile account-menu-item" draggable="true" data-amenu-id="' + escHtml(id) + '">');
-	lines.push('<div class="account-menu-item-head"><span class="account-menu-grip" aria-hidden="true"><i class="fa-solid fa-grip-vertical"></i></span><h3>' + accountMenuIcon(item.icon) + " " + escHtml(item.label) + "</h3></div>");
+	lines.push('<div class="account-menu-item-head"><span class="account-menu-grip" aria-hidden="true">' + tiIcon("grip-vertical") + '</span><h3>' + accountMenuIcon(item.icon) + " " + escHtml(item.label) + "</h3></div>");
 	lines.push('<div class="account-menu-item-tools">' + tools.join("") + "</div>");
 	lines.push("</div>");
 	return lines.join("");
@@ -400,7 +408,7 @@ function accountMenuAddRowHtml(state) {
 	const lines = [];
 	lines.push('<div class="account-menu-add-row">');
 	lines.push('<select class="input small" data-amenu-select aria-label="追加するメニュー"' + (disabled ? " disabled" : "") + ">" + options.join("") + "</select>");
-	lines.push('<button type="button" class="btn small blue" data-amenu-action="add"' + (disabled ? " disabled" : "") + '><i class="fa-solid fa-plus"></i> 追加</button>');
+	lines.push('<button type="button" class="btn small blue" data-amenu-action="add"' + (disabled ? " disabled" : "") + '>' + tiIcon("plus") + ' 追加</button>');
 	lines.push("</div>");
 	if (disabled) {
 		lines.push('<p class="account-menu-note">追加できるメニューはすべて追加済みです。</p>');
@@ -411,11 +419,11 @@ function accountMenuAddRowHtml(state) {
 function accountMenuBodyHtml(state) {
 	const user = state.user;
 	const roleMap = {
-		4: ["管理者", "fa-crown"],
-		3: ["モデレーター", "fa-shield-halved"],
-		2: ["データ検査者", "fa-flask"],
-		1: ["情報提供者", "fa-newspaper"],
-		0: ["利用者", "fa-user"],
+		4: ["管理者", "crown"],
+		3: ["モデレーター", "shield-half"],
+		2: ["データ検査者", "flask"],
+		1: ["情報提供者", "news"],
+		0: ["利用者", "user"],
 	};
 	const role = roleMap[Number(user.role)] ?? roleMap[0];
 	const statusLabel = {
@@ -426,23 +434,23 @@ function accountMenuBodyHtml(state) {
 	}[String(user.status)] ?? "不明";
 	const lines = [];
 	if (state.totpPending) {
-		lines.push('<div class="alert2 warning" style="text-align:left;"><i class="fa-solid fa-shield-halved"></i> 二要素認証が未完了です。認証を完了するまで、コメントの投稿など一部の機能はご利用いただけません。<a href="' + escHtml(base) + '/account/totp" class="btn blue" style="display:block;margin-top:8px;"><i class="fa-solid fa-shield-halved"></i> 認証を完了する</a></div>');
+		lines.push('<div class="alert2 warning" style="text-align:left;">' + tiIcon("shield-half") + ' 二要素認証が未完了です。認証を完了するまで、コメントの投稿など一部の機能はご利用いただけません。<a href="' + escHtml(base) + '/account/totp" class="btn blue" style="display:block;margin-top:8px;">' + tiIcon("shield-half") + ' 認証を完了する</a></div>');
 	}
-	lines.push('<div style="text-align:center;"><img src="' + escHtml(base) + '/api/act/img?id=' + encodeURIComponent(String(user.user_id ?? "")) + '" style="width:64px;height:64px;border-radius:50%;" alt="' + escHtml(String(user.name ?? "")) + '"><h3>' + escHtml(String(user.name ?? "")) + '</h3><i class="fa-solid ' + escHtml(role[1]) + '"></i> ' + escHtml(role[0]) + '<br><i class="fa-solid fa-coins"></i> ' + escHtml(String(user.point ?? 0)) + ' pt<br><i class="fa-solid fa-circle-info"></i> ' + escHtml(statusLabel) + '<br></div>');
+	lines.push('<div style="text-align:center;"><img src="' + escHtml(base) + '/api/act/img?id=' + encodeURIComponent(String(user.user_id ?? "")) + '" style="width:64px;height:64px;border-radius:50%;" alt="' + escHtml(String(user.name ?? "")) + '"><h3>' + escHtml(String(user.name ?? "")) + '</h3>' + tiIcon(role[1]) + ' ' + escHtml(role[0]) + '<br>' + tiIcon("coins") + ' ' + escHtml(String(user.point ?? 0)) + ' pt<br>' + tiIcon("info-circle") + ' ' + escHtml(statusLabel) + '<br></div>');
 	lines.push("<hr>");
 	lines.push('<div class="account-menu-editbar">');
 	if (state.editMode) {
-		lines.push('<span class="account-menu-editbar-title"><i class="fa-solid fa-pen"></i> メニューを編集</span>');
-		lines.push('<button type="button" class="btn small green account-menu-done" data-amenu-action="done"><i class="fa-solid fa-check"></i> 完了</button>');
+		lines.push('<span class="account-menu-editbar-title">' + tiIcon("pencil") + ' メニューを編集</span>');
+		lines.push('<button type="button" class="btn small green account-menu-done" data-amenu-action="done">' + tiIcon("check") + ' 完了</button>');
 	} else {
-		lines.push('<button type="button" class="btn small account-menu-edit-btn" data-amenu-action="edit" aria-label="メニューを編集" title="メニューを編集"><i class="fa-solid fa-pen"></i></button>');
+		lines.push('<button type="button" class="btn small account-menu-edit-btn" data-amenu-action="edit" aria-label="メニューを編集" title="メニューを編集">' + tiIcon("pencil") + '</button>');
 	}
 	lines.push("</div>");
 	if (state.catalog.length === 0) {
-		lines.push('<p class="account-menu-error" role="alert"><i class="fa-solid fa-circle-exclamation"></i> メニュー項目を読み込めませんでした。ページを再読み込みしてください。</p>');
+		lines.push('<p class="account-menu-error" role="alert">' + tiIcon("alert-circle") + ' メニュー項目を読み込めませんでした。ページを再読み込みしてください。</p>');
 	}
 	if (state.editMode && state.catalog.length > 0) {
-		lines.push('<p class="account-menu-edit-hint"><i class="fa-solid fa-circle-info"></i> 追加したいメニューを選んで「追加」を押してください。追加済みのボタンはドラッグ・矢印・削除で並べ替え・削除できます。</p>');
+		lines.push('<p class="account-menu-edit-hint">' + tiIcon("info-circle") + ' 追加したいメニューを選んで「追加」を押してください。追加済みのボタンはドラッグ・矢印・削除で並べ替え・削除できます。</p>');
 		lines.push(accountMenuAddRowHtml(state));
 	}
 	lines.push('<div class="tile-container' + (state.editMode ? " is-editing" : "") + '">');
@@ -465,7 +473,7 @@ function accountMenuBodyHtml(state) {
 	}
 	lines.push("</div>");
 	if (state.editMode) {
-		lines.push('<div class="account-menu-toolbar"><button type="button" class="btn light" data-amenu-action="reset"><i class="fa-solid fa-rotate-left"></i> 既定に戻す</button></div>');
+		lines.push('<div class="account-menu-toolbar"><button type="button" class="btn light" data-amenu-action="reset">' + tiIcon("arrow-back-up") + ' 既定に戻す</button></div>');
 	}
 	return lines.join("");
 }
@@ -492,7 +500,7 @@ function normalizeAccountMenuCatalog(raw) {
 		const icon = String(item.icon ?? "");
 		const action = item.action === "logout" ? "logout" : "";
 		const href = action === "logout" ? "" : String(item.href ?? "");
-		if (id === "" || seen.has(id) || label === "" || !/^fa-[a-z0-9-]{1,40}$/.test(icon)) return;
+		if (id === "" || seen.has(id) || label === "" || !/^[a-z0-9-]{1,40}$/.test(icon)) return;
 		if (action !== "logout" && href.charAt(0) !== "/") return;
 		seen.add(id);
 		catalog.push({ id: id, label: label, icon: icon, href: href, action: action });
@@ -616,7 +624,7 @@ async function openAccountMenu(anchor) {
 
 		// ゲスト（未ログイン）: HTTP 401/403 または code -1
 		if (response.status === 401 || response.status === 403 || json.code === -1) {
-			openMenuPopover(anchor, "アカウントメニュー", /* html */ '<div style="text-align:center;"><p><i class="fa-solid fa-circle-exclamation text-orange"></i> アカウントにログインしていません。</p><a href="' + escHtml(base) + '/account/login" class="btn blue"><i class="fa-solid fa-arrow-right-to-bracket"></i> ログイン</a><br><a href="' + escHtml(base) + '/account/signup" class="btn outline blue" style="margin-top:8px;"><i class="fa-solid fa-user-plus"></i> 新規登録</a></div>');
+			openMenuPopover(anchor, "アカウントメニュー", /* html */ '<div style="text-align:center;"><p>' + tiIcon("alert-circle", "text-orange") + ' アカウントにログインしていません。</p><a href="' + escHtml(base) + '/account/login" class="btn blue">' + tiIcon("login") + ' ログイン</a><br><a href="' + escHtml(base) + '/account/signup" class="btn outline blue" style="margin-top:8px;">' + tiIcon("user-plus") + ' 新規登録</a></div>');
 			return;
 		}
 
@@ -654,7 +662,7 @@ async function openAccountMenu(anchor) {
 	} catch (error) {
 		console.error(error);
 		showAlert("アカウントデータの取得に失敗しました。");
-		openMenuPopover(anchor, "アカウントメニュー", /* html */ '<p style="text-align:center;"><i class="fa-solid fa-circle-xmark text-red"></i> エラーが発生しました。</p>');
+		openMenuPopover(anchor, "アカウントメニュー", /* html */ '<p style="text-align:center;">' + tiIcon("circle-x", "text-red") + ' エラーが発生しました。</p>');
 	}
 }
 
@@ -817,7 +825,7 @@ async function openNexcoLicense() {
 	} catch (error) {
 		console.error(error);
 		modalControl(true, "各高速道路会社に関するロゴについて", /* html */ `
-			<div class="alert2 warning"><i class="fa-solid fa-circle-info"></i> ライセンス情報は V2 準備中です。</div>
+			<div class="alert2 warning">${tiIcon("info-circle")} ライセンス情報は V2 準備中です。</div>
 		`);
 	}
 }
@@ -1181,7 +1189,7 @@ function mapStationPopupHtml(station, detailUrlTemplate = "") {
 		: "";
 	// data-detail-url の {id} をこの局の ID に置き換えた「編集」ボタン（/account/check のみ）
 	const editButton = detailUrlTemplate !== ""
-		? /* html */ `<a href="${escHtml(detailUrlTemplate.replace("{id}", encodeURIComponent(String(station?.id ?? ""))))}" class="btn blue"><i class="fa-solid fa-pen"></i> 編集</a>`
+		? /* html */ `<a href="${escHtml(detailUrlTemplate.replace("{id}", encodeURIComponent(String(station?.id ?? ""))))}" class="btn blue">${tiIcon("pencil")} 編集</a>`
 		: "";
 	return /* html */ `
 		<div style="text-align:center;">
@@ -1191,7 +1199,7 @@ function mapStationPopupHtml(station, detailUrlTemplate = "") {
 				<small>${numberingImg}${escHtml(station?.road_name ?? "")}</small><br>
 				<small><span class="auto-img">${operatorLogoImg}管制: ${escHtml(operatorText)}</span></small>
 			</p>
-			<a href="${detailPath(station)}" class="btn teal" title="${escHtml(title)}"><i class="fa-solid fa-eye"></i> 詳細を見る</a>
+			<a href="${detailPath(station)}" class="btn teal" title="${escHtml(title)}">${tiIcon("eye")} 詳細を見る</a>
 			${editButton}
 		</div>
 	`;
@@ -1609,7 +1617,7 @@ function surveyMapPopupHtml(station) {
 		}
 	}
 	const addHref = `${base}/account/survey/add?map=${stationId}`;
-	html += /* html */ `<a href="${escHtml(addHref)}" class="btn small blue"><i class="fa-solid fa-plus"></i> 新規調査</a>`;
+	html += /* html */ `<a href="${escHtml(addHref)}" class="btn small blue">${tiIcon("plus")} 新規調査</a>`;
 	return html;
 }
 
@@ -1907,7 +1915,7 @@ function openSearchFilterModal(form) {
 			<div class="filter-check-grid" id="modalFilterOperatorChecks">${operatorChecks}</div>
 		</div>
 		<div style="display:flex;gap:8px;justify-content:center;margin-top:16px;">
-			<button class="btn blue" type="button" data-btn="filter-apply"><i class="fa-solid fa-check"></i> 適用</button>
+			<button class="btn blue" type="button" data-btn="filter-apply">${tiIcon("check")} 適用</button>
 			<button class="btn light" type="button" data-btn="filter-cancel">キャンセル</button>
 		</div>
 	`);
@@ -2286,7 +2294,7 @@ async function noticeDetail(displayEl, id, signal) {
 			return;
 		}
 		displayEl.innerHTML = /* html */ `
-			<button class="notice-back btn light"><i class="fa-solid fa-arrow-left"></i> 一覧へ戻る</button>
+			<button class="notice-back btn light">${tiIcon("arrow-left")} 一覧へ戻る</button>
 			${noticeDetailHtml(data.notice)}
 		`;
 		displayEl.querySelector(".notice-back")?.addEventListener("click", () => {
@@ -2315,7 +2323,7 @@ async function noticeList(displayEl, signal) {
 
 		const notices = Array.isArray(data.notice) ? data.notice : [];
 		if (notices.length === 0) {
-			displayEl.innerHTML = /* html */ `<div class="alert2 info"><i class="fa-solid fa-circle-info"></i> 現在、お知らせはありません。</div>`;
+			displayEl.innerHTML = /* html */ `<div class="alert2 info">${tiIcon("info-circle")} 現在、お知らせはありません。</div>`;
 			return;
 		}
 
@@ -2340,7 +2348,7 @@ async function noticeList(displayEl, signal) {
 		showAlert("お知らせの取得に失敗しました。", "error");
 		// 失敗しても「読み込み中」のままにしない（空のときだけエラー表示に切り替える）
 		if (displayEl.isConnected && displayEl.textContent.trim() === "") {
-			displayEl.innerHTML = /* html */ `<div class="alert2 warning"><i class="fa-solid fa-triangle-exclamation"></i> お知らせを読み込めませんでした。</div>`;
+			displayEl.innerHTML = /* html */ `<div class="alert2 warning">${tiIcon("alert-triangle")} お知らせを読み込めませんでした。</div>`;
 		}
 	}
 }
@@ -2404,7 +2412,7 @@ async function initFavoriteTiles() {
 		const favorites = Array.isArray(json.data) ? json.data : [];
 		if (favorites.length === 0) {
 			// 空でも #favTiles 自体は残す（verify / 「読み込み中...」のままにしない）
-			favTiles.innerHTML = /* html */ `<div class="alert2 info" style="grid-column:1/-1;"><i class="fa-solid fa-star"></i> まだお気に入りはありません。放送局の詳細ページから追加できます。</div>`;
+			favTiles.innerHTML = /* html */ `<div class="alert2 info" style="grid-column:1/-1;">${tiIcon("star")} まだお気に入りはありません。放送局の詳細ページから追加できます。</div>`;
 			return;
 		}
 
@@ -2436,11 +2444,11 @@ async function initFavoriteTiles() {
 
 /** V1 と同じ通知種別アイコン。 */
 const NOTIFICATION_TYPE_ICONS = {
-	role_change: "fa-user-shield",
-	comment_reply: "fa-reply",
-	favorite: "fa-star",
-	point: "fa-coins",
-	docs_invite: "fa-file-lines",
+	role_change: "user-shield",
+	comment_reply: "corner-up-left",
+	favorite: "star",
+	point: "coins",
+	docs_invite: "file-text",
 };
 
 /** #notificationList（通知一覧）を /api/act/notification から描画する。 */
@@ -2491,7 +2499,7 @@ async function initNotificationList() {
 			div.className = "notification-item" + (notification.read_at ? "" : " unread");
 			const rawUrl = String(notification.link ?? "");
 			div.innerHTML = /* html */ `
-				<div class="notification-icon"><i class="fa-solid ${escHtml(NOTIFICATION_TYPE_ICONS[notification.type] ?? "fa-bell")}"></i></div>
+				<div class="notification-icon">${tiIcon(NOTIFICATION_TYPE_ICONS[notification.type] ?? "bell")}</div>
 				<div class="notification-body">
 					<div class="notification-title">${escHtml(notification.title ?? "")}</div>
 					<div class="notification-text">${escHtml(notification.body ?? "")}</div>

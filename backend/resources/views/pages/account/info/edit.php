@@ -8,10 +8,10 @@ declare(strict_types=1);
  * @var string $turnstile_sitekey
  */
 ?>
-		<h2 class="account-page-title"><i class="fa-solid fa-user-pen"></i> プロフィール編集</h2>
+		<h2 class="account-page-title"><?= ti_icon('user-edit') ?> プロフィール編集</h2>
 		<form class="act-edit-form">
 			<fieldset class="form-section">
-				<legend class="section-title"><i class="fa-solid fa-circle-info"></i> 基本情報</legend>
+				<legend class="section-title"><?= ti_icon('info-circle') ?> 基本情報</legend>
 				<div class="section-grid">
 					<div class="input-group">
 						<label for="name">ユーザー名</label>
@@ -33,7 +33,7 @@ declare(strict_types=1);
 				</div>
 			</fieldset>
 			<fieldset class="form-section">
-				<legend class="section-title"><i class="fa-solid fa-lock"></i> パスワード変更</legend>
+				<legend class="section-title"><?= ti_icon('lock') ?> パスワード変更</legend>
 				<p class="section-desc">変更しない場合は、すべて空欄のままにしてください。</p>
 				<div class="section-grid">
 					<div class="input-group">
@@ -51,5 +51,5 @@ declare(strict_types=1);
 				</div>
 			</fieldset>
 			<div class="cf-turnstile" data-sitekey="<?= e($turnstile_sitekey) ?>"></div>
-			<button class="btn blue"><i class="fa-solid fa-pen"></i> 変更</button>
+			<button class="btn blue"><?= ti_icon('pencil') ?> 変更</button>
 		</form>

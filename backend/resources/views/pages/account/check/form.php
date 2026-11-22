@@ -15,7 +15,7 @@ $editInfo = $is_edit
 	? '<p class="id-data"><strong class="edit-id-display"></strong></p>'
 	: '';
 ?>
-<a href="<?= e(url('account.check')) ?>" class="btn"><i class="fa-solid fa-arrow-left"></i> 戻る</a>
+<a href="<?= e(url('account.check')) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
 <hr>
 <?= raw_html($editInfo) ?>
 <p>
@@ -31,7 +31,7 @@ $editInfo = $is_edit
 		</div>
 	</div>
 	<fieldset class="form-section full-width">
-		<legend class="section-title"><i class="fa-solid fa-circle-info"></i> 基本情報</legend>
+		<legend class="section-title"><?= ti_icon('info-circle') ?> 基本情報</legend>
 		<div class="section-grid">
 			<div class="input-group">
 				<label for="name">局名 <span class="text-red">*</span></label>
@@ -86,7 +86,7 @@ $editInfo = $is_edit
 				</select>
 			</div>
 			<div class="input-group" id="road_custom_group" style="display:none;">
-				<label for="road_code">ナンバリング <span class="text-red">*</span> <span data-click-numbering><i class="fa-solid fa-circle-question"></i></span></label>
+				<label for="road_code">ナンバリング <span class="text-red">*</span> <span data-click-numbering><?= ti_icon('help-circle') ?></span></label>
 				<input type="text" class="input" id="road_code" maxlength="15" placeholder="例: E1">
 			</div>
 			<div class="input-group" id="road_custom_group_name" style="display:none;">
@@ -122,7 +122,7 @@ $editInfo = $is_edit
 		</div>
 	</fieldset>
 	<fieldset class="form-section full-width">
-		<legend class="section-title"><i class="fa-solid fa-microchip"></i> 世代・設備情報</legend>
+		<legend class="section-title"><?= ti_icon('cpu') ?> 世代・設備情報</legend>
 		<div class="generation-split">
 			<div class="sub-section sub-section-up">
 				<h4 class="sub-title">⬆ 上り線</h4>
@@ -185,7 +185,7 @@ $editInfo = $is_edit
 		</div>
 	</fieldset>
 	<fieldset class="form-section full-width">
-		<legend class="section-title"><i class="fa-solid fa-road"></i> 区間・年代情報</legend>
+		<legend class="section-title"><?= ti_icon('road') ?> 区間・年代情報</legend>
 		<div class="section-grid">
 			<div class="input-group">
 				<label for="kp1">始まりキロポスト</label>
@@ -222,5 +222,5 @@ $editInfo = $is_edit
 		</div>
 	</fieldset>
 
-	<button class="btn blue" type="submit"><i class="fa-solid <?= e($submit_icon) ?>"></i> <?= e($submit_text) ?></button>
+	<button class="btn blue" type="submit"><?= ti_icon((string) $submit_icon) ?> <?= e($submit_text) ?></button>
 </form>

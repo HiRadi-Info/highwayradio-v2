@@ -7,5 +7,5 @@ declare(strict_types=1);
  * @var string $base
  */
 ?>
-			<div class="alert2 error"><i class="fa-solid fa-circle-xmark"></i> このページでは、そのリクエスト方法は使用できません。</div>
-			<p><a href="<?= e($base !== '' ? $base . '/' : '/') ?>" class="btn"><i class="fa-solid fa-arrow-left"></i> トップページへ戻る</a></p>
+			<div class="alert2 error"><?= ti_icon('circle-x') ?> このページでは、そのリクエスト方法は使用できません。</div>
+			<p><a href="<?= e($base !== '' ? $base . '/' : '/') ?>" class="btn"><?= ti_icon('arrow-left') ?> トップページへ戻る</a></p>

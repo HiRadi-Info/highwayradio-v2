@@ -10,7 +10,6 @@ use App\Routing\Route;
 use App\Support\Auth;
 use App\Support\Input;
 use App\Support\LoginSecurity;
-use App\Support\Points;
 use App\Support\Turnstile;
 
 /**
@@ -90,7 +89,8 @@ final class LoginController
 
 		AuthRepository::recordLogin((string) $fetch['id']);
 		LoginSecurity::saveLoginIp((string) $fetch['id']);
-		Points::addByType('login');
+		// ログイン自体にはポイントを付与しない（V1 と同じ）。
+		// 旧実装は未定義の種別 'login' を渡しており、常に失敗する死んだ処理だった。
 
 		return Response::json(['status' => true, 'totp' => $totpRequired]);
 	}

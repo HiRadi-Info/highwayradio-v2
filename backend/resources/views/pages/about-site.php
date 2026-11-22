@@ -12,10 +12,10 @@ declare(strict_types=1);
 			</p>
 			<h2>できること</h2>
 			<ul>
-				<li><i class="fa-solid fa-file-pen"></i> <strong>予備調査</strong>：放送局の基本情報（場所・周波数など）を追加・編集</li>
-				<li><i class="fa-solid fa-camera"></i> <strong>現地調査</strong>：実際の標識写真や放送内容を投稿</li>
-				<li><i class="fa-solid fa-map"></i> <strong>放送マップ</strong>：全国の放送局を地図で一目で確認</li>
-				<li><i class="fa-solid fa-money-bills"></i> <strong>ポイント</strong>：投稿でポイントが貯まります（現在は使い道なし）</li>
+				<li><?= ti_icon('file-pencil') ?> <strong>予備調査</strong>：放送局の基本情報（場所・周波数など）を追加・編集</li>
+				<li><?= ti_icon('camera') ?> <strong>現地調査</strong>：実際の標識写真や放送内容を投稿</li>
+				<li><?= ti_icon('map') ?> <strong>放送マップ</strong>：全国の放送局を地図で一目で確認</li>
+				<li><?= ti_icon('cash') ?> <strong>ポイント</strong>：投稿でポイントが貯まります（現在は使い道なし）</li>
 			</ul>
 			<h2>なぜこのサイトを作ったのか</h2>
 			<p>

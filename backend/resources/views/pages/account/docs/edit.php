@@ -22,7 +22,7 @@ $html = (string) ($doc['html'] ?? '');
 $statusLabel = $isPublished ? '公開中' : '下書き';
 $thumbState = $thumbnail !== '' ? 'サムネイル: ' . $thumbnail : 'サムネイル: 未設定（本文の最初の画像を使います）';
 ?>
-<a href="<?= e($back_url) ?>" class="btn"><i class="fa-solid fa-arrow-left"></i> 戻る</a>
+<a href="<?= e($back_url) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
 <hr>
 <div class="docs-editor"
 	data-docs-editor
@@ -41,11 +41,11 @@ $thumbState = $thumbnail !== '' ? 'サムネイル: ' . $thumbnail : 'サムネ�
 			<span class="docs-editor-state" data-docs-role="state"><?= $is_new ? '未保存（新規）' : '更新: ' . e((string) ($doc['updated_at_display'] ?? '')) ?></span>
 		</div>
 		<div class="docs-editor-actions">
-			<a class="btn small" data-docs-role="view-link" href="<?= e($publicUrl) ?>" target="_blank" rel="noopener"<?= $publicUrl === '' ? ' hidden' : '' ?>><i class="fa-solid fa-eye"></i> 表示</a>
-			<button type="button" class="btn small blue" data-docs-act="save"><i class="fa-solid fa-floppy-disk"></i> 保存</button>
-			<button type="button" class="btn small blue" data-docs-act="publish"<?= $isPublished ? ' hidden' : '' ?>><i class="fa-solid fa-upload"></i> 公開</button>
-			<button type="button" class="btn small" data-docs-act="unpublish"<?= $isPublished ? '' : ' hidden' ?>><i class="fa-solid fa-download"></i> 下書きに戻す</button>
-			<button type="button" class="btn small red" data-docs-act="delete"><i class="fa-solid fa-trash"></i> 削除</button>
+			<a class="btn small" data-docs-role="view-link" href="<?= e($publicUrl) ?>" target="_blank" rel="noopener"<?= $publicUrl === '' ? ' hidden' : '' ?>><?= ti_icon('eye') ?> 表示</a>
+			<button type="button" class="btn small blue" data-docs-act="save"><?= ti_icon('device-floppy') ?> 保存</button>
+			<button type="button" class="btn small blue" data-docs-act="publish"<?= $isPublished ? ' hidden' : '' ?>><?= ti_icon('upload') ?> 公開</button>
+			<button type="button" class="btn small" data-docs-act="unpublish"<?= $isPublished ? '' : ' hidden' ?>><?= ti_icon('download') ?> 下書きに戻す</button>
+			<button type="button" class="btn small red" data-docs-act="delete"><?= ti_icon('trash') ?> 削除</button>
 		</div>
 	</div>
 
@@ -64,7 +64,7 @@ $thumbState = $thumbnail !== '' ? 'サムネイル: ' . $thumbnail : 'サムネ�
 		<div class="docs-editor-card-head">
 			<strong>画像</strong>
 			<label class="btn small">
-				<i class="fa-solid fa-upload"></i> 画像を追加
+				<?= ti_icon('upload') ?> 画像を追加
 				<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple hidden data-docs-field="images">
 			</label>
 		</div>
@@ -73,7 +73,7 @@ $thumbState = $thumbnail !== '' ? 'サムネイル: ' . $thumbnail : 'サムネ�
 <?php foreach ($images as $image): ?>
 			<div class="docs-editor-image<?= !empty($image['is_thumbnail']) ? ' is-thumb' : '' ?>" data-image-name="<?= e($image['name']) ?>" data-image-url="<?= e($image['url']) ?>">
 <?php if (!empty($image['is_thumbnail'])): ?>
-				<span class="docs-editor-thumb-badge"><i class="fa-solid fa-image"></i> サムネイル</span>
+				<span class="docs-editor-thumb-badge"><?= ti_icon('photo') ?> サムネイル</span>
 <?php endif; ?>
 				<img src="<?= e($image['url']) ?>" alt="" loading="lazy" decoding="async">
 				<div class="docs-editor-image-actions">

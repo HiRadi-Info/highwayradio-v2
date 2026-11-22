@@ -23,13 +23,13 @@ declare(strict_types=1);
 					<select id="type" required>
 						<button type="button"><selectedcontent></selectedcontent></button>
 						<option selected disabled value="">以下の項目から選択...</option>
-						<option><i class="fa-solid fa-newspaper"></i> 情報提供</option>
-						<option><i class="fa-solid fa-triangle-exclamation"></i> 誤り報告</option>
-						<option><i class="fa-solid fa-question"></i> 質問</option>
-						<option><i class="fa-solid fa-circle-plus"></i> 機能追加</option>
-						<option><i class="fa-solid fa-bug"></i> 問題・バグ</option>
-						<option><i class="fa-solid fa-copyright"></i> 著作権・転載など</option>
-						<option><i class="fa-solid fa-ellipsis"></i> その他</option>
+						<option><?= ti_icon('news') ?> 情報提供</option>
+						<option><?= ti_icon('alert-triangle') ?> 誤り報告</option>
+						<option><?= ti_icon('question-mark') ?> 質問</option>
+						<option><?= ti_icon('circle-plus') ?> 機能追加</option>
+						<option><?= ti_icon('bug') ?> 問題・バグ</option>
+						<option><?= ti_icon('copyright') ?> 著作権・転載など</option>
+						<option><?= ti_icon('dots') ?> その他</option>
 					</select>
 				</div>
 				<div class="input-group">

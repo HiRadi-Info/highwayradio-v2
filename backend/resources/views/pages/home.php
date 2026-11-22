@@ -17,17 +17,17 @@ $notices = is_array($notices ?? null) ? $notices : [];
 <?= partial('components/station-tile', ['station' => $topic, 'show_audio' => false]) ?>
 <?php endif; ?>
 <?php if ($notices !== []): ?>
-			<h2><i class="fa-solid fa-bullhorn"></i> お知らせ</h2>
+			<h2><?= ti_icon('speakerphone') ?> お知らせ</h2>
 			<div class="notice-list">
 <?php foreach ($notices as $notice): ?>
 <?= partial('components/notice-item', ['notice' => $notice]) ?>
 <?php endforeach; ?>
 			</div>
-			<p><a href="<?= e($base . '/notice') ?>" class="btn light"><i class="fa-solid fa-list"></i> すべて見る</a></p>
+			<p><a href="<?= e($base . '/notice') ?>" class="btn light"><?= ti_icon('list') ?> すべて見る</a></p>
 <?php endif; ?>
 			<h2>お願い</h2>
 			<div class="alert2 info">
-				<h3><i class="fa-solid fa-circle-info"></i> 情報提供のお願い</h3>
+				<h3><?= ti_icon('info-circle') ?> 情報提供のお願い</h3>
 				<p>
 					現在、全国の放送局の情報を収集しています。<br>
 					アカウント登録して、近くの局の情報を追加していただけると幸いです！
@@ -40,7 +40,7 @@ $notices = is_array($notices ?? null) ? $notices : [];
 			<h2>その他</h2>
 			<div class="tile-container">
 				<a href="<?= e($base . '/app/windows') ?>" class="tile">
-					<h3><i class="fa-brands fa-windows"></i> Windows アプリの入手</h3>
+					<h3><?= ti_icon('brand-windows') ?> Windows アプリの入手</h3>
 					<p>ダウンロードページ</p>
 				</a>
 				<a href="<?= e($base . '/web/numbering') ?>" class="tile">
@@ -48,15 +48,15 @@ $notices = is_array($notices ?? null) ? $notices : [];
 					<p>国道、都道府県道、高速道路のナンバリングを生成</p>
 				</a>
 				<a href="<?= e($base . '/discord') ?>" class="tile">
-					<h3><i class="fa-brands fa-discord"></i> Discord</h3>
+					<h3><?= ti_icon('brand-discord') ?> Discord</h3>
 					<p>鯖に入りたい？ここから！<br>雑談でもなんでも～</p>
 				</a>
 				<a href="https://twitter.com/highway_1620" target="_blank" rel="noopener noreferrer" class="tile">
-					<h3><i class="fa-brands fa-twitter"></i> Twitter</h3>
+					<h3><?= ti_icon('brand-twitter') ?> Twitter</h3>
 					<p><strong>公式アカウント</strong>です。</p>
 				</a>
 				<a href="<?= e($base . '/app/mobile/') ?>" target="_blank" rel="noopener noreferrer" class="tile">
-					<h3><i class="fa-solid fa-map-location-dot"></i> ハイウェイラジオ 受信マップ</h3>
+					<h3><?= ti_icon('map-2') ?> ハイウェイラジオ 受信マップ</h3>
 					<p>スマホ向けPWA。GPS計測・現在地周辺の受信区間・オフライン対応</p>
 				</a>
 			</div>

@@ -63,7 +63,7 @@ final class SurveyController
 			'is_edit' => $isEdit,
 			'map_id' => $mapId,
 			'form_class' => $isEdit ? 'survey-edit-form' : 'survey-add-form',
-			'submit_icon' => $isEdit ? 'fa-pen' : 'fa-plus',
+			'submit_icon' => $isEdit ? 'pencil' : 'plus',
 			'submit_text' => $isEdit ? '更新' : '登録',
 			'page_scripts' => self::scripts(),
 		]);

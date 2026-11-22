@@ -12,7 +12,7 @@
 }
 
 * {
-	font-family: "IBM Plex Mono","IBM Plex Sans JP","Noto Serif Hentaigana";
+	font-family: "Inter","IBM Plex Sans JP","Noto Serif Hentaigana";
 }
 
 body {
@@ -869,7 +869,7 @@ select > button {
 .btn.icon-only {
 	padding: 8px 10px;
 }
-.btn.icon-only i {
+.btn.icon-only .ti {
 	margin-right: 0;
 }
 
@@ -955,7 +955,7 @@ button:disabled,
 	color: white !important;
 }
 
-.back-to-top i {
+.back-to-top .ti {
 	font-size: 20px;
 	line-height: 1;
 }
@@ -1172,9 +1172,8 @@ option:checked:disabled {
 }
 
 option::checkmark {
-	font-weight: 900;
-	font-family: var(--fa-family-classic);
-	content: "\f00c";
+	font-weight: 700;
+	content: "\2713";
 	margin-right: 4px;
 }
 
@@ -1235,11 +1234,12 @@ input[type="file"]::file-selector-button:hover {
 }
 
 .input[type="checkbox"]:checked::after {
-	font-weight: 900;
-	font-family: var(--fa-family-classic);
-	content: "\f00c";
-	color: #fff;
-	font-size: 14px;
+	content: "";
+	width: 14px;
+	height: 14px;
+	background-color: #fff;
+	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5l10 -10'/%3E%3C/svg%3E") center / contain no-repeat;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5l10 -10'/%3E%3C/svg%3E") center / contain no-repeat;
 	position: absolute;
 	top: 50%;
 	left: 50%;
@@ -1920,7 +1920,7 @@ details.compact summary {
 	color: #333;
 }
 
-.detail-section h2 i {
+.detail-section h2 .ti {
 	margin-right: 8px;
 	color: #006432;
 }
@@ -2327,13 +2327,13 @@ details.compact summary {
 	color: #fff;
 }
 
-.survey-sort-item i {
+.survey-sort-item .ti {
 	font-size: 0.85rem;
 	opacity: 0.75;
 }
 
-.survey-sort-item:hover i,
-.survey-sort-item.active i {
+.survey-sort-item:hover .ti,
+.survey-sort-item.active .ti {
 	opacity: 1;
 }
 
@@ -2390,7 +2390,7 @@ details.compact summary {
 	margin-left: 8px;
 }
 
-.tile.flex .icon-info i {
+.tile.flex .icon-info .ti {
 	color: #006432;
 }
 
@@ -2608,7 +2608,7 @@ details.compact summary {
 	transition: background-color 0.2s, color 0.2s;
 }
 
-.modal-close i {
+.modal-close .ti {
 	width: 20px;
 	height: 20px;
 	display: flex;
@@ -3192,7 +3192,7 @@ body .leaflet-popup-content p {
 	box-sizing: border-box;
 }
 
-.account-nav-item i {
+.account-nav-item .ti {
 	width: 1.2em;
 	text-align: center;
 	color: #006432;
@@ -3208,7 +3208,7 @@ body .leaflet-popup-content p {
 	box-shadow: 0 2px 8px rgba(0, 100, 50, 0.3);
 }
 
-.account-nav-item.active i {
+.account-nav-item.active .ti {
 	color: #fff;
 }
 
@@ -3222,7 +3222,7 @@ body .leaflet-popup-content p {
 	color: #006432;
 }
 
-.account-nav-item.external i.fa-arrow-up-right-from-square {
+.account-nav-item.external .ti-external-link {
 	margin-left: auto;
 	color: #999;
 	font-size: .8rem;
@@ -3422,7 +3422,7 @@ body .leaflet-popup-content p {
 	gap: 6px;
 }
 
-.visibility-title i {
+.visibility-title .ti {
 	color: #006432;
 }
 
@@ -3444,7 +3444,7 @@ body .leaflet-popup-content p {
 	box-shadow: 0 0 0 2px rgba(236, 45, 35, 0.12);
 }
 
-.visibility-option.all .visibility-title i {
+.visibility-option.all .visibility-title .ti {
 	color: #ec2d23;
 }
 
@@ -3528,11 +3528,12 @@ body .leaflet-popup-content p {
 }
 
 .filter-check input[type="checkbox"]:checked::after {
-	content: "\f00c";
-	font-family: var(--fa-family-classic, "Font Awesome 6 Free");
-	font-weight: 900;
-	color: #fff;
-	font-size: 11px;
+	content: "";
+	width: 11px;
+	height: 11px;
+	background-color: #fff;
+	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5l10 -10'/%3E%3C/svg%3E") center / contain no-repeat;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5l10 -10'/%3E%3C/svg%3E") center / contain no-repeat;
 	position: absolute;
 	top: 50%;
 	left: 50%;
@@ -3690,7 +3691,7 @@ body .leaflet-popup-content p {
 	margin-left: 6px;
 }
 
-.tile.flex.user-search-tile .icon-info i {
+.tile.flex.user-search-tile .icon-info .ti {
 	font-size: 1.25em;
 }
 
@@ -3823,7 +3824,7 @@ body .leaflet-popup-content p {
 	margin-bottom: 22px;
 }
 
-.auth-card-head > i {
+.auth-card-head > .ti {
 	font-size: 2.2rem;
 	color: #006432;
 	margin-bottom: 8px;
@@ -3901,7 +3902,7 @@ body .leaflet-popup-content p {
 	gap: 6px;
 }
 
-.upload-progress-label i {
+.upload-progress-label .ti {
 	color: #006432;
 }
 
@@ -3994,7 +3995,7 @@ APIドキュメント
 	background: none;
 }
 
-.api-docs-sidebar-title i {
+.api-docs-sidebar-title .ti {
 	color: #006432;
 }
 
@@ -5448,7 +5449,7 @@ CSS 定義は V1 互換のため残している。 */
 	min-height: 520px;
 	height: 62vh;
 	resize: vertical;
-	font-family: "IBM Plex Mono", "IBM Plex Sans JP", monospace;
+	font-family: "Inter", "IBM Plex Sans JP", monospace;
 	font-size: 0.92rem;
 	line-height: 1.7;
 	tab-size: 2;
@@ -5489,3 +5490,48 @@ CSS 定義は V1 互換のため残している。 */
 	}
 }
 
+
+/* ============ Tabler Icons ============ */
+
+/* スプライト（<body> 先頭で一度だけ出力する） */
+.ti-sprite {
+	position: absolute;
+	width: 0;
+	height: 0;
+	overflow: hidden;
+}
+
+/* 既定は細め（ボタン・ヘッダー・見出しなど） */
+.ti {
+	display: inline-block;
+	width: 1.125em;
+	height: 1.125em;
+	flex: none;
+	vertical-align: -0.25em;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.5;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+/* カード等で大きく表示するアイコンは線を太くする */
+.tile.flex .icon-info .ti,
+.benefit-icon .ti,
+.auth-card-head > .ti {
+	stroke-width: 2.125;
+}
+
+.tile.flex.user-search-tile .icon-info .ti {
+	stroke-width: 1.75;
+}
+
+.ti.spin {
+	animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+	to {
+		transform: rotate(360deg);
+	}
+}

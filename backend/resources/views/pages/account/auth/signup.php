@@ -8,14 +8,14 @@ declare(strict_types=1);
  * @var string $turnstile_sitekey
  */
 ?>
-<a href="<?= e($base . '/account/login') ?>" class="btn"><i class="fa-solid fa-arrow-left"></i> 戻る</a>
+<a href="<?= e($base . '/account/login') ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
 <div class="auth-wrap">
 	<div class="auth-blob auth-blob-1"></div>
 	<div class="auth-blob auth-blob-2"></div>
 	<div class="auth-blob auth-blob-3"></div>
 	<div class="auth-card">
 		<div class="auth-card-head">
-			<i class="fa-solid fa-user-plus"></i>
+			<?= ti_icon('user-plus') ?>
 			<h2>新規登録</h2>
 			<p><span class="logo-text"></span> アカウントに登録する事項を入力してください。</p>
 			<small><a href="<?= e($base . '/account/benefits') ?>">アカウントになるとできることはこちら</a></small>
@@ -46,7 +46,7 @@ declare(strict_types=1);
 			<p>
 				登録した場合、<a href="<?= e($base . '/terms') ?>" target="_blank">利用規約</a>と<a href="<?= e($base . '/privacy') ?>" target="_blank">プライバシーポリシー</a>に<strong>同意したこと</strong>になります。
 			</p>
-			<button class="btn blue"><i class="fa-solid fa-user-plus"></i> 登録</button>
+			<button class="btn blue"><?= ti_icon('user-plus') ?> 登録</button>
 		</form>
 	</div>
 </div>

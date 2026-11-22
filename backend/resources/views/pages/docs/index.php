@@ -40,7 +40,7 @@ $sortDefs = ['updated' => '更新順', 'new' => '新着順', 'likes' => 'いい�
 			<div class="docs-index">
 				<form class="docs-search" method="get" action="<?= e($docsRootUrl) ?>" role="search">
 					<div class="docs-search-input">
-						<i class="fa-solid fa-magnifying-glass"></i>
+						<?= ti_icon('search') ?>
 						<input type="search" name="q" value="<?= e($docsQ) ?>" placeholder="タイトル・本文・投稿者・タグで検索" aria-label="資料を検索">
 <?php if ($docsTag !== ''): ?>
 						<input type="hidden" name="tag" value="<?= e($docsTag) ?>">
@@ -66,7 +66,7 @@ $sortDefs = ['updated' => '更新順', 'new' => '新着順', 'likes' => 'いい�
 <?php endif; ?>
 				<div class="docs-cards">
 <?php if ($docs === []): ?>
-					<p class="docs-empty"><i class="fa-solid fa-folder-open"></i> 資料が見つかりませんでした。</p>
+					<p class="docs-empty"><?= ti_icon('folder-open') ?> 資料が見つかりませんでした。</p>
 <?php else: ?>
 <?php foreach ($docs as $doc): ?>
 <?= partial('components/docs-card', ['doc' => $doc]) ?>

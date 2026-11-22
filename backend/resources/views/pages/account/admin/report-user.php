@@ -7,7 +7,7 @@ declare(strict_types=1);
  * @var list<array<string,mixed>> $rows
  */
 ?>
-<a href="<?= e(url('account.admin')) ?>" class="btn"><i class="fa-solid fa-arrow-left"></i> 戻る</a>
+<a href="<?= e(url('account.admin')) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
 <hr>
 <div class="table-container">
 	<table>
@@ -30,8 +30,8 @@ declare(strict_types=1);
 				<td><?= e($file['reason_label']) ?></td>
 				<td><?= e($file['detail_preview']) ?></td>
 				<td>
-					<a href="<?= e($file['view_url']) ?>" class="btn small"><i class="fa-solid fa-eye"></i> 表示</a>
-					<button class="btn small red" data-report-delete="<?= e($file['encoded_name']) ?>"><i class="fa-solid fa-trash"></i> 削除</button>
+					<a href="<?= e($file['view_url']) ?>" class="btn small"><?= ti_icon('eye') ?> 表示</a>
+					<button class="btn small red" data-report-delete="<?= e($file['encoded_name']) ?>"><?= ti_icon('trash') ?> 削除</button>
 				</td>
 			</tr>
 			<?php endforeach; ?>

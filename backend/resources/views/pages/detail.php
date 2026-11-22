@@ -136,15 +136,15 @@ $resolveSurveyMediaUrl = static function (string $file) use ($stationId): string
 ?>
 <div<?= $hasSidePanel ? ' class="main-side-container"' : '' ?>>
 	<div class="left">
-		<a href="<?= e($mapUrl) ?>" class="btn"><i class="fa-solid fa-arrow-left"></i> 戻る</a>
+		<a href="<?= e($mapUrl) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
 		<?php if ($googleMapsUrl !== ''): ?>
-			<a href="<?= e($googleMapsUrl) ?>" class="btn light" target="_blank" rel="noopener noreferrer">Google マップで開く <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+			<a href="<?= e($googleMapsUrl) ?>" class="btn light" target="_blank" rel="noopener noreferrer">Google マップで開く <?= ti_icon('external-link') ?></a>
 		<?php endif; ?>
 		<?php if ($historyUrl !== ''): ?>
-			<a href="<?= e($historyUrl) ?>" class="btn light"><i class="fa-solid fa-clock-rotate-left"></i> 履歴</a>
+			<a href="<?= e($historyUrl) ?>" class="btn light"><?= ti_icon('history') ?> 履歴</a>
 		<?php endif; ?>
 		<?php if($editUrl !== null): ?>
-			<a href="<?= e($editUrl) ?>" class="btn blue"><i class="fa-solid fa-pen"></i> 編集</a>
+			<a href="<?= e($editUrl) ?>" class="btn blue"><?= ti_icon('pencil') ?> 編集</a>
 		<?php endif; ?>
 		<button type="button" id="detailFavBtn" class="favorite-btn<?= $isFavorite ? ' is-fav' : '' ?>"
 			data-map-id="<?= e($stationId) ?>"
@@ -164,13 +164,13 @@ $resolveSurveyMediaUrl = static function (string $file) use ($stationId): string
 			<div class="detail-section<?= $hasMap ? '' : ' full-width' ?>">
 				<h2>基本情報</h2>
 				<?php if ($moveTo !== null): ?>
-					<div class="alert2 warning"><i class="fa-solid fa-triangle-exclamation"></i> この局は統合されています。統合先: <a href="<?= e($moveTo['url'] ?? '') ?>"><?= e($moveTo['name'] ?? '') ?></a></div>
+					<div class="alert2 warning"><?= ti_icon('alert-triangle') ?> この局は統合されています。統合先: <a href="<?= e($moveTo['url'] ?? '') ?>"><?= e($moveTo['name'] ?? '') ?></a></div>
 				<?php endif; ?>
 				<span class="badge status-<?= e($statusInt) ?>"><?= e($statusText) ?></span>
 				<?php if ($dataStatusText !== ''): ?>
 					<span class="badge data-<?= e($dataStatusInt) ?>"><?= e($dataStatusText) ?></span>
 				<?php endif; ?>
-				<span class="badge station-updated-badge"><i class="fa-regular fa-clock"></i> <?= e($updatedAt) ?></span>
+				<span class="badge station-updated-badge"><?= ti_icon('clock') ?> <?= e($updatedAt) ?></span>
 				<table>
 					<tr>
 						<th>管理会社</th>
@@ -222,7 +222,7 @@ $resolveSurveyMediaUrl = static function (string $file) use ($stationId): string
 				<p><?= raw_html($descriptionHtml) ?></p>
 				<h2>通過施設 <span class="badge data--1">β</span></h2>
 				<?php if ($facilities === []): ?>
-					<div class="alert2 info"><i class="fa-solid fa-circle-info"></i> 表示するものがありません。施設情報がこの道路にはないか、範囲外の可能性があります。</div>
+					<div class="alert2 info"><?= ti_icon('info-circle') ?> 表示するものがありません。施設情報がこの道路にはないか、範囲外の可能性があります。</div>
 				<?php else: ?>
 					<div class="tile-container facilities">
 						<?php foreach ($facilities as $facility): ?>
@@ -321,7 +321,7 @@ $resolveSurveyMediaUrl = static function (string $file) use ($stationId): string
 			<div class="detail-section full-width">
 				<h2>周辺の局</h2>
 				<?php if ($nearby === []): ?>
-					<div class="alert2 info"><i class="fa-solid fa-circle-info"></i> 周辺に局はありません。</div>
+					<div class="alert2 info"><?= ti_icon('info-circle') ?> 周辺に局はありません。</div>
 				<?php else: ?>
 					<div class="tile-container">
 						<?php foreach ($nearby as $nearbyStation): ?>
@@ -344,14 +344,14 @@ $resolveSurveyMediaUrl = static function (string $file) use ($stationId): string
 					<form class="comment-form" data-map-id="<?= e($stationId) ?>" data-endpoint="<?= e($commentEndpoint) ?>">
 						<input type="text" class="input" name="comment-name" placeholder="コメント名（空欄で「名無し」）" maxlength="100">
 						<textarea class="input" name="comment-content" placeholder="コメントを入力..." maxlength="2500" required></textarea>
-						<button class="btn blue" type="submit"><i class="fa-solid fa-paper-plane"></i> 投稿</button>
+						<button class="btn blue" type="submit"><?= ti_icon('send') ?> 投稿</button>
 					</form>
 				<?php else: ?>
-					<div class="alert2 warning"><i class="fa-solid fa-triangle-exclamation"></i> コメントを投稿するには、<a href="<?= e($loginUrl) ?>">アカウントにログイン</a>してください。</div>
+					<div class="alert2 warning"><?= ti_icon('alert-triangle') ?> コメントを投稿するには、<a href="<?= e($loginUrl) ?>">アカウントにログイン</a>してください。</div>
 					<div class="space-6px"></div>
 				<?php endif; ?>
 				<?php if ($comments === []): ?>
-					<div class="alert2 info"><i class="fa-solid fa-circle-info"></i> まだコメントはありません。</div>
+					<div class="alert2 info"><?= ti_icon('info-circle') ?> まだコメントはありません。</div>
 				<?php else: ?>
 					<div class="comment-list">
 						<?php foreach ($comments as $comment): ?>

@@ -362,9 +362,9 @@ renderCase('search', 'pages/search', '/search', [
 	'id="prefGrid"',
 	'class="tile pref-heat"',
 	'調査率 40%',
-	'title="現地調査数"><i class="fa-solid fa-camera"></i> 3',
-	'title="写真数"><i class="fa-solid fa-image"></i> 7',
-	'title="音声数"><i class="fa-solid fa-microphone"></i> 1',
+	'title="現地調査数">' . ti_icon('camera') . ' 3',
+	'title="写真数">' . ti_icon('photo') . ' 7',
+	'title="音声数">' . ti_icon('microphone') . ' 1',
 	'検索キーワードを入力してください。',
 	'id="searchPaneFree"',
 	'id="prefTileTemplate"',
@@ -542,7 +542,7 @@ renderCase('detail', 'pages/detail', '/detail/E38-%E7%94%B1%E4%BB%81', [
 	'【上り線】世代（標識 / 電光掲示板）</th>',
 	'第4世代 / 第4世代',
 	'class="badge station-updated-badge"',
-	'<i class="fa-regular fa-clock"></i> 2026/08/06 19:08:45',
+	ti_icon('clock') . ' 2026/08/06 19:08:45',
 	'<th>施設更新年</th>',
 	'<td>2023</td>',
 	'data-detail-up="',
@@ -752,7 +752,7 @@ $userData = [
 	'description_html' => '管理人です。<br>よろしくお願いします。',
 	'location' => '静岡県',
 	'role_text' => '管理者',
-	'role_icon' => 'fa-crown',
+	'role_icon' => 'crown',
 	'point_text' => '84 pt',
 	'status' => 0,
 ];
@@ -771,9 +771,9 @@ renderCase('user', 'pages/user', '/user/yu-', [
 	'class="user-header"',
 	'class="user-icon" src="/api/act/img?id=yu-"',
 	'class="user-name"',
-	'<i class="fa-solid fa-coins"></i> 84 pt',
-	'<i class="fa-solid fa-location-dot"></i> 静岡県',
-	'<i class="fa-solid fa-crown"></i> 管理者',
+	ti_icon('coins') . ' 84 pt',
+	ti_icon('map-pin') . ' 静岡県',
+	ti_icon('crown') . ' 管理者',
 	'class="user-description"',
 	'管理人です。<br>よろしくお願いします。',
 	'class="user-contrib"',
@@ -928,7 +928,7 @@ renderCase('error405', 'errors/405', '/map', [
 	'show_title' => true,
 ], [
 	'<h1>405 Method Not Allowed</h1>',
-	'リクエスト方法（メソッド）は使用できません',
+	'このページでは、そのリクエスト方法は使用できません。',
 ], []);
 
 renderCase('error500', 'errors/500', '/', [

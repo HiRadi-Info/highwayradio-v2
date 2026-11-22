@@ -9,11 +9,11 @@ declare(strict_types=1);
  */
 $notices = is_array($notices ?? null) ? $notices : [];
 ?>
-			<a href="<?= e($base !== '' ? $base . '/' : '/') ?>" class="btn"><i class="fa-solid fa-arrow-left"></i> 戻る</a>
+			<a href="<?= e($base !== '' ? $base . '/' : '/') ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
 			<hr>
 			<div class="notice-display" data-for="normal">
 <?php if ($notices === []): ?>
-				<div class="alert2 info"><i class="fa-solid fa-circle-info"></i> お知らせはありません。</div>
+				<div class="alert2 info"><?= ti_icon('info-circle') ?> お知らせはありません。</div>
 <?php else: ?>
 <?php foreach ($notices as $notice): ?>
 				<div class="notice-item cursor-default" data-notice-id="<?= e($notice['id'] ?? '') ?>">

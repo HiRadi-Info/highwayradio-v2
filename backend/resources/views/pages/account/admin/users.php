@@ -11,13 +11,13 @@ declare(strict_types=1);
  * @var list<array<string,mixed>> $rows
  */
 ?>
-<a href="<?= e(url('account.admin')) ?>" class="btn"><i class="fa-solid fa-arrow-left"></i> 戻る</a>
+<a href="<?= e(url('account.admin')) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
 <hr>
 <form class="search-form" method="GET">
 	<input type="hidden" name="sort" value="<?= e($sort) ?>">
 	<input type="hidden" name="order" value="<?= e($order) ?>">
 	<input type="text" name="search" class="input" placeholder="名前・ID・メールで検索..." value="<?= e($search) ?>">
-	<button class="btn blue"><i class="fa-solid fa-magnifying-glass"></i> 検索</button>
+	<button class="btn blue"><?= ti_icon('search') ?> 検索</button>
 </form>
 <?= partial('pages/account/admin/_pagination', [
 	'query_string' => $query_string,
@@ -49,12 +49,12 @@ declare(strict_types=1);
 				<td><a href="<?= e($u['user_url']) ?>"><?= e($u['name']) ?></a></td>
 				<td><?= e($u['email']) ?></td>
 				<td><?= (int) $u['point'] ?></td>
-				<td><i class="fa-solid <?= e($u['role_icon']) ?>"></i> <?= e($u['role_label']) ?></td>
+				<td><?= ti_icon((string) $u['role_icon']) ?> <?= e($u['role_label']) ?></td>
 				<td><?= raw_html($u['status_html']) ?></td>
 				<td><?= e($u['last_login']) ?></td>
 				<td><?= e($u['created_at']) ?></td>
 				<td>
-					<a href="<?= e($u['edit_url']) ?>" class="btn small"><i class="fa-solid fa-pen"></i> 編集</a>
+					<a href="<?= e($u['edit_url']) ?>" class="btn small"><?= ti_icon('pencil') ?> 編集</a>
 				</td>
 			</tr>
 			<?php endforeach; ?>

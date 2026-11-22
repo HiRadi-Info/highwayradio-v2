@@ -7,9 +7,9 @@ declare(strict_types=1);
  * @var string $turnstile_sitekey
  */
 ?>
-		<h2 class="account-page-title"><i class="fa-solid fa-user-minus"></i> 退会</h2>
+		<h2 class="account-page-title"><?= ti_icon('user-minus') ?> 退会</h2>
 		<div class="alert2 warning">
-			<i class="fa-solid fa-triangle-exclamation"></i>
+			<?= ti_icon('alert-triangle') ?>
 			<p>退会すると、以下のようになります。</p>
 			<ul>
 				<li>アカウントにログインできなくなります</li>
@@ -20,5 +20,5 @@ declare(strict_types=1);
 		</div>
 		<div class="cf-turnstile" data-sitekey="<?= e($turnstile_sitekey) ?>"></div>
 		<button class="btn red" id="leaveConfirm">
-			<i class="fa-solid fa-user-minus"></i> 退会する
+			<?= ti_icon('user-minus') ?> 退会する
 		</button>

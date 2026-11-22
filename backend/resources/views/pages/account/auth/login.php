@@ -16,7 +16,7 @@ declare(strict_types=1);
 	<div class="auth-card">
 		<?= raw_html($totp_notice_html) ?>
 		<div class="auth-card-head">
-			<i class="fa-solid fa-tower-broadcast"></i>
+			<?= ti_icon('broadcast') ?>
 			<h2>ログイン</h2>
 			<p><span class="logo-text"></span> アカウントにログインする事項を入力してください。</p>
 		</div>
@@ -30,10 +30,10 @@ declare(strict_types=1);
 				<input type="password" class="input" id="password" autocomplete="current-password" required>
 			</div>
 			<div class="cf-turnstile" data-sitekey="<?= e($turnstile_sitekey) ?>"></div>
-			<button class="btn blue"><i class="fa-solid fa-arrow-right-to-bracket"></i> ログイン</button>
+			<button class="btn blue"><?= ti_icon('login') ?> ログイン</button>
 		</form>
 		<div class="auth-links">
-			<button class="get-authn btn outline blue"><i class="fa-solid fa-key"></i> パスキーを使用する</button>
+			<button class="get-authn btn outline blue"><?= ti_icon('key') ?> パスキーを使用する</button>
 			<hr>
 			<a href="basic-auth" data-turbo="false" data-turbo-prefetch="false">Basic-認証でログインする</a>
 			<a href="signup">初めての方は登録から</a>

@@ -40,14 +40,14 @@ $pageSiteHost = (string) ($siteHost ?? 'highwayradio.cloudfree.jp');
 					<img src="<?= e(static_url('data/img/link/Takaの高速道路SAPA巡り.png')) ?>" alt="">
 					<p>運営者: Taka</p>
 					<p>主に中部のSA/PAを巡って記事に記録</p>
-					<div class="alert2 error"><i class="fa-solid fa-circle-xmark"></i> 最終更新から約4年が経過</div>
+					<div class="alert2 error"><?= ti_icon('circle-x') ?> 最終更新から約4年が経過</div>
 				</a>
 				<a href="https://yuki-homepage.main.jp/" class="tile" target="_blank" rel="noopener noreferrer">
 					<h3>ゆーきのホームページ</h3>
 					<img src="<?= e(static_url('data/img/link/ゆーきのホームページ.gif')) ?>" alt="">
 					<p>運営者: ゆーき</p>
 					<p>日本各所の高速道路や他にも珍しいものが掲載</p>
-					<div class="alert2 warning"><i class="fa-solid fa-triangle-exclamation"></i> 最終更新から約3年が経過</div>
+					<div class="alert2 warning"><?= ti_icon('alert-triangle') ?> 最終更新から約3年が経過</div>
 				</a>
 			</div>
 			<h2>交通信号</h2>
@@ -57,7 +57,7 @@ $pageSiteHost = (string) ($siteHost ?? 'highwayradio.cloudfree.jp');
 					<img src="<?= e(static_url('data/img/link/AMS-Signal.jpg')) ?>" alt="">
 					<p>運営者: gasukaku</p>
 					<p>主に長野県の珍しい信号機を掲載しているサイトです。</p>
-					<div class="alert2 info"><i class="fa-solid fa-circle-info"></i> 全体改修が行われました</div>
+					<div class="alert2 info"><?= ti_icon('info-circle') ?> 全体改修が行われました</div>
 				</a>
 				<a href="https://trafficsignal.trafficoitasites.com/" class="tile" target="_blank" rel="noopener noreferrer">
 					<h3><span style="color:cyan">T</span>raffic<span style="color:#FF9900">O</span>ita<span style="color:red">S</span>ite～大分県信号機サイト～</h3>

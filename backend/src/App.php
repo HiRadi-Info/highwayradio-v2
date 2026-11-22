@@ -117,6 +117,8 @@ final class App
 			|| ((int) ($_SERVER['SERVER_PORT'] ?? 0) === 443);
 		// V1 と同じ 30 日。php.ini の既定（1440 秒 = 24 分）だとアイドル後に GC で消える
 		ini_set('session.gc_maxlifetime', (string) (60 * 60 * 24 * 30));
+		// 未初期化のセッションIDを受け付けない（セッション固定攻撃の緩和）
+		ini_set('session.use_strict_mode', '1');
 		session_name((string) Config::get('app.session_name', 'HWRV2SESS'));
 		session_set_cookie_params([
 			'lifetime' => 3600 * 24 * 30,
@@ -207,6 +209,13 @@ final class App
 			return;
 		}
 
+		// ブラウザが送る Sec-Fetch-Site が cross-site なら、Origin が無い場合でも拒否する
+		// （Origin を付けない一部の環境・拡張機能からの CSRF を防ぐ）。
+		if (strtolower((string) ($request->header('sec-fetch-site') ?? '')) === 'cross-site') {
+			Response::json(['status' => false, 'code' => -1, 'error' => 'huh???'], 403)->send();
+			exit;
+		}
+
 		$origin = $request->header('origin') ?? '';
 		if ($origin === '') {
 			return;
@@ -286,5 +295,16 @@ final class App
 	{
 		$host = strtolower((string) ($_SERVER['SERVER_NAME'] ?? ''));
 		return in_array($host, self::ALLOWED_HOSTS, true) ? $host : 'highwayradio.cloudfree.jp';
+	}
+
+	/**
+	 * 許可済みのホスト名か（Host ヘッダの反映による URL 偽装・キャッシュ汚染の防止）。
+	 * ポートは無視する。
+	 */
+	public static function isAllowedHost(string $host): bool
+	{
+		$host = strtolower(trim($host));
+		$host = (string) preg_replace('/:\d+$/', '', $host);
+		return $host !== '' && in_array($host, self::ALLOWED_HOSTS, true);
 	}
 }

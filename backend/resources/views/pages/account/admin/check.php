@@ -13,7 +13,7 @@ declare(strict_types=1);
  * @var list<array<string,mixed>> $rows
  */
 ?>
-<a href="<?= e(url('account.admin')) ?>" class="btn"><i class="fa-solid fa-arrow-left"></i> 戻る</a>
+<a href="<?= e(url('account.admin')) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
 <hr>
 <form class="search-form" method="GET">
 	<input type="hidden" name="sort" value="<?= e($sort) ?>">
@@ -24,7 +24,7 @@ declare(strict_types=1);
 		<option value="<?= e($option['value']) ?>"<?= $option['selected'] ? ' selected' : '' ?>><?= e($option['label']) ?></option>
 		<?php endforeach; ?>
 	</select>
-	<button class="btn blue"><i class="fa-solid fa-magnifying-glass"></i> 検索</button>
+	<button class="btn blue"><?= ti_icon('search') ?> 検索</button>
 </form>
 <?= partial('pages/account/admin/_pagination', [
 	'query_string' => $query_string,
@@ -55,8 +55,8 @@ declare(strict_types=1);
 				<td><?= raw_html($s['data_html']) ?></td>
 				<td><?= e($s['updated_at']) ?></td>
 				<td>
-					<a href="<?= e($base) ?>/account/check/edit?id=<?= e(rawurlencode($s['id'])) ?>" class="btn small"><i class="fa-solid fa-pen"></i> 編集</a>
-					<button class="btn small red" data-check-delete="<?= e($s['id']) ?>" data-check-name="<?= e($s['name']) ?>"><i class="fa-solid fa-trash"></i> 削除</button>
+					<a href="<?= e($base) ?>/account/check/edit?id=<?= e(rawurlencode($s['id'])) ?>" class="btn small"><?= ti_icon('pencil') ?> 編集</a>
+					<button class="btn small red" data-check-delete="<?= e($s['id']) ?>" data-check-name="<?= e($s['name']) ?>"><?= ti_icon('trash') ?> 削除</button>
 				</td>
 			</tr>
 			<?php endforeach; ?>

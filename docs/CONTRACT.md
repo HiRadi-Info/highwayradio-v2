@@ -535,7 +535,7 @@ V1 の参照ファイル索引:
         それ以外で generation!=99 || generation2!=99 のとき label='【上り線】世代（標識 / 電光掲示板）' value='generation / generation2'
   下りも generation_2 / generation2_2 で同様。
 - 「最終更新日」テーブル行は廃止し、本データバッジの横に更新バッジを表示する:
-  <span class="badge station-updated-badge"><i class="fa-regular fa-clock"></i> YYYY/MM/DD HH:II:SS</span>
+  <span class="badge station-updated-badge"><?= ti_icon('clock') ?> YYYY/MM/DD HH:II:SS</span>
   station['updated_at'] は 'Y/m/d H:i:s' 形式（V1と同じ date フォーマット）。
 - station['updated_at_map']（施設更新年。年または '—'）と station['updated_name']（更新/廃止/統合）を追加。
 

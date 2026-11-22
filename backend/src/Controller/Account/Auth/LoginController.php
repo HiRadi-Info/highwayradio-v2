@@ -29,8 +29,8 @@ final class LoginController
 
 		$totpNotice = '';
 		if ($totpPending) {
-			$totpNotice = '<div class="alert2 warning"><i class="fa-solid fa-shield-halved"></i> 二要素認証が未完了です。認証を完了するか、別のアカウントでログインしてください。<br>'
-				. '<a href="' . e($base . '/account/totp') . '" class="btn outline blue" style="margin-top:8px;"><i class="fa-solid fa-shield-halved"></i> 認証を完了する</a></div>';
+			$totpNotice = '<div class="alert2 warning">' . ti_icon('shield-half') . ' 二要素認証が未完了です。認証を完了するか、別のアカウントでログインしてください。<br>'
+				. '<a href="' . e($base . '/account/totp') . '" class="btn outline blue" style="margin-top:8px;">' . ti_icon('shield-half') . ' 認証を完了する</a></div>';
 		}
 
 		$jsPath = Config::isDevelop() ? "dev" : "minify";

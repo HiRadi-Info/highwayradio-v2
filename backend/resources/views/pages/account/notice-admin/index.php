@@ -8,9 +8,9 @@ declare(strict_types=1);
  * @var string $add_url
  */
 ?>
-<a href="<?= e($base) ?>/account" class="btn"><i class="fa-solid fa-arrow-left"></i> 戻る</a>
+<a href="<?= e($base) ?>/account" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
 <hr>
-<a href="<?= e($add_url) ?>" class="btn blue"><i class="fa-solid fa-plus"></i> 新規作成</a>
+<a href="<?= e($add_url) ?>" class="btn blue"><?= ti_icon('plus') ?> 新規作成</a>
 <div class="table-container">
 	<table>
 		<thead>
@@ -30,8 +30,8 @@ declare(strict_types=1);
 				<td><?= e($notice['title']) ?></td>
 				<td><?= e($notice['updated_at']) ?></td>
 				<td>
-					<a href="<?= e($notice['edit_url']) ?>" class="btn small"><i class="fa-solid fa-pen"></i> 編集</a>
-					<button class="btn small red" data-btn="delete-notice" data-id="<?= e($notice['id']) ?>" data-title="<?= e($notice['title']) ?>"><i class="fa-solid fa-trash"></i> 削除</button>
+					<a href="<?= e($notice['edit_url']) ?>" class="btn small"><?= ti_icon('pencil') ?> 編集</a>
+					<button class="btn small red" data-btn="delete-notice" data-id="<?= e($notice['id']) ?>" data-title="<?= e($notice['title']) ?>"><?= ti_icon('trash') ?> 削除</button>
 				</td>
 			</tr>
 			<?php endforeach; ?>

@@ -30,10 +30,10 @@ if (!in_array($messageType, ['good', 'warning', 'critical', 'special', 'neutral'
 						</div>
 						<div class="pref-status type-<?= e($messageType) ?>"><?= e($message) ?></div>
 						<div class="pref-stats">
-							<span title="放送局数"><i class="fa-solid fa-list-ul"></i> <?= e($stationCount) ?></span>
-							<span title="調査済み局数"><i class="fa-solid fa-clipboard-check"></i> <?= e($surveyedCount) ?></span>
-							<span title="現地調査数"><i class="fa-solid fa-camera"></i> <?= e($prefSurveyCount) ?></span>
-							<span title="写真数"><i class="fa-solid fa-image"></i> <?= e($prefImgCount) ?></span>
-							<span title="音声数"><i class="fa-solid fa-microphone"></i> <?= e($prefAudioCount) ?></span>
+							<span title="放送局数"><?= ti_icon('list') ?> <?= e($stationCount) ?></span>
+							<span title="調査済み局数"><?= ti_icon('clipboard-check') ?> <?= e($surveyedCount) ?></span>
+							<span title="現地調査数"><?= ti_icon('camera') ?> <?= e($prefSurveyCount) ?></span>
+							<span title="写真数"><?= ti_icon('photo') ?> <?= e($prefImgCount) ?></span>
+							<span title="音声数"><?= ti_icon('microphone') ?> <?= e($prefAudioCount) ?></span>
 						</div>
 					</a>

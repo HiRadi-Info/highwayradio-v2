@@ -46,8 +46,8 @@ $heardBadge = $heard === 1
 $backUrl = $base . '/map';
 ?>
 			<p>
-				<a href="<?= e($backUrl) ?>" class="btn"><i class="fa-solid fa-arrow-left"></i> 戻る</a>
-				<a href="<?= e($googleMapsUrl) ?>" class="btn light" target="_blank" rel="noopener noreferrer">Google マップで開く <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+				<a href="<?= e($backUrl) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
+				<a href="<?= e($googleMapsUrl) ?>" class="btn light" target="_blank" rel="noopener noreferrer">Google マップで開く <?= ti_icon('external-link') ?></a>
 			</p>
 			<hr>
 			<div class="detail-grid">
@@ -70,4 +70,4 @@ $backUrl = $base . '/map';
 					<div id="gps-map" data-gps-points="<?= e($pointsJson) ?>"></div>
 				</div>
 			</div>
-			<p><small><i class="fa-solid fa-circle-info"></i> このGPS記録にはアカウント情報は含まれません。GPS（β）はモバイルアプリから計測・送信されます。</small></p>
+			<p><small><?= ti_icon('info-circle') ?> このGPS記録にはアカウント情報は含まれません。GPS（β）はモバイルアプリから計測・送信されます。</small></p>

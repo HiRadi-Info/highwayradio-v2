@@ -86,12 +86,11 @@ if(!empty($head_scripts) && is_array($head_scripts)) {
 		<?php if ($isDark): ?>
 			<link rel="stylesheet" href="<?= e(asset("dark.css")) ?>" id="dark-mode-css" data-turbo-track="reload">
 		<?php endif; ?>
-		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&amp;family=IBM+Plex+Sans+JP&amp;family=Noto+Serif+Hentaigana&amp;family=DotGothic16&amp;display=swap" media="print" onload="this.media='all'">
+		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter&amp;family=IBM+Plex+Sans+JP&amp;family=Noto+Serif+Hentaigana&amp;family=DotGothic16&amp;display=swap" media="print" onload="this.media='all'">
 		<noscript>
-			<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&amp;family=IBM+Plex+Sans+JP&amp;family=Noto+Serif+Hentaigana&amp;family=DotGothic16&amp;display=swap">
+			<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter&amp;family=IBM+Plex+Sans+JP&amp;family=Noto+Serif+Hentaigana&amp;family=DotGothic16&amp;display=swap">
 			<style>.page-fade{display:none!important;}</style>
 		</noscript>
-		<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css" media="print" onload="this.media='all'">
 		<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css" media="print" onload="this.media='all'">
 		<link rel="manifest" href="<?= e(static_url("manifest.webmanifest")) ?>">
 		<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js" defer></script>
@@ -104,6 +103,7 @@ if(!empty($head_scripts) && is_array($head_scripts)) {
 		<?php endif; ?>
 	</head>
 	<body>
+		<?= partial("partials/icons") ?>
 		<noscript class="alert error" style="transform: translateX(-50%) translateY(0); opacity: 1;">当サイトでは[JavaScript]を使用しています。ブラウザの設定から[JavaScript]をONにしてください。</noscript>
 		<div class="page">
 			<?= partial("partials/header") ?>
@@ -159,6 +159,6 @@ if(!empty($head_scripts) && is_array($head_scripts)) {
 			<script src="<?= e((string) $pageScript) ?>" defer></script>
 		<?php endforeach; ?>
 		<?php endif; ?>
-		<button id="back-to-top" class="back-to-top fade-target" aria-label="トップへ戻る"><i class="fa-solid fa-chevron-up"></i></button>
+		<button id="back-to-top" class="back-to-top fade-target" aria-label="トップへ戻る"><?= ti_icon('chevron-up') ?></button>
 	</body>
 </html>

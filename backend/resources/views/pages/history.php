@@ -38,11 +38,11 @@ foreach ($entries as $entry) {
 	];
 }
 ?>
-			<a href="<?= e($detailUrl) ?>" class="btn"><i class="fa-solid fa-arrow-left"></i> 戻る</a>
-			<a href="<?= e($detailUrl) ?>" class="btn light"><i class="fa-solid fa-circle-info"></i> 詳細画面へ</a>
+			<a href="<?= e($detailUrl) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
+			<a href="<?= e($detailUrl) ?>" class="btn light"><?= ti_icon('info-circle') ?> 詳細画面へ</a>
 			<hr>
 <?php if ($rows === []): ?>
-			<div class="alert2 info"><i class="fa-solid fa-circle-info"></i> まだ更新履歴がありません。</div>
+			<div class="alert2 info"><?= ti_icon('info-circle') ?> まだ更新履歴がありません。</div>
 <?php else: ?>
 			<div class="history-container">
 				<div class="history-tabs">
@@ -61,16 +61,16 @@ foreach ($entries as $entry) {
 					<div class="history-content<?= $index === 0 ? ' active' : '' ?>"<?php if ($row['id'] !== ''): ?> id="history-<?= e($row['id']) ?>"<?php endif; ?>>
 						<div class="history-content-header">
 <?php if ($row['is_create']): ?>
-							<span class="badge data--1"><i class="fa-solid fa-plus"></i> <?= e($row['type_label']) ?></span>
+							<span class="badge data--1"><?= ti_icon('plus') ?> <?= e($row['type_label']) ?></span>
 <?php else: ?>
-							<span class="badge status-0"><i class="fa-solid fa-pen"></i> <?= e($row['type_label']) ?></span>
+							<span class="badge status-0"><?= ti_icon('pencil') ?> <?= e($row['type_label']) ?></span>
 <?php endif; ?>
 							<span class="history-content-user"><?php if ($row['user_url'] !== ''): ?><a href="<?= e($row['user_url']) ?>"><?php if ($row['user_avatar_url'] !== ''): ?><img src="<?= e($row['user_avatar_url']) ?>" class="user-icon-small" alt=""> <?php endif; ?><?= e($row['user_name']) ?></a><?php else: ?><?php if ($row['user_avatar_url'] !== ''): ?><img src="<?= e($row['user_avatar_url']) ?>" class="user-icon-small" alt=""> <?php endif; ?><?= e($row['user_name']) ?><?php endif; ?></span>
 							<time><?= e($row['time']) ?></time>
 						</div>
 						<hr>
 <?php if ($changes === []): ?>
-						<div class="alert2 info"><i class="fa-solid fa-circle-info"></i> 変更内容はありません。</div>
+						<div class="alert2 info"><?= ti_icon('info-circle') ?> 変更内容はありません。</div>
 <?php else: ?>
 <?php foreach ($changes as $change): ?>
 <?php
@@ -82,7 +82,7 @@ foreach ($entries as $entry) {
 							<h4><?= e($changeLabel) ?></h4>
 							<div class="diff-block">
 <?php if ($lineNote !== ''): ?>
-								<span class="diff-line info"><i class="fa-solid fa-route"></i> <?= e($lineNote) ?></span>
+								<span class="diff-line info"><?= ti_icon('route') ?> <?= e($lineNote) ?></span>
 <?php endif; ?>
 <?php foreach ($lines as $line): ?>
 <?php

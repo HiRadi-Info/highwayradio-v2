@@ -77,7 +77,7 @@ declare(strict_types=1);
 		<h2>リンク</h2>
 		<div class="tile-container">
 			<a href="https://twitter.com/hotate_hokudo" target="_blank" class="tile">
-				<h3><i class="fa-brands fa-twitter"></i> Twitter</h3>
+				<h3><?= ti_icon('brand-twitter') ?> Twitter</h3>
 				<p>@hotate_hokudo<br>サービス紹介・その他諸々</p>
 			</a>
 			<a href="https://misskey.io/@sagashi0120" target="_blank" class="tile">
@@ -85,11 +85,11 @@ declare(strict_types=1);
 				<p>@sagashi0120<br>投稿数は少ないですが、日常的なことを発信中</p>
 			</a>
 			<a href="https://www.youtube.com/@yu-Translate" target="_blank" class="tile">
-				<h3><i class="fa-brands fa-youtube"></i> YouTube</h3>
+				<h3><?= ti_icon('brand-youtube') ?> YouTube</h3>
 				<p>@yu-Translate<br>動画は基本投稿していません</p>
 			</a>
 			<a href="https://discord.gg/dSnxF73fFx" target="_blank" class="tile">
-				<h3><i class="fa-brands fa-discord"></i> Discord</h3>
+				<h3><?= ti_icon('brand-discord') ?> Discord</h3>
 				<p>「ハイラジまとめ」鯖となりますが、ぜひ入ってみてください！<br>ユーザー名: sagashi0120</p>
 			</a>
 		</div>

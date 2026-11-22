@@ -62,7 +62,7 @@ $cases = [
 			'description_html' => 'ハイウェイラジオ 情報まとめの管理人です。<br>よろしくお願いします。',
 			'location' => '静岡県',
 			'role_text' => '管理者',
-			'role_icon' => 'fa-crown',
+			'role_icon' => 'crown',
 			'point_text' => '84 pt',
 			'status' => 0,
 		],
@@ -88,7 +88,7 @@ $cases = [
 	]],
 	'api-docs' => ['pages/api-docs', '/api-docs', [
 		'title' => 'APIドキュメント',
-		'api_html' => '<div class="api-docs-layout"><aside class="api-docs-sidebar"><h2 class="api-docs-sidebar-title"><i class="fa-solid fa-code"></i> API一覧</h2><nav class="api-docs-nav"><a href="#/" class="api-docs-link active" data-api="overview"><span class="api-method overview">概要</span><span class="api-docs-path"><code>APIとは</code><small>全体の説明</small></span></a><a href="#/api-map" class="api-docs-link" data-api="api-map"><span class="api-method get">GET</span><span class="api-docs-path"><code>/api/map</code><small>放送マップ検索</small></span></a></nav></aside><section class="api-docs-content"><article class="api-docs-section" data-api="overview"><h2>概要</h2><p>本サイト「ハイウェイラジオ 情報まとめ」が提供する公開APIの説明ページです。</p></article><article class="api-docs-section" data-api="api-map"><div class="api-docs-head"><h2>放送マップ検索</h2><span class="api-method get">GET</span><code>/api/map</code></div><p class="api-docs-desc">指定座標を基準に、近い順に放送局を返します。</p></article></section></div>',
+		'api_html' => '<div class="api-docs-layout"><aside class="api-docs-sidebar"><h2 class="api-docs-sidebar-title">' . ti_icon('code') . ' API一覧</h2><nav class="api-docs-nav"><a href="#/" class="api-docs-link active" data-api="overview"><span class="api-method overview">概要</span><span class="api-docs-path"><code>APIとは</code><small>全体の説明</small></span></a><a href="#/api-map" class="api-docs-link" data-api="api-map"><span class="api-method get">GET</span><span class="api-docs-path"><code>/api/map</code><small>放送マップ検索</small></span></a></nav></aside><section class="api-docs-content"><article class="api-docs-section" data-api="overview"><h2>概要</h2><p>本サイト「ハイウェイラジオ 情報まとめ」が提供する公開APIの説明ページです。</p></article><article class="api-docs-section" data-api="api-map"><div class="api-docs-head"><h2>放送マップ検索</h2><span class="api-method get">GET</span><code>/api/map</code></div><p class="api-docs-desc">指定座標を基準に、近い順に放送局を返します。</p></article></section></div>',
 	]],
 	'web-numbering' => ['pages/web-numbering', '/web/numbering', [
 		'title' => 'ナンバリングジェネレーター',

@@ -16,11 +16,17 @@ final class NotificationRepository
 	/** @var list<string> */
 	public const TYPES = ['role_change', 'comment_reply', 'favorite', 'point', 'docs_invite'];
 
+	/** このリクエスト内でテーブル確認が済んだか（毎回 CREATE TABLE を投げない） */
+	private static bool $tableEnsured = false;
+
 	/**
 	 * 通知テーブルが無ければ作る（V1 ensureNotificationsTable 相当。DB は V1 と共通）。
 	 */
 	public static function ensureTable(): void
 	{
+		if (self::$tableEnsured) {
+			return;
+		}
 		Database::act()->exec(
 			"CREATE TABLE IF NOT EXISTS notifications (
 				id CHAR(36) NOT NULL PRIMARY KEY,
@@ -34,6 +40,7 @@ final class NotificationRepository
 				INDEX idx_notif_user (user, read_at, created_at)
 			) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci"
 		);
+		self::$tableEnsured = true;
 	}
 
 	/**

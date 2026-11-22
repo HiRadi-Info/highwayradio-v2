@@ -6,6 +6,14 @@ function passkeyHostAllowed() {
 	if (ipv4.test(host) || host.startsWith("[")) return false;
 	return true;
 }
+/** Tabler Icons（インラインSVGスプライト）の <svg> を組み立てる。 */
+function tiIcon(name, className) {
+	const safe = String(name ?? "").toLowerCase().replace(/[^a-z0-9-]/g, "");
+	if (!safe) return "";
+	const extra = className ? " " + String(className).replace(/[^a-z0-9- ]/gi, "") : "";
+	return '<svg class="ti ti-' + safe + extra + '" aria-hidden="true" focusable="false"><use href="#ti-' + safe + '"></use></svg>';
+}
+
 
 async function initActPage() {
 	const base = document.querySelector(`meta[name="site-base"]`)?.content ?? "";
@@ -81,7 +89,7 @@ async function initActPage() {
 			showAlert("通信エラーが発生しました。");
 			console.error(e);
 		} finally {
-			btn.innerHTML = `<i class="fa-solid fa-pen"></i> 変更`;
+			btn.innerHTML = `${tiIcon("pencil")} 変更`;
 			btn.disabled = false;
 			if(window.turnstile) {
 				window.turnstile.reset();
@@ -106,7 +114,7 @@ async function initActPage() {
 						<p style="text-align:center;">「${nameEsc}」を本当に削除しますか？</p>
 						<div style="display: flex; gap: 8px; justify-content: center;">
 							<button class="btn red" id="modal-confirm-delete">
-								<i class="fa-solid fa-trash-can"></i> 削除
+								${tiIcon("trash")} 削除
 							</button>
 							<button class="btn light" onclick="modalControl(false)">
 								キャンセル
@@ -158,7 +166,7 @@ async function initActPage() {
 						</div>
 						<div style="display: flex; gap: 8px; justify-content: center;">
 							<button class="btn blue" id="modal-confirm-edit">
-								<i class="fa-solid fa-check"></i> 変更
+								${tiIcon("check")} 変更
 							</button>
 							<button class="btn light" onclick="modalControl(false)">
 								キャンセル
@@ -297,8 +305,8 @@ async function initActPage() {
 					minute: "2-digit",
 					second: "2-digit"
 				}) : "----/--/-- --:--:--"}</span><br>
-				<button class="btn outline green" data-id="${e.id}" data-btn="authn-edit"><i class="fa-solid fa-edit"></i> 編集</button>
-				<button class="btn outline red" data-id="${e.id}" data-btn="authn-remove"><i class="fa-solid fa-trash-can"></i> 削除</button>
+				<button class="btn outline green" data-id="${e.id}" data-btn="authn-edit">${tiIcon("edit")} 編集</button>
+				<button class="btn outline red" data-id="${e.id}" data-btn="authn-remove">${tiIcon("trash")} 削除</button>
 			</div>
 			`).join("");
 		} catch(e) {
@@ -358,7 +366,7 @@ async function initActPage() {
 			showAlert("通信エラーが発生しました。");
 		} finally {
 			btn.disabled = false;
-			btn.innerHTML = /* html */ `<i class="fa-solid fa-check"></i> 認証`;
+			btn.innerHTML = /* html */ `${tiIcon("check")} 認証`;
 		}
 	});
 	document.querySelector(".create-totp")?.addEventListener("click",() => {
@@ -366,7 +374,7 @@ async function initActPage() {
 			<p style="text-align:center;">本当に新しく作成しますか？<br>以前のものは利用できなくなります。</p>
 			<div style="display: flex; gap: 8px; justify-content: center;">
 				<button class="btn blue" id="modal-confirm-create">
-					<i class="fa-solid fa-check"></i> 作成
+					${tiIcon("check")} 作成
 				</button>
 				<button class="btn light" onclick="modalControl(false)">
 					キャンセル
@@ -377,7 +385,9 @@ async function initActPage() {
 		document.getElementById("modal-confirm-create")?.addEventListener("click",async() => {
 			modalControl(false);
 			try {
-				const res = await fetch(`${base}/api/act/totp?type=create`);
+				const res = await fetch(`${base}/api/act/totp?type=create`, {
+					method: "POST",
+				});
 				const json = await res.json();
 				if(!json.status) {
 					showAlert("作成に失敗しました。");
@@ -397,7 +407,7 @@ async function initActPage() {
 			<p style="text-align:center;">本当に削除しますか？<br>二度と利用できなくなります。</p>
 			<div style="display: flex; gap: 8px; justify-content: center;">
 				<button class="btn red" id="modal-confirm-remove">
-					<i class="fa-solid fa-trash-can"></i> 削除
+					${tiIcon("trash")} 削除
 				</button>
 				<button class="btn light" onclick="modalControl(false)">
 					キャンセル
@@ -408,7 +418,9 @@ async function initActPage() {
 		document.getElementById("modal-confirm-remove")?.addEventListener("click",async() => {
 			modalControl(false);
 			try {
-				const res = await fetch(`${base}/api/act/totp?type=remove`);
+				const res = await fetch(`${base}/api/act/totp?type=remove`, {
+					method: "POST",
+				});
 				const json = await res.json();
 				if(!json.status) {
 					if(json.code === 2) {
@@ -439,7 +451,7 @@ async function initActPage() {
 			</div>
 			<div style="display: flex; gap: 8px; justify-content: center;">
 				<button class="btn blue" id="modal-confirm-authn">
-					<i class="fa-solid fa-check"></i> 作成
+					${tiIcon("check")} 作成
 				</button>
 				<button class="btn light" onclick="modalControl(false)">
 					キャンセル
@@ -738,7 +750,7 @@ async function initActPage() {
 				<div class="conflict-list">${listHtml}</div>
 				<hr>
 				<div style="text-align:center">
-					<button class="btn blue" data-conflict="proceed"><i class="fa-solid fa-check"></i> このまま作成する</button>
+					<button class="btn blue" data-conflict="proceed">${tiIcon("check")} このまま作成する</button>
 					<button class="btn light" data-conflict="cancel">キャンセル</button>
 				</div>
 			`);
@@ -1002,7 +1014,7 @@ async function initActPage() {
 				<div class="yt-item">
 					<span>${url}</span>
 					<button type="button" class="btn small red remove-yt" data-index="${i}">
-						<i class="fa-solid fa-xmark"></i>
+						${tiIcon("x")}
 					</button>
 				</div>
 			`).join("");
@@ -1065,7 +1077,7 @@ async function initActPage() {
 				html += /* html */ `
 					<div class="audio-item" data-existing-audio="${i}">
 						<audio controls preload="none" src="https://img.highwayradio.f5.si/${document.querySelector("[name='map_id']")?.value || ""}/${f}"></audio>
-						<button type="button" class="btn small red remove-audio" data-existing="${i}"><i class="fa-solid fa-xmark"></i> 削除</button>
+						<button type="button" class="btn small red remove-audio" data-existing="${i}">${tiIcon("x")} 削除</button>
 					</div>
 				`;
 			});
@@ -1074,7 +1086,7 @@ async function initActPage() {
 				html += /* html */ `
 					<div class="audio-item" data-new-audio="${i}">
 						<audio controls preload="none" src="${url}"></audio>
-						<button type="button" class="btn small red remove-audio" data-new="${i}"><i class="fa-solid fa-xmark"></i> 削除</button>
+						<button type="button" class="btn small red remove-audio" data-new="${i}">${tiIcon("x")} 削除</button>
 					</div>
 				`;
 			});
@@ -1157,7 +1169,7 @@ async function initActPage() {
 				
 				const removeBtn = document.createElement("button");
 				removeBtn.type = "button";
-				removeBtn.innerHTML = `<i class="fa-solid fa-xmark"></i>`;
+				removeBtn.innerHTML = `${tiIcon("x")}`;
 				removeBtn.className = "btn red small img-preview-x-btn";
 				
 				removeBtn.addEventListener("click",() => {
@@ -1248,7 +1260,7 @@ async function initActPage() {
 						
 						const removeBtn = document.createElement("button");
 						removeBtn.type = "button";
-						removeBtn.innerHTML = `<i class="fa-solid fa-xmark"></i>`;
+						removeBtn.innerHTML = `${tiIcon("x")}`;
 						removeBtn.className = "img-preview-x-btn btn red small";
 						
 						removeBtn.addEventListener("click",() => {
@@ -1284,17 +1296,17 @@ async function initActPage() {
 			modalControl(true,"現地調査を送信中",/* html */ `
 				<div class="upload-progress">
 					<div class="upload-progress-item">
-						<span class="upload-progress-label"><i class="fa-solid fa-image"></i> 画像アップロード</span>
+						<span class="upload-progress-label">${tiIcon("photo")} 画像アップロード</span>
 						<div class="progress-bar"><div class="progress-fill" id="pg-img" style="width:0%"></div></div>
 						<small id="pg-img-text">待機中</small>
 					</div>
 					<div class="upload-progress-item">
-						<span class="upload-progress-label"><i class="fa-solid fa-microphone"></i> 音声アップロード</span>
+						<span class="upload-progress-label">${tiIcon("microphone")} 音声アップロード</span>
 						<div class="progress-bar"><div class="progress-fill" id="pg-audio" style="width:0%"></div></div>
 						<small id="pg-audio-text">待機中</small>
 					</div>
 					<div class="upload-progress-item">
-						<span class="upload-progress-label"><i class="fa-solid fa-database"></i> DB送信</span>
+						<span class="upload-progress-label">${tiIcon("database")} DB送信</span>
 						<div class="progress-bar"><div class="progress-fill" id="pg-db" style="width:0%"></div></div>
 						<small id="pg-db-text">待機中</small>
 					</div>
@@ -2018,9 +2030,9 @@ async function initActPage() {
 					${parseInt(data.open) ? /* html */ `<div class="badge status-0">公開中</div>` : /* html */ `<div class="badge status--1">非公開</div>`}
 				</div>
 				<p>
-					<a href="${data.url}" class="btn light" target="_blank"><i class="fa-solid fa-arrow-up-right-from-square"></i> 開く</a>
-					<button data-btn="edit-link"><i class="fa-solid fa-pen"></i> 編集</button>
-					<button class="btn red" data-btn="remove-link"><i class="fa-solid fa-trash"></i> 削除</button>
+					<a href="${data.url}" class="btn light" target="_blank">${tiIcon("external-link")} 開く</a>
+					<button data-btn="edit-link">${tiIcon("pencil")} 編集</button>
+					<button class="btn red" data-btn="remove-link">${tiIcon("trash")} 削除</button>
 				</p>
 			</div>`;
 		});
@@ -2174,9 +2186,9 @@ async function initActPage() {
 			modalControl(true,"リンクを編集",/* html */ `
 				<div class="form">
 					<label>名前</label>
-					<input class="input" type="text" name="link-name" value="${currentName}">
+					<input class="input" type="text" name="link-name" value="${escHtml(currentName)}">
 					<label>URL</label>
-					<textarea name="link-url" placeholder="https://....">${currentUrl}</textarea>
+					<textarea name="link-url" placeholder="https://....">${escHtml(currentUrl)}</textarea>
 					<br>
 					<div class="toggle-container">
 						<label class="toggle">
@@ -2227,7 +2239,7 @@ async function initActPage() {
 			const id = tile.dataset.id;
 			const name = tile.querySelector("h3").textContent.trim();
 
-			const ok = await modalConfirm("削除の確認",`「${name}」を削除しますか？`);
+			const ok = await modalConfirm("削除の確認",`「${escHtml(name)}」を削除しますか？`);
 			if(!ok) return;
 
 			const formData = new FormData();
@@ -2251,7 +2263,7 @@ async function initActPage() {
 			const id = btn.dataset.id;
 			const title = btn.dataset.title;
 
-			const ok = await modalConfirm("削除の確認",`「${title}」を削除しますか？`);
+			const ok = await modalConfirm("削除の確認",`「${escHtml(title)}」を削除しますか？`);
 			if(!ok) return;
 
 			const formData = new FormData();
@@ -2355,7 +2367,7 @@ async function initActPage() {
 			
 			const submitBtn = form.querySelector(`button[type="submit"]`);
 			submitBtn.disabled = true;
-			submitBtn.innerHTML = /* html */ `<i class="fa-solid fa-spinner fa-spin"></i> 送信中...`;
+			submitBtn.innerHTML = /* html */ `${tiIcon("loader", "spin")} 送信中...`;
 			
 			const formData = new FormData(form);
 			const data = {
@@ -2383,7 +2395,7 @@ async function initActPage() {
 				showAlert("通信エラーが発生しました");
 			} finally {
 				submitBtn.disabled = false;
-				submitBtn.innerHTML = /* html */ `<i class="fa-solid fa-paper-plane"></i> 送信`;
+				submitBtn.innerHTML = /* html */ `${tiIcon("send")} 送信`;
 			}
 		}
 	};
@@ -2457,8 +2469,8 @@ async function initActPage() {
 			} finally {
 				btn.disabled = false;
 				btn.innerHTML = type === "request"
-					? `<i class="fa-solid fa-paper-plane"></i> リセットメールを送信`
-					: `<i class="fa-solid fa-lock"></i> パスワードを変更`;
+					? `${tiIcon("send")} リセットメールを送信`
+					: `${tiIcon("lock")} パスワードを変更`;
 				if(window.turnstile) {
 					window.turnstile.reset();
 				}

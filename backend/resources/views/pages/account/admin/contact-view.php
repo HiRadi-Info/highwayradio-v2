@@ -13,14 +13,14 @@ declare(strict_types=1);
 <?php if ($error !== null): ?>
 <div class="alert2 error"><?= e($error) ?></div>
 <?php else: ?>
-<a href="<?= e(url('account.admin.contact')) ?>" class="btn"><i class="fa-solid fa-arrow-left"></i> 戻る</a>
-<button class="btn small red" data-contact-delete="<?= e($encoded_name) ?>" style="margin-left: 8px;"><i class="fa-solid fa-trash"></i> 削除</button>
+<a href="<?= e(url('account.admin.contact')) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
+<button class="btn small red" data-contact-delete="<?= e($encoded_name) ?>" style="margin-left: 8px;"><?= ti_icon('trash') ?> 削除</button>
 <hr>
-<h3><i class="fa-solid fa-file-lines"></i> 問い合わせ内容</h3>
+<h3><?= ti_icon('file-text') ?> 問い合わせ内容</h3>
 <pre><?= e($content) ?></pre>
 <?php if ($reply !== null): ?>
 <hr>
-<h3><i class="fa-solid fa-reply"></i> 返信</h3>
+<h3><?= ti_icon('corner-up-left') ?> 返信</h3>
 <form class="contact-reply-form">
 	<input type="hidden" name="file" value="<?= e($encoded_name) ?>">
 	<div class="input-group">
@@ -45,10 +45,10 @@ declare(strict_types=1);
 			© 2026 ハイウェイラジオ 情報まとめ.
 		</p>
 	</div>
-	<button type="submit" class="btn blue"><i class="fa-solid fa-paper-plane"></i> 送信</button>
+	<button type="submit" class="btn blue"><?= ti_icon('send') ?> 送信</button>
 </form>
 <?php else: ?>
 <hr>
-<div class="alert2 warning"><i class="fa-solid fa-triangle-exclamation"></i> この問い合わせにはメールアドレスが含まれていないため、返信できません。</div>
+<div class="alert2 warning"><?= ti_icon('alert-triangle') ?> この問い合わせにはメールアドレスが含まれていないため、返信できません。</div>
 <?php endif; ?>
 <?php endif; ?>

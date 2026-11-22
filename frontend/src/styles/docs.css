@@ -31,7 +31,7 @@
 	min-width: 0;
 }
 
-.docs-search-input i {
+.docs-search-input .ti {
 	position: absolute;
 	left: 14px;
 	top: 50%;
@@ -355,7 +355,7 @@
 	text-decoration: none;
 }
 
-.docs-like-btn i { color: #e05a7a; }
+.docs-like-btn .ti { color: #e05a7a; }
 .docs-like-btn.is-liked { border-color: #e05a7a; background: rgba(224, 90, 122, .12); font-weight: 700; }
 .docs-like-btn.is-disabled { opacity: .6; cursor: default; }
 .docs-like-btn small { font-size: 11px; color: var(--docs-muted); }

@@ -14,6 +14,14 @@
 (() => {
 	"use strict";
 
+	/** Tabler Icons（インラインSVGスプライト）の <svg> を組み立てる。 */
+	function tiIcon(name, className) {
+		const safe = String(name ?? "").toLowerCase().replace(/[^a-z0-9-]/g, "");
+		if (!safe) return "";
+		const extra = className ? " " + String(className).replace(/[^a-z0-9- ]/gi, "") : "";
+		return '<svg class="ti ti-' + safe + extra + '" aria-hidden="true" focusable="false"><use href="#ti-' + safe + '"></use></svg>';
+	}
+
 	const EDITOR_ID = "docsContent";
 	const LANGUAGE_URL = "https://cdn.jsdelivr.net/npm/tinymce-i18n@26.11.2/langs7/ja.js";
 
@@ -322,7 +330,7 @@
 		host.innerHTML = state.images.map((image) => {
 			const isThumb = state.thumbnail === image.name;
 			const badge = isThumb
-				? /* html */ '<span class="docs-editor-thumb-badge"><i class="fa-solid fa-image"></i> サムネイル</span>'
+				? /* html */ '<span class="docs-editor-thumb-badge">' + tiIcon("photo") + ' サムネイル</span>'
 				: "";
 			const thumbButton = isThumb
 				? /* html */ '<button type="button" class="btn small" data-docs-unthumb="1">解除</button>'

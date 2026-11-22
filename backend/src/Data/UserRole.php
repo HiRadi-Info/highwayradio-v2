@@ -9,16 +9,16 @@ namespace App\Data;
 final class UserRole
 {
 	/**
-	 * @return array{0:string,1:string} [ラベル, FontAwesomeアイコン]
+	 * @return array{0:string,1:string} [ラベル, Tablerアイコン名]
 	 */
 	public static function of(int $role): array
 	{
 		return match ($role) {
-			4 => ['管理者', 'fa-crown'],
-			3 => ['モデレーター', 'fa-shield-halved'],
-			2 => ['データ検査員', 'fa-flask'],
-			1 => ['情報提供者', 'fa-newspaper'],
-			default => ['利用者', 'fa-user'],
+			4 => ['管理者', 'crown'],
+			3 => ['モデレーター', 'shield-half'],
+			2 => ['データ検査員', 'flask'],
+			1 => ['情報提供者', 'news'],
+			default => ['利用者', 'user'],
 		};
 	}
 }

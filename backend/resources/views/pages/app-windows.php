@@ -7,29 +7,29 @@ declare(strict_types=1);
  */
 ?>
 		<div class="alert2 info">
-			<i class="fa-solid fa-circle-info"></i>
+			<?= ti_icon('info-circle') ?>
 			ハイウェイラジオ 情報まとめを、Windows のデスクトップアプリとしてお使いいただけます。
 		</div>
 		<h2>できること</h2>
 		<div class="tile-container">
 			<div class="tile">
-				<h3><i class="fa-solid fa-keyboard"></i> グローバルホットキー</h3>
+				<h3><?= ti_icon('keyboard') ?> グローバルホットキー</h3>
 				<p><code>Ctrl + Shift + H</code> で、どのアプリを使っていても瞬時に呼び出せます。</p>
 			</div>
 			<div class="tile">
-				<h3><i class="fa-solid fa-window-restore"></i> タスクトレイ常駐</h3>
+				<h3><?= ti_icon('window-maximize') ?> タスクトレイ常駐</h3>
 				<p>×ボタンで閉じてもタスクトレイに常駐。必要なときだけサッと開けます。</p>
 			</div>
 			<div class="tile">
-				<h3><i class="fa-solid fa-power-off"></i> Windows 起動時に自動起動</h3>
+				<h3><?= ti_icon('power') ?> Windows 起動時に自動起動</h3>
 				<p>サイトの「設定」から ON にすると、サインイン時に自動で起動します。</p>
 			</div>
 			<div class="tile">
-				<h3><i class="fa-solid fa-arrows-rotate"></i> アプリ内で更新</h3>
+				<h3><?= ti_icon('refresh') ?> アプリ内で更新</h3>
 				<p>新しいバージョンが出たら、アプリ内から自動でダウンロード・置き換えできます。</p>
 			</div>
 			<div class="tile">
-				<h3><i class="fa-solid fa-moon"></i> ダークモード対応</h3>
+				<h3><?= ti_icon('moon') ?> ダークモード対応</h3>
 				<p>Windows の設定に合わせて、自動的にライト/ダークが切り替わります。</p>
 			</div>
 		</div>
@@ -43,7 +43,7 @@ declare(strict_types=1);
 		<h2>ダウンロード</h2>
 		<p>
 			<a href="<?= e($download_url) ?>" class="btn large" target="_blank" rel="noopener">
-				<i class="fa-brands fa-windows"></i> <?= e($version) ?> をダウンロード
+				<?= ti_icon('brand-windows') ?> <?= e($version) ?> をダウンロード
 			</a>
 		</p>
 		<small>

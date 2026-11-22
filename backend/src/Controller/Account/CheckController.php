@@ -62,7 +62,7 @@ final class CheckController
 			'show_title' => true,
 			'is_edit' => $isEdit,
 			'form_class' => $isEdit ? 'check-edit-form' : 'check-add-form',
-			'submit_icon' => $isEdit ? 'fa-pen' : 'fa-plus',
+			'submit_icon' => $isEdit ? 'pencil' : 'plus',
 			'submit_text' => $isEdit ? '更新' : '登録',
 			'road_options' => self::roadOptions(),
 			'page_scripts' => self::scripts(),

@@ -10,27 +10,27 @@ declare(strict_types=1);
 				<h2>構成図</h2>
 				<img src="/data/img/config-site.svg" width="100%" data-img="click-large" data-desc="画像1">
 				<div class="tile">
-					<h3><i class="fa-solid fa-upload"></i> アップロード</h3>
+					<h3><?= ti_icon('upload') ?> アップロード</h3>
 					<p>
 						ブラウザからファイルを選択すると、通信はHTTPS / TLS 1.3で暗号化された状態でシンフリーサーバーに送信され、内部通信で自宅サーバーに送信されます。<br>
 						この暗号化により、第三者が内容を傍受することはできません。
 					</p>
 				</div>
 				<div class="tile">
-					<h3><i class="fa-solid fa-file-circle-check"></i> ファイル検証</h3>
+					<h3><?= ti_icon('file-check') ?> ファイル検証</h3>
 					<p>
 						送られてきたファイルは、自宅サーバーにて内容を確認し安全性を検証しています。もし、拡張子に対し中身が違った場合はそのファイルは拒否されます。
 					</p>
 				</div>
 				<div class="tile">
-					<h3><i class="fa-solid fa-database"></i> データベース</h3>
+					<h3><?= ti_icon('database') ?> データベース</h3>
 					<p>
 						局の情報、地図データ、現地調査のメモなどをデータベースに保存します。<br>
 						データベースにはファイルを保存しません。
 					</p>
 				</div>
 				<div class="tile">
-					<h3><i class="fa-solid fa-shield-halved"></i> ファイル保管</h3>
+					<h3><?= ti_icon('shield-half') ?> ファイル保管</h3>
 					<p>
 						ファイルは自宅サーバーのSSDに保存します。画像はAVIF形式で保存しているため、容量や転送データも小さく抑えられます。<br>
 						※ 音声ファイルの最適化はまだありません。今後追加する予定です。

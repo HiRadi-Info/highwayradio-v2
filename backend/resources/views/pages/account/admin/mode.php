@@ -12,21 +12,21 @@ $lockLabel = $lock ? '🟢 サイトロック中' : '🔴 サイトロックOFF'
 $maintenanceValue = $maintenance ? 'true' : 'false';
 $lockValue = $lock ? 'true' : 'false';
 ?>
-<a href="<?= e(url('account.admin')) ?>" class="btn"><i class="fa-solid fa-arrow-left"></i> 戻る</a>
+<a href="<?= e(url('account.admin')) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
 <hr>
 <div class="tile-container">
 	<div class="tile">
 		<h2><?= e($maintenanceLabel) ?></h2>
 		<p>メンテナンス中は「現在メンテナンス中」と表示され、サイトが利用できなくなります。</p>
 		<button class="btn blue" data-mode-toggle="maintenance" data-current="<?= e($maintenanceValue) ?>">
-			<i class="fa-solid fa-rotate"></i> 切替
+			<?= ti_icon('refresh') ?> 切替
 		</button>
 	</div>
 	<div class="tile">
 		<h2><?= e($lockLabel) ?></h2>
 		<p>ロック中は「サイトロック中」と表示され、サイトが利用できなくなります。メンテナンスより強い制限です。</p>
 		<button class="btn red" data-mode-toggle="lock" data-current="<?= e($lockValue) ?>">
-			<i class="fa-solid fa-lock"></i> 切替
+			<?= ti_icon('lock') ?> 切替
 		</button>
 	</div>
 </div>

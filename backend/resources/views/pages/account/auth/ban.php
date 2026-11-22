@@ -9,13 +9,13 @@ declare(strict_types=1);
  * @var bool $logged_in
  */
 ?>
-<a href="<?= e($base . '/account/login') ?>" class="btn"><i class="fa-solid fa-arrow-left"></i> 戻る</a>
+<a href="<?= e($base . '/account/login') ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
 <?php if ($ban_reason !== null): ?>
 <div class="alert2 error">お使いのアカウントは利用停止となりました。理由は下記のとおりです。</div>
 <blockquote><?= nl2br(e($ban_reason), false) ?></blockquote>
 <p>もしこの利用停止に問題・間違いがある場合は、<a href="https://forms.gle/KsRmeepkTKnCDpqH6" target="_blank" rel="noopener noreferrer">異議申し立て</a>をお願いします。</p>
 <?php elseif ($logged_in): ?>
-<div class="alert2 info"><i class="fa-solid fa-circle-info"></i> お使いのアカウントは問題ありません！<br>いつもご利用してくださりありがとうございます。</div>
+<div class="alert2 info"><?= ti_icon('info-circle') ?> お使いのアカウントは問題ありません！<br>いつもご利用してくださりありがとうございます。</div>
 <?php else: ?>
-<div class="alert2 warning"><i class="fa-solid fa-triangle-exclamation"></i> アカウントにログインしていません。</div>
+<div class="alert2 warning"><?= ti_icon('alert-triangle') ?> アカウントにログインしていません。</div>
 <?php endif; ?>

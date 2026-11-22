@@ -20,12 +20,15 @@ final class SitemapController
 	public function index(Request $request): Response
 	{
 		$basePath = App::basePath();
-		$host = (string)($request->header("host") ?? "");
+		// Host ヘッダをそのまま使うとサイトマップに任意のドメインを埋め込めるため、
+		// 許可済みホスト以外は既定のホストへフォールバックする（Host ヘッダインジェクション対策）。
+		$host = strtolower(trim((string)($request->header("host") ?? "")));
 		if($host === "") {
-			$host = (string)$request->server("HTTP_HOST","");
+			$host = strtolower(trim((string)$request->server("HTTP_HOST","")));
 		}
-		if($host === "") {
-			$host = (string)$request->server("SERVER_NAME","highwayradio.cloudfree.jp");
+		$host = (string)preg_replace('/:\d+$/', '', $host);
+		if(!App::isAllowedHost($host)) {
+			$host = App::siteHost();
 		}
 		$origin = "https://".$host.$basePath;
 		$today = date("Y-m-d");

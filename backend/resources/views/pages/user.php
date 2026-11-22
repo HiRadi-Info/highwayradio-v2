@@ -45,24 +45,24 @@ if (!$surveysHidden && $surveys !== []) {
 	foreach (['posted' => '投稿日', 'date' => '調査日'] as $sortKey => $sortLabel) {
 		$isActive = $sort === $sortKey;
 		$nextOrder = $isActive ? ($order === 'ASC' ? 'DESC' : 'ASC') : 'DESC';
-		$icon = $isActive ? ($order === 'ASC' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort';
+		$icon = $isActive ? ($order === 'ASC' ? 'sort-ascending' : 'sort-descending') : 'arrows-sort';
 		$class = $isActive ? 'survey-sort-item active' : 'survey-sort-item';
 		$nextLabel = $nextOrder === 'ASC' ? '昇順' : '降順';
-		$sortItems .= '<a class="' . e($class) . '" href="?sort=' . e($sortKey) . '&order=' . e($nextOrder) . '" title="' . e($sortLabel . 'を' . $nextLabel . 'で並び替え') . '" aria-label="' . e($sortLabel . 'を' . $nextLabel . 'で並び替え') . '">' . e($sortLabel) . ' <i class="fa-solid ' . e($icon) . '" aria-hidden="true"></i></a>';
+		$sortItems .= '<a class="' . e($class) . '" href="?sort=' . e($sortKey) . '&order=' . e($nextOrder) . '" title="' . e($sortLabel . 'を' . $nextLabel . 'で並び替え') . '" aria-label="' . e($sortLabel . 'を' . $nextLabel . 'で並び替え') . '">' . e($sortLabel) . ' ' . ti_icon($icon) . '</a>';
 	}
 	$sortBarHtml = '<div class="survey-sort-bar" role="group" aria-label="現地調査の並び替え">' . $sortItems . '</div>';
 }
 ?>
 <?php if ($user === null): ?>
 <?php if ($state === 'hidden'): ?>
-			<div class="alert2 info"><i class="fa-solid fa-circle-info"></i> 指定されたユーザーは非公開です。</div>
+			<div class="alert2 info"><?= ti_icon('info-circle') ?> 指定されたユーザーは非公開です。</div>
 <?php elseif ($state === 'unavailable'): ?>
 			<div class="alert2 error">指定されたユーザーは、現在利用不可になっています。</div>
 <?php else: ?>
 			<div class="alert2 error">指定されたユーザーは見つかりません。</div>
 <?php endif; ?>
 <?php elseif ($isHidden): ?>
-			<div class="alert2 info"><i class="fa-solid fa-circle-info"></i> 指定されたユーザーは非公開です。</div>
+			<div class="alert2 info"><?= ti_icon('info-circle') ?> 指定されたユーザーは非公開です。</div>
 <?php elseif ($isUnavailable): ?>
 			<div class="alert2 error">指定されたユーザーは、現在利用不可になっています。</div>
 <?php else: ?>
@@ -84,7 +84,7 @@ if (!$surveysHidden && $surveys !== []) {
 	$pointText = (string) ($user['point_text'] ?? '');
 	$location = (string) ($user['location'] ?? '');
 	$roleLabel = (string) ($user['role_text'] ?? ($user['role_label'] ?? ''));
-	$roleIcon = (string) ($user['role_icon'] ?? 'fa-user');
+	$roleIcon = (string) ($user['role_icon'] ?? 'user');
 	$hiddenPoint = !empty($user['hidden_point']);
 	$hiddenRole = !empty($user['hidden_role']);
 	if ($pointText === '' && !$hiddenPoint && $point !== null && $point !== '') {
@@ -93,18 +93,18 @@ if (!$surveysHidden && $surveys !== []) {
 
 	$profileMetaParts = [];
 	if (!$hiddenPoint && $pointText !== '') {
-		$profileMetaParts[] = '<i class="fa-solid fa-coins"></i> ' . e($pointText);
+		$profileMetaParts[] = ti_icon('coins') . ' ' . e($pointText);
 	}
 	if ($location !== '') {
-		$profileMetaParts[] = '<i class="fa-solid fa-location-dot"></i> ' . e($location);
+		$profileMetaParts[] = ti_icon('map-pin') . ' ' . e($location);
 	}
 	if (!$hiddenRole && $roleLabel !== '') {
-		$profileMetaParts[] = '<i class="fa-solid ' . e($roleIcon) . '"></i> ' . e($roleLabel);
+		$profileMetaParts[] = ti_icon($roleIcon) . ' ' . e($roleLabel);
 	}
 	$profileMeta = implode(' ・ ', $profileMetaParts);
 ?>
 <?php if ($isWarning): ?>
-			<div class="alert2 warning"><i class="fa-solid fa-triangle-exclamation"></i> このユーザーは、警告としてマークされています！</div>
+			<div class="alert2 warning"><?= ti_icon('alert-triangle') ?> このユーザーは、警告としてマークされています！</div>
 <?php endif; ?>
 			<div class="user-header">
 				<img class="user-icon" src="<?= e($iconUrl) ?>" alt="<?= e($userName) ?>">
@@ -117,15 +117,15 @@ if (!$surveysHidden && $surveys !== []) {
 				<p><?= raw_html($descriptionHtml) ?></p>
 			</div>
 			<div class="user-contrib">
-				<h2><i class="fa-solid fa-chart-column"></i> 貢献度 <small class="contrib-total">（過去1年: <strong><?= e($contribTotal) ?></strong> 件）</small></h2>
+				<h2><?= ti_icon('chart-column') ?> 貢献度 <small class="contrib-total">（過去1年: <strong><?= e($contribTotal) ?></strong> 件）</small></h2>
 <?= raw_html($contributionHtml) ?>
 			</div>
 			<div class="user-surveys">
 				<h2>最近の現地調査</h2>
 <?php if ($surveysHidden): ?>
-				<div class="alert2 info"><i class="fa-solid fa-circle-info"></i> このユーザーは現地調査の履歴を非公開にしています。</div>
+				<div class="alert2 info"><?= ti_icon('info-circle') ?> このユーザーは現地調査の履歴を非公開にしています。</div>
 <?php elseif ($surveys === []): ?>
-				<div class="alert2 info"><i class="fa-solid fa-circle-info"></i> まだ現地調査の投稿はありません。</div>
+				<div class="alert2 info"><?= ti_icon('info-circle') ?> まだ現地調査の投稿はありません。</div>
 <?php else: ?>
 <?= raw_html($sortBarHtml) ?>
 				<div class="tile-container">
@@ -148,7 +148,7 @@ if (!$surveysHidden && $surveys !== []) {
 					<div class="tile">
 						<h3><?php if ($surveyUrl !== ''): ?><a href="<?= e($surveyUrl) ?>"><?= e($surveyDate) ?> - <?= e($surveyStation) ?></a><?php else: ?><?= e($surveyDate) ?> - <?= e($surveyStation) ?><?php endif; ?></h3>
 						<p class="auto-img"><?php if ($surveyNumberingUrl !== ''): ?><img src="<?= e($surveyNumberingUrl) ?>" class="img-radius-0" alt="ナンバリング"> <?php endif; ?><?= e($surveyRoadName) ?></p>
-						<p class="survey-posted" title="<?= e($surveyPostedTitle) ?>"><i class="fa-solid fa-clock" aria-hidden="true"></i> 投稿日: <?= e($surveyPosted) ?></p>
+						<p class="survey-posted" title="<?= e($surveyPostedTitle) ?>"><?= ti_icon('clock') ?> 投稿日: <?= e($surveyPosted) ?></p>
 						<hr>
 						<p><?= e($surveyMemo) ?></p>
 					</div>

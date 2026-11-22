@@ -20,7 +20,7 @@ final class AccountMenuCatalog
 		'survey' => [
 			'id' => 'survey',
 			'label' => '現地調査',
-			'icon' => 'fa-upload',
+			'icon' => 'upload',
 			'route' => 'account.survey',
 			'action' => '',
 			'min_role' => 0,
@@ -28,7 +28,7 @@ final class AccountMenuCatalog
 		'check' => [
 			'id' => 'check',
 			'label' => '予備調査',
-			'icon' => 'fa-list-check',
+			'icon' => 'list-check',
 			'route' => 'account.check',
 			'action' => '',
 			'min_role' => 0,
@@ -36,7 +36,7 @@ final class AccountMenuCatalog
 		'docs' => [
 			'id' => 'docs',
 			'label' => '資料編集',
-			'icon' => 'fa-file-lines',
+			'icon' => 'file-text',
 			'route' => 'account.docs',
 			'action' => '',
 			'min_role' => 1,
@@ -44,7 +44,7 @@ final class AccountMenuCatalog
 		'info' => [
 			'id' => 'info',
 			'label' => 'ユーザー情報',
-			'icon' => 'fa-address-card',
+			'icon' => 'id-badge',
 			'route' => 'account.info',
 			'action' => '',
 			'min_role' => 0,
@@ -52,7 +52,7 @@ final class AccountMenuCatalog
 		'point' => [
 			'id' => 'point',
 			'label' => 'ポイント管理',
-			'icon' => 'fa-coins',
+			'icon' => 'coins',
 			'route' => 'account.point',
 			'action' => '',
 			'min_role' => 0,
@@ -60,7 +60,7 @@ final class AccountMenuCatalog
 		'admin' => [
 			'id' => 'admin',
 			'label' => '管理パネル',
-			'icon' => 'fa-screwdriver-wrench',
+			'icon' => 'tools',
 			'route' => 'account.admin',
 			'action' => '',
 			'min_role' => 3,
@@ -68,7 +68,7 @@ final class AccountMenuCatalog
 		'notice-admin' => [
 			'id' => 'notice-admin',
 			'label' => 'お知らせ管理',
-			'icon' => 'fa-paper-plane',
+			'icon' => 'send',
 			'route' => 'account.notice.admin',
 			'action' => '',
 			'min_role' => 2,
@@ -76,7 +76,7 @@ final class AccountMenuCatalog
 		'notice' => [
 			'id' => 'notice',
 			'label' => 'お知らせ',
-			'icon' => 'fa-info',
+			'icon' => 'info-circle',
 			'route' => 'account.notice',
 			'action' => '',
 			'min_role' => 0,
@@ -84,7 +84,7 @@ final class AccountMenuCatalog
 		'help' => [
 			'id' => 'help',
 			'label' => 'ヘルプ',
-			'icon' => 'fa-question',
+			'icon' => 'question-mark',
 			'route' => 'account.help',
 			'action' => '',
 			'min_role' => 0,
@@ -92,7 +92,7 @@ final class AccountMenuCatalog
 		'logout' => [
 			'id' => 'logout',
 			'label' => 'ログアウト',
-			'icon' => 'fa-arrow-right-from-bracket',
+			'icon' => 'logout',
 			'route' => '',
 			'action' => 'logout',
 			'min_role' => 0,
@@ -100,7 +100,7 @@ final class AccountMenuCatalog
 		'favorites' => [
 			'id' => 'favorites',
 			'label' => 'お気に入り',
-			'icon' => 'fa-star',
+			'icon' => 'star',
 			'route' => 'account.info.favorites',
 			'action' => '',
 			'min_role' => 0,
@@ -108,7 +108,7 @@ final class AccountMenuCatalog
 		'contribution' => [
 			'id' => 'contribution',
 			'label' => '貢献度',
-			'icon' => 'fa-chart-column',
+			'icon' => 'chart-column',
 			'route' => 'account.info.graph',
 			'action' => '',
 			'min_role' => 0,
@@ -116,7 +116,7 @@ final class AccountMenuCatalog
 		'notifications' => [
 			'id' => 'notifications',
 			'label' => '通知',
-			'icon' => 'fa-bell',
+			'icon' => 'bell',
 			'route' => 'account.info.notifications',
 			'action' => '',
 			'min_role' => 0,
@@ -124,7 +124,7 @@ final class AccountMenuCatalog
 		'security' => [
 			'id' => 'security',
 			'label' => 'セキュリティ',
-			'icon' => 'fa-shield-halved',
+			'icon' => 'shield-half',
 			'route' => 'account.info.security',
 			'action' => '',
 			'min_role' => 0,

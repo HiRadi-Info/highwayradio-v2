@@ -8,5 +8,5 @@ declare(strict_types=1);
  */
 ?>
 <?php if ($state !== 'redirect'): ?>
-<div class="alert2 info"><i class="fa-solid fa-circle-info"></i> Basic-認証でログインしています。</div>
+<div class="alert2 info"><?= ti_icon('info-circle') ?> Basic-認証でログインしています。</div>
 <?php endif; ?>

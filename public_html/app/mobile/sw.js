@@ -6,7 +6,7 @@
    ============================================================ */
 "use strict";
 
-const VERSION = "v0.3.3";
+const VERSION = "v0.3.4";
 const CACHE_NAME = "hw-mobile-" + VERSION;
 const SW_URL = new URL(self.location.href);
 const SITE_BASE = SW_URL.pathname.replace(/\/app\/mobile\/sw\.js$/, "");
@@ -28,7 +28,6 @@ const PRECACHE = [
 	"/data/img/no-image.avif",
 	"https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css",
 	"https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js",
-	"https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css",
 	"https://fonts.googleapis.com/css2?family=JetBrains+Mono&family=IBM+Plex+Sans+JP&family=Noto+Serif+Hentaigana&display=swap",
 ];
 

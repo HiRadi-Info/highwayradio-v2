@@ -12,7 +12,7 @@ declare(strict_types=1);
 			<div class="modal-content">
 				<div class="modal-header">
 					<h2><img src="<?= e(img_url('loading.svg')) ?>" data-loading="modal-header" alt="読み込み中" aria-label="読み込み中"> <span class="modal-title"></span></h2>
-					<label for="modal-terms" class="modal-close"><i class="fa-solid fa-xmark"></i></label>
+					<label for="modal-terms" class="modal-close"><?= ti_icon('x') ?></label>
 				</div>
 				<div class="modal-body"></div>
 			</div>

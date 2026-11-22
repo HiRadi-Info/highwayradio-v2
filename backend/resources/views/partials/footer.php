@@ -28,7 +28,7 @@ $currentYear = (string) (new \DateTimeImmutable('now', new \DateTimeZone('Asia/T
 						<li><a href="<?= e($base . '/version') ?>">更新履歴</a></li>
 						<li><a href="<?= e($base . '/terms') ?>">利用規約</a></li>
 						<li><a href="<?= e($base . '/privacy') ?>">プライバシーポリシー</a></li>
-						<li><a href="https://highwayradioinfo.statuspage.io" rel="noopener noreferrer" target="_blank">ステータス <i class="fa-solid fa-arrow-up-right-from-square"></i></a></li>
+						<li><a href="https://highwayradioinfo.statuspage.io" rel="noopener noreferrer" target="_blank">ステータス <?= ti_icon('external-link') ?></a></li>
 					</ul>
 					<ul class="footer-links">
 						<li><a href="<?= e($base . '/my') ?>">自己紹介</a></li>
@@ -36,7 +36,7 @@ $currentYear = (string) (new \DateTimeImmutable('now', new \DateTimeZone('Asia/T
 						<li><a href="<?= e($base . '/config-site') ?>">サイトの仕様・仕組み</a></li>
 					</ul>
 					<ul class="footer-links">
-						<li><a href="https://jexco.cloudfree.jp/" rel="noopener noreferrer" target="_blank">JEXCO高速（Minecraft高速道路会社） <i class="fa-solid fa-arrow-up-right-from-square"></i></a></li>
+						<li><a href="https://jexco.cloudfree.jp/" rel="noopener noreferrer" target="_blank">JEXCO高速（Minecraft高速道路会社） <?= ti_icon('external-link') ?></a></li>
 					</ul>
 					<div class="copyright">
 						&copy; 2017-<?= e($currentYear) ?> 𛃤ー / yu-, &copy; 2018-2026 JEXCO, &copy; 2026 ハイウェイラジオ 情報まとめ.<br>

@@ -274,9 +274,9 @@ try {
 		const tile = document.querySelector('.pref-grid .pref-stats');
 		return {
 			spans: tile ? tile.querySelectorAll('span').length : 0,
-			hasSurvey: !!(tile && tile.querySelector('.fa-camera')),
-			hasImage: !!(tile && tile.querySelector('.fa-image')),
-			hasAudio: !!(tile && tile.querySelector('.fa-microphone')),
+			hasSurvey: !!(tile && tile.querySelector('.ti-camera')),
+			hasImage: !!(tile && tile.querySelector('.ti-photo')),
+			hasAudio: !!(tile && tile.querySelector('.ti-microphone')),
 		};
 	});
 	check('search pref: survey/photo/audio counts', prefStats.spans >= 5 && prefStats.hasSurvey && prefStats.hasImage && prefStats.hasAudio, JSON.stringify(prefStats));

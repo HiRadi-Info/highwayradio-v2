@@ -1,4 +1,12 @@
 // ===================== MAP LINE EDITOR (上下線統合版) =====================
+/** Tabler Icons（インラインSVGスプライト）の <svg> を組み立てる。 */
+function tiIcon(name, className) {
+	const safe = String(name ?? "").toLowerCase().replace(/[^a-z0-9-]/g, "");
+	if (!safe) return "";
+	const extra = className ? " " + String(className).replace(/[^a-z0-9- ]/gi, "") : "";
+	return '<svg class="ti ti-' + safe + extra + '" aria-hidden="true" focusable="false"><use href="#ti-' + safe + '"></use></svg>';
+}
+
 function initMapLineEditor(mapId,options = {}) {
 	const {
 		center = [35.652832,139.839478],
@@ -227,17 +235,17 @@ function initMapLineEditor(mapId,options = {}) {
 			<button type="button" class="le-switch-up active" title="上り線を編集">⬆ 上り</button>
 			<button type="button" class="le-switch-down" title="下り線を編集">⬇ 下り</button>
 			<span class="le-separator">|</span>
-			<button type="button" class="le-touch active" title="操作"><i class="fa-solid fa-arrow-pointer"></i></button>
-			<button type="button" class="le-add-point" title="ポイント追加"><i class="fa-solid fa-circle-dot"></i></button>
-			<button type="button" class="le-add-mid" title="中間点追加" disabled><i class="fa-regular fa-circle-dot"></i></button>
-			<button type="button" class="le-delete" title="削除"><i class="fa-solid fa-trash-can"></i></button>
-			<button type="button" class="le-undo" title="元に戻す" disabled><i class="fa-solid fa-rotate-left"></i></button>
-			<button type="button" class="le-redo" title="やり直す" disabled><i class="fa-solid fa-rotate-right"></i></button>
-			<button type="button" class="le-reset-active" title="現在の線をリセット"><i class="fa-solid fa-arrows-rotate"></i></button>
-			<button type="button" class="le-fix" title="全ポイント化"><i class="fa-solid fa-hammer"></i></button>
-			<button type="button" class="le-lat-lng" title="緯度経度から"><i class="fa-solid fa-map-pin"></i></button>
-			<button type="button" class="le-json" title="JSONインポート/エクスポート"><i class="fa-solid fa-code"></i></button>
-			<button type="button" class="le-fullscreen" title="フルスクリーン"><i class="fa-solid fa-expand"></i></button>
+			<button type="button" class="le-touch active" title="操作">${tiIcon("pointer")}</button>
+			<button type="button" class="le-add-point" title="ポイント追加">${tiIcon("circle-dot")}</button>
+			<button type="button" class="le-add-mid" title="中間点追加" disabled>${tiIcon("circle-dotted")}</button>
+			<button type="button" class="le-delete" title="削除">${tiIcon("trash")}</button>
+			<button type="button" class="le-undo" title="元に戻す" disabled>${tiIcon("arrow-back-up")}</button>
+			<button type="button" class="le-redo" title="やり直す" disabled>${tiIcon("arrow-forward-up")}</button>
+			<button type="button" class="le-reset-active" title="現在の線をリセット">${tiIcon("refresh")}</button>
+			<button type="button" class="le-fix" title="全ポイント化">${tiIcon("hammer")}</button>
+			<button type="button" class="le-lat-lng" title="緯度経度から">${tiIcon("map-pin")}</button>
+			<button type="button" class="le-json" title="JSONインポート/エクスポート">${tiIcon("code")}</button>
+			<button type="button" class="le-fullscreen" title="フルスクリーン">${tiIcon("maximize")}</button>
 		</div>
 	`;
 
@@ -704,8 +712,8 @@ function initMapLineEditor(mapId,options = {}) {
 			<div class="le-json-container">
 				<textarea class="le-json-textarea" rows="16">${jsonData}</textarea>
 				<div class="le-json-buttons">
-					<button class="btn blue le-json-import"><i class="fa-solid fa-file-import"></i> インポート</button>
-					<button class="btn light le-json-copy"><i class="fa-solid fa-copy"></i> コピー</button>
+					<button class="btn blue le-json-import">${tiIcon("file-import")} インポート</button>
+					<button class="btn light le-json-copy">${tiIcon("copy")} コピー</button>
 				</div>
 			</div>
 			<style>
@@ -794,12 +802,10 @@ function initMapLineEditor(mapId,options = {}) {
 		}
 	});
 	document.addEventListener("fullscreenchange",() => {
-		const icon = toolbarContainer.querySelector(".le-fullscreen i");
-		if(document.fullscreenElement) {
-			icon.className = "fa-solid fa-compress";
-		} else {
-			icon.className = "fa-solid fa-expand";
-		}
+		const icon = toolbarContainer.querySelector(".le-fullscreen .ti");
+		const iconName = document.fullscreenElement ? "minimize" : "maximize";
+		icon.className = "ti ti-" + iconName;
+		icon.querySelector("use")?.setAttribute("href", "#ti-" + iconName);
 		setTimeout(() => map.invalidateSize(),100);
 	});
 

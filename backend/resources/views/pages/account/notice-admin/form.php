@@ -11,7 +11,7 @@ declare(strict_types=1);
  * @var string $back_url
  */
 ?>
-<a href="<?= e($back_url) ?>" class="btn"><i class="fa-solid fa-arrow-left"></i> 戻る</a>
+<a href="<?= e($back_url) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
 <hr>
 <form class="notice-form">
 	<input type="hidden" name="id" value="<?= e($notice['id']) ?>">
@@ -41,5 +41,5 @@ declare(strict_types=1);
 		<small>本文では HTML（太字・箇条書き・リンク・表など）が使えます。許可されていない要素・属性（script / iframe / style 等）は保存時に自動で除去されます。HTML を含めて 60,000 バイト（日本語で約2万字）まで。</small>
 		<textarea id="noticeContent" rows="16"><?= e($notice['content']) ?></textarea>
 	</div>
-	<button class="btn blue" type="submit"><i class="fa-solid fa-check"></i> 保存</button>
+	<button class="btn blue" type="submit"><?= ti_icon('check') ?> 保存</button>
 </form>

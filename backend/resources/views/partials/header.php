@@ -9,13 +9,13 @@ declare(strict_types=1);
  */
 
 $navItems = [
-	['path' => '/', 'icon' => 'fa-house', 'label' => 'Top', 'label_html' => '<span class="sp">Top</span>'],
-	['path' => '/about-site', 'icon' => 'fa-circle-info', 'label' => 'このサイトについて', 'label_html' => '<span class="sp">このサイトについて</span>'],
-	['path' => '/map', 'icon' => 'fa-map-location-dot', 'label' => '放送マップ', 'label_html' => '放送マップ'],
-	['path' => '/search', 'icon' => 'fa-magnifying-glass', 'label' => '検索', 'label_html' => '検索'],
-	['path' => '/docs', 'icon' => 'fa-file-lines', 'label' => '資料', 'label_html' => '資料'],
-	['path' => '/link', 'icon' => 'fa-link', 'label' => '相互リンク', 'label_html' => '相互リンク'],
-	['path' => '/contact', 'icon' => 'fa-envelope', 'label' => 'お問い合わせ', 'label_html' => 'お問い合わせ'],
+	['path' => '/', 'icon' => 'home', 'label' => 'Top', 'label_html' => '<span class="sp">Top</span>'],
+	['path' => '/about-site', 'icon' => 'info-circle', 'label' => 'このサイトについて', 'label_html' => '<span class="sp">このサイトについて</span>'],
+	['path' => '/map', 'icon' => 'map-2', 'label' => '放送マップ', 'label_html' => '放送マップ'],
+	['path' => '/search', 'icon' => 'search', 'label' => '検索', 'label_html' => '検索'],
+	['path' => '/docs', 'icon' => 'file-text', 'label' => '資料', 'label_html' => '資料'],
+	['path' => '/link', 'icon' => 'link', 'label' => '相互リンク', 'label_html' => '相互リンク'],
+	['path' => '/contact', 'icon' => 'mail', 'label' => 'お問い合わせ', 'label_html' => 'お問い合わせ'],
 ];
 ?>
 			<header>
@@ -34,14 +34,14 @@ $navItems = [
 						<ul class="nav-menu">
 							<?php foreach ($navItems as $item): ?>
 							<li>
-								<a href="<?= e($base . $item['path']) ?>" class="<?= e(nav_active($item['path'])) ?>" aria-label="<?= e($item['label']) ?>"><i class="fa-solid <?= e($item['icon']) ?>"></i> <?= $item['label_html'] ?></a>
+								<a href="<?= e($base . $item['path']) ?>" class="<?= e(nav_active($item['path'])) ?>" aria-label="<?= e($item['label']) ?>"><?= ti_icon((string) $item['icon']) ?> <?= $item['label_html'] ?></a>
 							</li>
 							<?php endforeach; ?>
 							<li>
-								<button class="cursor-pointer" data-btn="actMenu" aria-label="アカウントメニュー"><i class="fa-solid fa-user"></i> <span class="sp">アカウント</span></button>
+								<button class="cursor-pointer" data-btn="actMenu" aria-label="アカウントメニュー"><?= ti_icon('user') ?> <span class="sp">アカウント</span></button>
 							</li>
 							<li>
-								<button class="cursor-pointer" data-btn="settingMenu" aria-label="設定"><i class="fa-solid fa-gear"></i> <span class="sp">設定</span></button>
+								<button class="cursor-pointer" data-btn="settingMenu" aria-label="設定"><?= ti_icon('settings') ?> <span class="sp">設定</span></button>
 							</li>
 						</ul>
 					</nav>

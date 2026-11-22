@@ -6,7 +6,7 @@ declare(strict_types=1);
  * 一覧は frontend/src/main.js が #favTiles に描画する。
  */
 ?>
-		<h2 class="account-page-title"><i class="fa-solid fa-star"></i> お気に入りの放送局</h2>
+		<h2 class="account-page-title"><?= ti_icon('star') ?> お気に入りの放送局</h2>
 		<p class="section-desc">放送局の詳細ページの★ボタンから追加・解除できます。</p>
 		<hr>
 		<div id="favList" class="fav-list">

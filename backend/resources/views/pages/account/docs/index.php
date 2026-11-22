@@ -11,17 +11,17 @@ declare(strict_types=1);
  */
 $rows = is_array($rows ?? null) ? $rows : [];
 ?>
-<a href="<?= e($base) ?>/account" class="btn"><i class="fa-solid fa-arrow-left"></i> 戻る</a>
+<a href="<?= e($base) ?>/account" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
 <hr>
 <div class="docs-editor-head">
 	<p class="docs-editor-meta">リッチテキスト（WYSIWYG）で資料を書けます。下書きのまま保存し、公開すると <a href="<?= e($public_docs_url) ?>">資料一覧</a> に表示されます。</p>
 	<div class="docs-editor-actions">
-		<a href="<?= e($public_docs_url) ?>" class="btn"><i class="fa-solid fa-eye"></i> 公開ページ</a>
-		<a href="<?= e($add_url) ?>" class="btn blue"><i class="fa-solid fa-plus"></i> 新規作成</a>
+		<a href="<?= e($public_docs_url) ?>" class="btn"><?= ti_icon('eye') ?> 公開ページ</a>
+		<a href="<?= e($add_url) ?>" class="btn blue"><?= ti_icon('plus') ?> 新規作成</a>
 	</div>
 </div>
 <?php if ($rows === []): ?>
-<p class="docs-editor-empty"><i class="fa-solid fa-folder-open"></i> まだ資料がありません。「新規作成」から始めてください。</p>
+<p class="docs-editor-empty"><?= ti_icon('folder-open') ?> まだ資料がありません。「新規作成」から始めてください。</p>
 <?php else: ?>
 <div class="table-container">
 	<table class="docs-editor-list">
@@ -52,9 +52,9 @@ $rows = is_array($rows ?? null) ? $rows : [];
 				</td>
 				<td><?= e($row['updated_at']) ?></td>
 				<td class="docs-editor-list-actions">
-					<a href="<?= e($row['edit_url']) ?>" class="btn small blue"><i class="fa-solid fa-pen"></i> 編集</a>
+					<a href="<?= e($row['edit_url']) ?>" class="btn small blue"><?= ti_icon('pencil') ?> 編集</a>
 <?php if ($row['public_url'] !== ''): ?>
-					<a href="<?= e($row['public_url']) ?>" class="btn small" target="_blank" rel="noopener"><i class="fa-solid fa-eye"></i> 表示</a>
+					<a href="<?= e($row['public_url']) ?>" class="btn small" target="_blank" rel="noopener"><?= ti_icon('eye') ?> 表示</a>
 <?php endif; ?>
 				</td>
 			</tr>

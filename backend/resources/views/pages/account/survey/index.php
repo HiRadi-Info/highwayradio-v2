@@ -7,6 +7,6 @@ declare(strict_types=1);
  * @var array $page_scripts layout が <script defer> を出力する
  */
 ?>
-<a href="<?= e(url('account')) ?>" class="btn"><i class="fa-solid fa-arrow-left"></i> 戻る</a>
+<a href="<?= e(url('account')) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
 <hr>
 <div id="survey-map" style="height:500px;border-radius:16px;"></div>

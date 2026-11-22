@@ -11,6 +11,15 @@ if (typeof window.__highwayradioUserCardLoaded === "undefined") {
 	window.__highwayradioUserCardLoaded = true;
 	(() => {
 	const base = document.querySelector('meta[name="site-base"]')?.content ?? "";
+
+	/** Tabler Icons（インラインSVGスプライト）の <svg> を組み立てる。 */
+	function tiIcon(name, className) {
+		const safe = String(name ?? "").toLowerCase().replace(/[^a-z0-9-]/g, "");
+		if (!safe) return "";
+		const extra = className ? " " + String(className).replace(/[^a-z0-9- ]/gi, "") : "";
+		return '<svg class="ti ti-' + safe + extra + '" aria-hidden="true" focusable="false"><use href="#ti-' + safe + '"></use></svg>';
+	}
+
 	const cache = new Map();
 	let popup = null;
 	let currentAvatar = null;
@@ -97,14 +106,14 @@ if (typeof window.__highwayradioUserCardLoaded === "undefined") {
 		const name = data.name ?? "非公開ユーザー";
 		const meta = [];
 		if(data.point !== null && data.point !== undefined) {
-			meta.push('<span><i class="fa-solid fa-coins"></i> ' + Number(data.point).toLocaleString("ja-JP") + ' pt</span>');
+			meta.push('<span>' + tiIcon("coins") + ' ' + Number(data.point).toLocaleString("ja-JP") + ' pt</span>');
 		}
 		if(data.roleLabel) {
-			meta.push('<span><i class="fa-solid ' + escapeHtml(data.roleIcon ?? "fa-user") + '"></i> ' + escapeHtml(data.roleLabel) + '</span>');
+			meta.push('<span>' + tiIcon(data.roleIcon ?? "user") + ' ' + escapeHtml(data.roleLabel) + '</span>');
 		}
 		const total = data.contrib?.total ?? 0;
 		const link = data.profileUrl
-			? '<hr><a class="user-card-more" href="' + escapeHtml(data.profileUrl) + '">詳細情報を見る <i class="fa-solid fa-arrow-right"></i></a>'
+			? '<hr><a class="user-card-more" href="' + escapeHtml(data.profileUrl) + '">詳細情報を見る ' + tiIcon("arrow-right") + '</a>'
 			: "";
 		return [
 			'<h3 class="user-card-name">' + escapeHtml(name) + '</h3>',
@@ -122,7 +131,7 @@ if (typeof window.__highwayradioUserCardLoaded === "undefined") {
 		popup.className = "user-card-popup";
 		popup.setAttribute("role","dialog");
 		popup.setAttribute("aria-label","ユーザー情報");
-		popup.innerHTML = '<p class="user-card-loading"><i class="fa-solid fa-spinner"></i> 読み込み中…</p>';
+		popup.innerHTML = '<p class="user-card-loading">' + tiIcon("loader") + ' 読み込み中…</p>';
 		document.body.appendChild(popup);
 		position(anchor);
 

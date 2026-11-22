@@ -13,7 +13,7 @@ $statusPanelHtml = (string) ($status_panel_html ?? '');
 				<div class="left">
 					<button data-btn="map-desc" class="btn light">地図について</button>
 					<details>
-						<summary><i class="fa-solid fa-filter"></i> 絞り込み <span class="map-filter-count" data-map-filter-count></span></summary>
+						<summary><?= ti_icon('filter') ?> 絞り込み <span class="map-filter-count" data-map-filter-count></span></summary>
 						<div class="map-filter-panel">
 							<div class="input-group">
 								<label>局の状態（すべて外すとフィルタなし）</label>

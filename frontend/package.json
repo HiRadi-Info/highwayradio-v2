@@ -13,6 +13,7 @@
 		"@hotwired/turbo": "^8.0.0"
 	},
 	"devDependencies": {
+		"@tabler/icons": "3.52.0",
 		"vite": "^7.1.0"
 	}
 }

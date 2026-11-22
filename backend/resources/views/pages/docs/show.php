@@ -25,12 +25,12 @@ $docsRootUrl = $base . '/docs';
 ?>
 <?= raw_html($docTocHtml) ?>
 			<div class="docs-detail">
-				<p class="docs-breadcrumb"><a href="<?= e($docsRootUrl) ?>" class="btn"><i class="fa-solid fa-arrow-left"></i> 資料一覧</a><?php if ($docEditUrl !== ''): ?> <a href="<?= e($docEditUrl) ?>" class="docs-edit-link"><i class="fa-solid fa-pen-to-square"></i> 編集</a><?php endif; ?></p>
+				<p class="docs-breadcrumb"><a href="<?= e($docsRootUrl) ?>" class="btn"><?= ti_icon('arrow-left') ?> 資料一覧</a><?php if ($docEditUrl !== ''): ?> <a href="<?= e($docEditUrl) ?>" class="docs-edit-link"><?= ti_icon('edit') ?> 編集</a><?php endif; ?></p>
 				<div class="docs-detail-head">
 <?php if ($docThumbnailUrl !== ''): ?>
 					<img src="<?= e($docThumbnailUrl) ?>" alt="" loading="lazy" decoding="async">
 <?php else: ?>
-					<span class="docs-card-noimg"><i class="fa-solid fa-file-lines"></i></span>
+					<span class="docs-card-noimg"><?= ti_icon('file-text') ?></span>
 <?php endif; ?>
 					<div class="docs-detail-tags">
 <?php foreach ($docTags as $tagName): ?>
@@ -38,9 +38,9 @@ $docsRootUrl = $base . '/docs';
 <?php endforeach; ?>
 					</div>
 					<div class="docs-detail-meta">
-						<span class="docs-detail-editors"><i class="fa-solid fa-user-pen"></i> <?php if ($docEditors !== []): ?>編集者 <?= partial('components/edit-avatars', ['editors' => $docEditors]) ?><?php else: ?>編集者 <?= e($docAuthorName) ?><?php endif; ?></span>
-						<span><i class="fa-solid fa-clock"></i> 更新: <?= e($docUpdatedAt) ?></span>
-						<span><i class="fa-solid fa-heart"></i> <?= e($docLikeCount) ?></span>
+						<span class="docs-detail-editors"><?= ti_icon('user-edit') ?> <?php if ($docEditors !== []): ?>編集者 <?= partial('components/edit-avatars', ['editors' => $docEditors]) ?><?php else: ?>編集者 <?= e($docAuthorName) ?><?php endif; ?></span>
+						<span><?= ti_icon('clock') ?> 更新: <?= e($docUpdatedAt) ?></span>
+						<span><?= ti_icon('heart') ?> <?= e($docLikeCount) ?></span>
 					</div>
 				</div>
 				<article class="docs-body">

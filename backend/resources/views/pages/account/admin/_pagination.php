@@ -13,10 +13,10 @@ $paginationPrefix = $query_string !== '' ? $query_string . '&' : '';
 ?>
 <div class="pagination">
 	<?php if ($page > 1): ?>
-	<a href="?<?= e($paginationPrefix) ?>page=<?= (int) ($page - 1) ?>" class="btn small"><i class="fa-solid fa-chevron-left"></i> 前へ</a>
+	<a href="?<?= e($paginationPrefix) ?>page=<?= (int) ($page - 1) ?>" class="btn small"><?= ti_icon('chevron-left') ?> 前へ</a>
 	<?php endif; ?>
 	<span><?= (int) $page ?> / <?= (int) $total_pages ?> ページ（全 <?= (int) $total ?> 件）</span>
 	<?php if ($page < $total_pages): ?>
-	<a href="?<?= e($paginationPrefix) ?>page=<?= (int) ($page + 1) ?>" class="btn small">次へ <i class="fa-solid fa-chevron-right"></i></a>
+	<a href="?<?= e($paginationPrefix) ?>page=<?= (int) ($page + 1) ?>" class="btn small">次へ <?= ti_icon('chevron-right') ?></a>
 	<?php endif; ?>
 </div>

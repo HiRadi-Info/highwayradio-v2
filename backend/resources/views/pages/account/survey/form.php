@@ -15,13 +15,13 @@ $editInfo = $is_edit
 	? '<span class="id-data">現地調査ID: <strong class="edit-id-display"></strong></span><br>'
 	: '';
 $removeBtn = $is_edit
-	? '<button class="btn red" type="button" data-btn="survey-remove"><i class="fa-solid fa-trash"></i> 削除</button>'
+	? '<button class="btn red" type="button" data-btn="survey-remove">' . ti_icon('trash') . ' 削除</button>'
 	: '';
 $selectedStationInfo = $map_id !== ''
 	? '<span class="id-data">放送局ID: <strong>' . e($map_id) . '</strong></span>'
 	: '';
 ?>
-<a href="<?= e(url('account.survey')) ?>" class="btn"><i class="fa-solid fa-arrow-left"></i> 戻る</a>
+<a href="<?= e(url('account.survey')) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
 <hr>
 <?= raw_html($editInfo) ?>
 <?= raw_html($selectedStationInfo) ?>
@@ -29,7 +29,7 @@ $selectedStationInfo = $map_id !== ''
 <form class="<?= e($form_class) ?>">
 	<input type="hidden" name="map_id" value="<?= e($map_id) ?>">
 	<fieldset class="form-section full-width">
-		<legend class="section-title"><i class="fa-solid fa-calendar-check"></i> 撮影情報</legend>
+		<legend class="section-title"><?= ti_icon('calendar-check') ?> 撮影情報</legend>
 		<div class="section-grid">
 			<div class="input-group">
 				<label for="date">撮影日 <span class="text-red">*</span></label>
@@ -38,7 +38,7 @@ $selectedStationInfo = $map_id !== ''
 		</div>
 	</fieldset>
 	<fieldset class="form-section full-width">
-		<legend class="section-title"><i class="fa-solid fa-camera-retro"></i> メディア</legend>
+		<legend class="section-title"><?= ti_icon('camera') ?> メディア</legend>
 		<div class="input-group">
 			<label for="images">画像</label>
 			<input type="file" class="input" id="images" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" multiple>
@@ -48,7 +48,7 @@ $selectedStationInfo = $map_id !== ''
 			<label for="youtube">YouTubeリンク</label>
 			<div class="input-with-btn">
 				<input type="url" class="input" id="youtube" placeholder="https://www.youtube.com/watch?v=...">
-				<button type="button" class="btn small add-yt-btn"><i class="fa-solid fa-plus"></i> 追加</button>
+				<button type="button" class="btn small add-yt-btn"><?= ti_icon('plus') ?> 追加</button>
 			</div>
 			<div class="yt-list"></div>
 		</div>
@@ -59,11 +59,11 @@ $selectedStationInfo = $map_id !== ''
 		</div>
 	</fieldset>
 	<fieldset class="form-section full-width">
-		<legend class="section-title"><i class="fa-solid fa-pen-to-square"></i> メモ</legend>
+		<legend class="section-title"><?= ti_icon('edit') ?> メモ</legend>
 		<div class="input-group" style="margin-bottom: 0;">
 			<textarea id="memo" maxlength="255" placeholder="標識の状態、放送内容、気づいたことなど..." style="min-height: 120px;"></textarea>
 		</div>
 	</fieldset>
-	<button class="btn blue" type="submit"><i class="fa-solid <?= e($submit_icon) ?>"></i> <?= e($submit_text) ?></button>
+	<button class="btn blue" type="submit"><?= ti_icon((string) $submit_icon) ?> <?= e($submit_text) ?></button>
 	<?= raw_html($removeBtn) ?>
 </form>
