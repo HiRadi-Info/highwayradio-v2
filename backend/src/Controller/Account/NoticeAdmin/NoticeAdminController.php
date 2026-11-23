@@ -44,14 +44,19 @@ final class NoticeAdminController
 	public function index(Request $request): Response
 	{
 		$jsPath = Config::isDevelop() ? "dev" : "minify";
-		[$redirect] = AdminAccess::page(2);
+		[$redirect, $currentUser] = AdminAccess::page(2);
 		if ($redirect !== null) {
 			return $redirect;
 		}
 
+		$currentUserId = (string) ($currentUser['id'] ?? '');
+		// 管理者（role>=3）は全件、それ以外は自分が作成したお知らせのみ削除できる
+		$canDeleteAll = (int) ($currentUser['role'] ?? 0) >= 3;
+
 		$rows = [];
 		foreach (NoticeAdminRepository::listAll() as $notice) {
 			$for = (string) ($notice['for'] ?? 'act');
+			$owner = (string) ($notice['user'] ?? '');
 			$rows[] = [
 				'id' => (string) $notice['id'],
 				'type_label' => self::TYPE_LABELS[(string) ($notice['type'] ?? '')] ?? '📢',
@@ -63,6 +68,7 @@ final class NoticeAdminController
 				'title' => (string) ($notice['title'] ?? ''),
 				'updated_at' => Dates::format((string) ($notice['updated_at'] ?? ''), 'Y/m/d H:i'),
 				'edit_url' => url('account.notice.admin.edit', ['id' => (string) $notice['id']]),
+				'can_delete' => $canDeleteAll || ($owner !== '' && $owner === $currentUserId),
 			];
 		}
 

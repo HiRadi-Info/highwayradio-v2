@@ -15,14 +15,21 @@ if ($jsFiles.Count -eq 0) {
 } else {
 	foreach ($file in $jsFiles) {
 		$relativePath = $file.FullName.Substring($jsDevDir.Length).TrimStart('\', '/')
-		$outputFile   = Join-Path $jsMinDir $relativePath
+		$normalizedRelative = $relativePath -replace '\\', '/'
+
+		# sw.js は public_html 直下に出力(Service Worker のスコープをルートにするため)
+		if ($normalizedRelative -eq "sw.js") {
+			$outputFile = Join-Path $root "sw.js"
+			$mapUrl     = "sw.js.map"
+		} else {
+			$outputFile = Join-Path $jsMinDir $relativePath
+			$mapUrl     = $normalizedRelative + '.map'
+		}
 
 		$outputDir = Split-Path -Parent $outputFile
 		if (-not (Test-Path $outputDir)) {
 			New-Item -ItemType Directory -Path $outputDir -Force | Out-Null
 		}
-
-		$mapUrl = ($relativePath -replace '\\', '/') + '.map'
 
 		try {
 			& terser $file.FullName --compress --mangle `
@@ -33,7 +40,7 @@ if ($jsFiles.Count -eq 0) {
 				throw "Terser が終了コード $LASTEXITCODE で失敗しました。"
 			}
 
-			Write-Host "圧縮完了: $relativePath"
+			Write-Host "圧縮完了: $relativePath -> $($outputFile.Substring($projectRoot.Length).TrimStart('\', '/'))"
 
 			$rel = $outputFile.Substring($projectRoot.Length).TrimStart('\', '/')
 			$processedFiles += ($rel -replace '\\', '/')

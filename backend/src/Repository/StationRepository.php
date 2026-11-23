@@ -432,16 +432,28 @@ final class StationRepository
 	public static function latestUpdated(int $limit = 5): array
 	{
 		$limit = max(1, min(50, $limit));
-		$sql = 'SELECT id, name, road_code, road_name, updated_at FROM map ORDER BY updated_at DESC LIMIT ' . $limit;
+		$sql = 'SELECT id, name, road_code, road_name, status, updated_at FROM map ORDER BY updated_at DESC LIMIT ' . $limit;
 		$rows = Database::map()->query($sql)->fetchAll();
 		return is_array($rows) ? $rows : [];
 	}
 
 	/**
-	 * 複数局の概要（名前・道路コード）をまとめて取得する。
+	 * 人気局ランキング用の全件（いいね数・ステータス付き）。
+	 *
+	 * @return list<array<string,mixed>>
+	 */
+	public static function rankingRows(): array
+	{
+		$sql = 'SELECT id, name, road_code, road_name, status, pref, `like` AS like_count, updated_at FROM map';
+		$rows = Database::map()->query($sql)->fetchAll();
+		return is_array($rows) ? $rows : [];
+	}
+
+	/**
+	 * 複数局の概要（名前・道路コード・ステータス）をまとめて取得する。
 	 *
 	 * @param list<string> $ids
-	 * @return array<string,array{id:string,name:string,road_code:string,road_name:string}>
+	 * @return array<string,array{id:string,name:string,road_code:string,road_name:string,status:int}>
 	 */
 	public static function findSummariesByIds(array $ids): array
 	{
@@ -450,7 +462,7 @@ final class StationRepository
 			return [];
 		}
 		$placeholders = implode(',', array_fill(0, count($ids), '?'));
-		$stmt = Database::map()->prepare('SELECT id, name, road_code, road_name FROM map WHERE id IN (' . $placeholders . ')');
+		$stmt = Database::map()->prepare('SELECT id, name, road_code, road_name, status FROM map WHERE id IN (' . $placeholders . ')');
 		$stmt->execute($ids);
 		$result = [];
 		foreach ($stmt->fetchAll() as $row) {
@@ -459,6 +471,7 @@ final class StationRepository
 				'name' => (string) $row['name'],
 				'road_code' => (string) ($row['road_code'] ?? ''),
 				'road_name' => (string) ($row['road_name'] ?? ''),
+				'status' => (int) ($row['status'] ?? 0),
 			];
 		}
 		return $result;

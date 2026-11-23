@@ -47,7 +47,7 @@ final class AdminController
 
 		return match ($request->queryString('mode')) {
 			'save' => $this->save((string) $user['id']),
-			'remove' => $this->remove(),
+			'remove' => $this->remove((string) $user['id'], (int) ($user['role'] ?? 0)),
 			default => Response::json(['status' => false, 'code' => 99], 400),
 		};
 	}
@@ -134,18 +134,33 @@ final class AdminController
 		}
 	}
 
-	private function remove(): Response
+	/**
+	 * お知らせ削除。管理者（role>=3）は全件、それ以外は自分の投稿のみ削除できる。
+	 */
+	private function remove(string $userId, int $role): Response
 	{
 		$id = $_POST['id'] ?? null;
 		if (!is_string($id)) {
 			$input = Input::jsonArray();
 			$id = $input['id'] ?? null;
 		}
-		if (!is_string($id)) {
+		if (!is_string($id) || $id === '') {
 			return Response::json(['status' => false]);
 		}
 
 		try {
+			$notice = NoticeAdminRepository::find($id);
+			if ($notice === null) {
+				return Response::json(['status' => false, 'code' => 1], 404);
+			}
+			// 管理者（role>=3）以外は、自分が作成したお知らせのみ削除可能
+			if ($role < 3 && (string) ($notice['user'] ?? '') !== $userId) {
+				return Response::json([
+					'status' => false,
+					'code' => -2,
+					'error' => '作成者のみ削除できます',
+				], 403);
+			}
 			NoticeAdminRepository::remove($id);
 		} catch (\Throwable $e) {
 			error_log('Notice admin remove error: ' . $e->getMessage());

@@ -483,6 +483,31 @@ final class AuthRepository
 	}
 
 	/**
+	 * 全ユーザーのお気に入り数を局ごとに集計する（トップの「人気局」用）。
+	 *
+	 * @return array<string,int>
+	 */
+	public static function favoriteCounts(): array
+	{
+		$dir = content_path('account');
+		if (!is_dir($dir)) {
+			return [];
+		}
+		$counts = [];
+		foreach (glob($dir . '/*/favorite/*') ?: [] as $file) {
+			if (!is_file($file)) {
+				continue;
+			}
+			$mapId = basename($file);
+			if (!self::isValidMapId($mapId)) {
+				continue;
+			}
+			$counts[$mapId] = ($counts[$mapId] ?? 0) + 1;
+		}
+		return $counts;
+	}
+
+	/**
 	 * お気に入り詳細表示用の放送局情報（map DB・読み取りのみ）。
 	 *
 	 * @param list<string> $ids

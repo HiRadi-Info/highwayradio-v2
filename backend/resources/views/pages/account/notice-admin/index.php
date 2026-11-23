@@ -31,7 +31,11 @@ declare(strict_types=1);
 				<td><?= e($notice['updated_at']) ?></td>
 				<td>
 					<a href="<?= e($notice['edit_url']) ?>" class="btn small"><?= ti_icon('pencil') ?> 編集</a>
+<?php if (!empty($notice['can_delete'])): ?>
 					<button class="btn small red" data-btn="delete-notice" data-id="<?= e($notice['id']) ?>" data-title="<?= e($notice['title']) ?>"><?= ti_icon('trash') ?> 削除</button>
+<?php else: ?>
+					<button class="btn small gray" type="button" disabled title="作成者のみ削除できます"><?= ti_icon('lock') ?> 削除</button>
+<?php endif; ?>
 				</td>
 			</tr>
 			<?php endforeach; ?>

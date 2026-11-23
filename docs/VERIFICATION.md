@@ -283,3 +283,21 @@
 - TOTP 未認証 API は 401 `{"status":false,"code":-1}` に統一（V1 の 302 箇所あり）。
 - V2 複製 DB の外部キーを V1 DB から *_v2 へ貼り替え（scripts/fix-v2-foreign-keys.php）。GPS・お知らせ保存が V2 ユーザーで可能になった。
 - データ整合: map=70 / detail=2 / notice=3 / status(all=70,check=1,survey=2) を V1 と比較確認。
+
+---
+
+## 追加検証（2026-11-23 / 画像・音声キャッシュとキャッシュ管理）
+
+- `public_html/sw.js` を追加。局サムネイル・現地調査の画像/音声をランタイムキャッシュ（cache-first）。
+  - 対象: 同一オリジンの画像・音声と、`img.highwayradio.f5.si` / `highwayradio.cloudfree.jp` の画像・音声。
+  - 対象外: HTML、`/api/*`、`/app/mobile/*`（専用SWが担当）、地図タイルなど外部画像。最大300件・1ファイル50MB。
+  - 音声は Range 付きリクエストでも全体を取得して保存する（206 Partial Content は Cache API に保存できないため）。
+- 設定メニューに黄色の「キャッシュ管理」ボタンを「地図移動データの削除」の上に追加。
+  - モーダルでキャッシュ一覧（件数・合計サイズ）を表示し、各ファイルのプレビュー（画像/音声）・個別削除、「すべて削除」（確認付き）・再読み込みができる。
+  - 一覧・削除は Service Worker のメッセージ API（CACHE_LIST / CACHE_DELETE / CACHE_CLEAR）で行う。
+- 検証（Edge / Playwright、127.0.0.1:8081）:
+  - SW 登録（scope `/`）・画像キャッシュ保存・一覧表示・プレビュー・個別削除・全削除 = ALL OK。
+  - 地図タイルがキャッシュされないこと、`/app/mobile/` は専用 SW が制御することを確認。
+  - `php backend/bin/route-cache.php` 成功、`/` `/map` `/search` `/about-site` 200。
+  - `node --check public_html/sw.js` OK、フロント `npm run build` OK。
+- スクリーンショット: docs/screenshots/v2/v2-settings-cache.png、docs/screenshots/v2/v2-cache-manager.png

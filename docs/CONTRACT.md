@@ -168,7 +168,8 @@ $rows = $stmt->fetchAll();  // FETCH_ASSOC
 | /docs | docs | GET | DocsController::index | 資料一覧 |
 | /docs/{title} | docs.show | GET | DocsController::show | タイトルで取得（URLエンコード） |
 | /detail/{id} | detail | GET | DetailController::show | 道路コード-局名 または UUID |
-| /notice | notice | GET | NoticeController::index | 余力枠 |
+| /notice | notice | GET | NoticeController::index | 一般公開のお知らせ一覧 |
+| /notice/{id} | notice.show | GET | NoticeController::show | お知らせ詳細（UUID。act はログイン必須） |
 | /terms | terms | GET | StaticController::terms | 余力枠（md） |
 | /privacy | privacy | GET | StaticController::privacy | 余力枠（md） |
 | /version | version | GET | StaticController::version | 余力枠（md） |
@@ -218,7 +219,12 @@ docsCard（components/docs-card.php）:
  'updated_at'=>'Y/m/d','tags'=>string[],'author_name'=>string,'like_count'=>int]
 ~~~
 
-### 6.1 HomeController::index → pages/home.php
+### 6.1 HomeController::index → pages/home.php / pages/home-member.php
+パスは `/` のまま、`Auth::check()` でログイン状態を見て表示を切り替える。
+- 未ログイン: `pages/home.php`（従来の一般公開トップ）
+- ログイン中: `pages/home-member.php`（`Cache-Control: private, no-cache, no-store, must-revalidate` / `Vary: Cookie`）
+
+pages/home.php:
 ~~~php
 [
  'title' => 'Top',
@@ -227,7 +233,41 @@ docsCard（components/docs-card.php）:
  'notices' => noticeItem[],   // 最新3件
 ]
 ~~~
-- 残り（挨拶・情報提供・タイル群・情報板）はテンプレート内の静的マークアップ。V1 src/router/Home.php の HTML を移植。
+
+pages/home-member.php:
+~~~php
+[
+ 'title' => 'Top',
+ 'topic' => ?stationTile,     // 人気局とニュースの間「今日のトピック！」（未ログイン版と同じ）
+ 'recent_surveys' => [        // 更新情報 > 現地調査（更新順・最大5件・横スクロールカード）
+   ['id'=>string,'station_name'=>string,'road_code'=>string,'road_name'=>string,
+    'status'=>int,'status_text'=>string,'url'=>string,'numbering_url'=>string,
+    'thumbnail_url'=>string, // カードの写真（4:3）。無ければ no-image
+    'user'=>editAvatar,      // ['user_id','name','hidden','img_url','user_url']
+    'date'=>'Y/m/d',         // 調査日（detail.date）
+    'memo'=>string,'img_count'=>int,'audio_count'=>int],
+ ],
+ 'recent_stations' => [       // 更新情報 > 放送局（更新順・最大5件）
+   ['id'=>string,'name'=>string,'road_code'=>string,'road_name'=>string,
+    'status'=>int,'status_text'=>string,'url'=>string,'numbering_url'=>string,
+    'updated_at'=>'Y/m/d','favorite_count'=>int,'survey_count'=>int,
+    'img_count'=>int,'audio_count'=>int],
+ ],
+ 'popular_stations' => [      // 人気局（最大5件・rank 付き）
+   ['rank'=>int] + recent_stations と同じ形,
+ ],
+ 'notices' => noticeItem[],   // ニュース（最新5件）
+]
+~~~
+- 画面構成: 左サイドバー（`+ 新規調査` = /account/survey/add、`+ データを作成` = /account/check/add、区切り線、現地調査 / 放送局 / 人気 / 今日のトピック / ニュース / 情報板 / その他のアンカーナビ）＋右メイン（局検索バー、更新情報 > 現地調査 / 放送局、人気局、今日のトピック！、ニュース、情報板、その他）。
+- サイドバーのアンカーは右メインの表示順と一致させる。今日のトピックはトピック局が取得できた場合のみ表示する。
+- 「今日のトピック！」「情報板」「その他」は未ログイン版と同じ `components/station-tile` / `components/home-info-board.php` / `components/home-other-links.php` を使い、文面・スタイルを共通にする。
+- 左ナビは右メインのスクロール位置に連動し、現在位置の項目を `.is-active` にする。各項目の左には水色の縦バーを置き、アクティブ時は不透明で強調する。JS は `frontend/src/main.js` の `initMemberTopNav()`。
+- 現地調査は横1列のスクロールカード（`.member-survey-scroll` / `.member-survey-card`）。写真は4:3、`道路名 ・ 調査日`、局名、edit-avatar のユーザー、写真数・音声数を表示する。
+- 放送局の各行は右端に 更新日（clock）・お気に入り（star）・現地調査（camera）・写真（photo）・音声（microphone）を並べる。
+- 人気局は「お気に入り数 > 現地調査数 > いいね数 > 更新日時」の順で並べ、star / camera / photo / microphone を表示する。
+- 未ログイン版の残り（挨拶・情報提供・タイル群・情報板）はテンプレート内の静的マークアップ。V1 src/router/Home.php の HTML を移植。
+- 「その他」「情報板」は `components/home-other-links.php` / `components/home-info-board.php` を未ログイン版で使用する。
 - 情報板の動的更新はフェーズ1では静的プレースホルダで可。
 
 ### 6.2 MapController::index → pages/map.php
@@ -326,10 +366,24 @@ resultsShape（検索フォーム送信後の初期表示なら index に、Turb
 - editAvatar の形: ['user_id'=>string,'name'=>string,'hidden'=>bool,'img_url'=>string,'user_url'=>string]
 - 旧 V1 src/router/Detail.php の SQL・表示項目を参考にする。
 
-### 6.9 NoticeController::index（余力枠） → pages/notice.php
+### 6.9 NoticeController
+- index → pages/notice.php
 ~~~php
-['title'=>'お知らせ','notices'=>[['id'=>string,'title'=>string,'type_label'=>string,'date'=>'Y/m/d','html'=>string]]]
+['title'=>'お知らせ','notices'=>noticeItem[]]
 ~~~
+  - 各お知らせは専用ページ `/notice/{id}` へのリンク（モーダル・本文のインライン表示は廃止）。
+- show → pages/notice-show.php
+~~~php
+[
+ 'title'=>string, // お知らせタイトル
+ 'notice'=>['id'=>string,'title'=>string,'type_label'=>string,'for_label'=>string,
+            'date'=>'Y/m/d H:i','html'=>string], // html はサニタイズ済み
+ 'back_url'=>string,
+ 'back_label'=>string,
+]
+~~~
+  - `for='act'` のお知らせはログイン必須（未ログインはログインへ）。`normal` / `all` は公開。
+- お知らせ管理（/account/notice/admin）の削除は、管理者（role>=3）は全件、それ以外は自分が作成したお知らせのみ可能。UI は削除不可ボタンを disabled 表示し、API 側でも 403 で拒否する。
 
 ### 6.10 StaticController（余力枠）
 - terms / privacy / version: ['title'=>string,'html'=>string] → pages/static/legal.php

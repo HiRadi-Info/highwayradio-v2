@@ -1419,3 +1419,188 @@ input:checked + .slider {
 .docs-editor .tox-tinymce {
 	border-color: #2a3a2e;
 }
+
+
+/* ============================================================
+   ログイン中のトップ（/）ダークモード
+   ============================================================ */
+
+.member-top-sidebar,
+.member-top-search,
+.member-section {
+	background: #121a16;
+	border-color: #2a3a2e;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, .3);
+}
+
+.member-top-divider {
+	border-top-color: #2a3a2e;
+}
+
+.member-top-nav-item {
+	color: #d6e6da;
+}
+
+.member-top-nav-item:hover {
+	background: #1a2a1e;
+	color: #8fd8f4;
+}
+
+.member-top-nav-item.is-active {
+	background: #16303a;
+	color: #8fd8f4;
+}
+
+.member-section > h2 {
+	color: #f0fff1;
+	border-bottom-color: #2a3a2e;
+}
+
+.member-subsection > h3 {
+	color: #8fd8f4;
+}
+
+.member-section-desc,
+.member-empty {
+	color: #9db5a3;
+}
+
+.member-feed {
+	border-color: #2a3a2e;
+}
+
+.member-feed-item {
+	background: #121a16;
+	color: #e0e0e0;
+}
+
+.member-feed-item + .member-feed-item {
+	border-top-color: #2a3a2e;
+}
+
+.member-feed-item:hover {
+	background: #1a2a1e;
+}
+
+.member-feed-title {
+	color: #fff;
+}
+
+.member-feed-chip {
+	background: #1e2e24;
+	color: #a9c3b0;
+}
+
+.member-feed-meta {
+	color: #9db5a3;
+}
+
+.member-feed-text {
+	color: #c9d8cd;
+}
+
+.member-feed-thumb {
+	background: #1a2a1e;
+}
+
+.member-feed-thumb.numbering {
+	background: #0f1a13;
+	border-color: #2a3a2e;
+}
+
+.member-popular-card {
+	background: #121a16;
+	border-color: #2a3a2e;
+	color: #e0e0e0;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+}
+
+.member-popular-card:hover {
+	background: #1a2a1e;
+	box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+}
+
+.member-popular-name {
+	color: #fff;
+}
+
+.member-popular-road,
+.member-popular-stats {
+	color: #9db5a3;
+}
+
+
+/* ログイン中トップ: 現地調査カード・お知らせ詳細（ダーク） */
+.member-survey-card {
+	background: #121a16;
+	border-color: #2a3a2e;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, .3);
+}
+
+.member-survey-photo {
+	background: #1a2a1e;
+}
+
+.member-survey-station {
+	color: #ffffff;
+}
+
+.member-survey-meta,
+.member-survey-user-name,
+.member-survey-counts,
+.member-station-stats {
+	color: #9db5a3;
+}
+
+.member-survey-scroll {
+	scrollbar-color: #4a6b78 #1a2a1e;
+}
+
+.member-survey-scroll::-webkit-scrollbar-track {
+	background: #1a2a1e;
+}
+
+.member-survey-scroll::-webkit-scrollbar-thumb {
+	background: #4a6b78;
+}
+
+.notice-detail {
+	background: #121a16;
+	border-color: #2a3a2e;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, .3);
+}
+
+.notice-detail-meta {
+	color: #9db5a3;
+}
+
+
+/* 設定: キャッシュ管理モーダル（ダーク） */
+.cache-manager-summary,
+.cache-manager-empty,
+.cache-manager-note {
+	color: #b8ccd4;
+}
+
+.cache-manager-count {
+	color: #dbe8ed;
+}
+
+.cache-manager-item {
+	background: rgba(20, 30, 26, 0.5);
+	border-color: #2a3a2e;
+}
+
+.cache-manager-kind {
+	background: rgba(120, 200, 160, 0.12);
+	color: #8fd6ae;
+}
+
+.cache-manager-confirm {
+	background: rgba(198, 40, 40, 0.12);
+	border-color: rgba(198, 40, 40, 0.4);
+}
+
+.cache-manager-preview-error {
+	color: #ff8a80;
+}

@@ -2,7 +2,9 @@
 declare(strict_types=1);
 
 /**
- * トップページ（V1 src/router/Home.php の HTML を移植）
+ * トップページ（未ログイン向け。V1 src/router/Home.php の HTML を移植）
+ *
+ * ログイン中は HomeController が pages/home-member.php を描画する（パスは同じ /）。
  *
  * @var array<string,mixed>|null $topic 今日のトピック（CONTRACT §6.0 stationTile）
  * @var array<int,array<string,mixed>> $notices 最新3件（CONTRACT §6.0 noticeItem）
@@ -37,62 +39,5 @@ $notices = is_array($notices ?? null) ? $notices : [];
 				<h3>アカウントになるとできること</h3>
 				<p>「ハイウェイラジオ 情報まとめ」のアカウントサービスに関する説明、概要。</p>
 			</a>
-			<h2>その他</h2>
-			<div class="tile-container">
-				<a href="<?= e($base . '/app/windows') ?>" class="tile">
-					<h3><?= ti_icon('brand-windows') ?> Windows アプリの入手</h3>
-					<p>ダウンロードページ</p>
-				</a>
-				<a href="<?= e($base . '/web/numbering') ?>" class="tile">
-					<h3>ナンバリングジェネレーター</h3>
-					<p>国道、都道府県道、高速道路のナンバリングを生成</p>
-				</a>
-				<a href="<?= e($base . '/discord') ?>" class="tile">
-					<h3><?= ti_icon('brand-discord') ?> Discord</h3>
-					<p>鯖に入りたい？ここから！<br>雑談でもなんでも～</p>
-				</a>
-				<a href="https://twitter.com/highway_1620" target="_blank" rel="noopener noreferrer" class="tile">
-					<h3><?= ti_icon('brand-twitter') ?> Twitter</h3>
-					<p><strong>公式アカウント</strong>です。</p>
-				</a>
-				<a href="<?= e($base . '/app/mobile/') ?>" target="_blank" rel="noopener noreferrer" class="tile">
-					<h3><?= ti_icon('map-2') ?> ハイウェイラジオ 受信マップ</h3>
-					<p>スマホ向けPWA。GPS計測・現在地周辺の受信区間・オフライン対応</p>
-				</a>
-			</div>
-			<h2>情報板</h2>
-			<small>どれもフルカラー対応ですが、3色縛りもしているときもあります。</small>
-			<div class="tile-container">
-				<div class="tile">
-					<h2>更新情報（自動）</h2>
-					<div class="image-stack" data-id="info-1">
-						<img src="<?= e(static_url('data/img/C2-info-1.svg')) ?>" alt="背景" class="background">
-						<div class="text-overlay">&nbsp;</div>
-						<div class="text-overlay-2">&nbsp;</div>
-					</div>
-				</div>
-				<div class="tile">
-					<h2>ニュース・障害情報</h2>
-					<div class="image-stack" data-id="info-2">
-						<img src="<?= e(static_url('data/img/C2-info-1.svg')) ?>" alt="背景" class="background">
-						<div class="text-overlay">&nbsp;</div>
-						<div class="text-overlay-2">&nbsp;</div>
-					</div>
-				</div>
-				<div class="tile">
-					<h2>注意事項</h2>
-					<div class="image-stack" data-id="info-3">
-						<img src="<?= e(static_url('data/img/C2-info-1.svg')) ?>" alt="背景" class="background">
-						<div class="text-overlay">&nbsp;</div>
-						<div class="text-overlay-2">&nbsp;</div>
-					</div>
-				</div>
-				<div class="tile">
-					<h2>その他</h2>
-					<div class="image-stack" data-id="info-4">
-						<img src="<?= e(static_url('data/img/C2-info-1.svg')) ?>" alt="背景" class="background">
-						<div class="text-overlay">&nbsp;</div>
-						<div class="text-overlay-2">&nbsp;</div>
-					</div>
-				</div>
-			</div>
+<?= partial('components/home-other-links') ?>
+<?= partial('components/home-info-board') ?>

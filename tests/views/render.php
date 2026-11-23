@@ -38,6 +38,7 @@ foreach ([
 	'docs.show' => '/docs/{title}',
 	'detail' => '/detail/{id}',
 	'notice' => '/notice',
+	'notice.show' => '/notice/{id}',
 	'terms' => '/terms',
 	'privacy' => '/privacy',
 	'version' => '/version',
@@ -49,6 +50,18 @@ foreach ([
 	'api.act.img' => '/api/act/img',
 	'user' => '/user/{user_id}',
 	'gps' => '/gps/{id}',
+	'account' => '/account',
+	'account.survey' => '/account/survey',
+	'account.check' => '/account/check',
+	'account.docs' => '/account/docs',
+	'account.notice' => '/account/notice',
+	'account.point' => '/account/point',
+	'account.info.favorites' => '/account/info/favorites',
+	'account.info.notifications' => '/account/info/notifications',
+	'account.info.graph' => '/account/info/graph',
+	'account.admin' => '/account/admin',
+	'account.survey.add' => '/account/survey/add',
+	'account.check.add' => '/account/check/add',
 ] as $routeName => $routePath) {
 	$named[$routeName] = ['path' => $routePath];
 }
@@ -154,7 +167,7 @@ $noticeItem = [
 	'title' => 'メンテナンスのお知らせ',
 	'type_label' => 'メンテナンス',
 	'date' => '2026/11/01',
-	'url' => '/notice',
+	'url' => '/notice/n-1',
 ];
 
 $prefTile = [
@@ -314,6 +327,102 @@ renderCase('home', 'pages/home', '/', [
 	'id="loading"',
 	'class="page-fade"',
 	asset('docs.css') . '" data-turbo-track',
+]);
+
+$memberRecentStation = [
+	'id' => '019e8391-cc0e-73f8-a46a-976f180edf17',
+	'name' => '市川',
+	'road_code' => 'E14',
+	'road_name' => '京葉道路',
+	'status' => 0,
+	'status_text' => '運用中',
+	'url' => '/detail/E14-%E5%B8%82%E5%B7%9D',
+	'numbering_url' => '/api/web/numbering?number=E14',
+	'updated_at' => '2026/11/22',
+	'favorite_count' => 2,
+	'survey_count' => 1,
+	'img_count' => 3,
+	'audio_count' => 0,
+];
+
+renderCase('home-member', 'pages/home-member', '/', [
+	'title' => 'Top',
+	'topic' => $stationTile,
+	'recent_surveys' => [[
+		'id' => '019dfd72-89d7-7013-a6c3-63a72bf3da76',
+		'station_name' => '市川',
+		'road_code' => 'E14',
+		'road_name' => '京葉道路',
+		'status' => 0,
+		'status_text' => '運用中',
+		'url' => '/detail/E14-%E5%B8%82%E5%B7%9D',
+		'numbering_url' => '/api/web/numbering?number=E14',
+		'thumbnail_url' => 'https://img.highwayradio.f5.si/019dfd72-89d7-7013-a6c3-63a72bf3da76/sample-1.avif',
+		'user' => [
+			'user_id' => 'yu-',
+			'name' => 'テストユーザー',
+			'hidden' => false,
+			'img_url' => '/api/act/img?id=yu-',
+			'user_url' => '/user/yu-',
+		],
+		'date' => '2026/03/14',
+		'memo' => 'テスト用の現地調査メモです。',
+		'img_count' => 1,
+		'audio_count' => 0,
+	]],
+	'recent_stations' => [$memberRecentStation],
+	'popular_stations' => [['rank' => 1] + $memberRecentStation],
+	'notices' => [$noticeItem],
+], [
+	'<h1>Top</h1>',
+	'class="member-top"',
+	'新規調査',
+	'データを作成',
+	'href="/account/survey/add"',
+	'href="/account/check/add"',
+	'class="member-top-nav-item is-active" data-section="updates-survey"',
+	'data-section="updates-station"',
+	'data-section="popular"',
+	'data-section="topic"',
+	'data-section="news"',
+	'data-section="info-board"',
+	'data-section="other-links"',
+	'>今日のトピック</a>',
+	'>情報板</a>',
+	'>その他</a>',
+	'placeholder="局名・路線名・ナンバリングで検索"',
+	'action="/search"',
+	'<h2>更新情報</h2>',
+	'<h3>現地調査</h3>',
+	'<h3>放送局</h3>',
+	'市川局',
+	'class="member-survey-card"',
+	'class="member-survey-photo"',
+	'京葉道路 ・ 2026/03/14',
+	'class="member-survey-station"',
+	'class="member-survey-user-name">テストユーザー</span>',
+	'class="member-survey-counts"',
+	'class="member-station-stats"',
+	'2026/11/22',
+	'<h2>人気局</h2>',
+	'お気に入り数・現地調査数をもとにしたランキングです。',
+	'class="member-popular-rank">1</span>',
+	'<h2>ニュース</h2>',
+	'notice-item',
+	'メンテナンスのお知らせ',
+	'すべて見る',
+	'<h2>今日のトピック！</h2>',
+	'class="badge status-0"',
+	'<h2>情報板</h2>',
+	'C2-info-1.svg',
+	'<h2>その他</h2>',
+	'Windows アプリの入手',
+	'id="back-to-top"',
+	'id="modal-terms"',
+], [
+	'マイメニュー',
+	'あなたの活動',
+	'アカウントになるとできること',
 ]);
 
 renderCase('about-site', 'pages/about-site', '/about-site', [
@@ -868,14 +977,67 @@ renderCase('user-surveys-hidden', 'pages/user', '/user/yu-', [
 
 renderCase('notice', 'pages/notice', '/notice', [
 	'title' => 'お知らせ',
-	'notices' => [
-		['id' => 'n-1', 'title' => 'メンテナンスのお知らせ', 'type_label' => 'メンテナンス', 'date' => '2026/11/01', 'html' => '<p>11/2 2:00-4:00 にメンテナンスを行います。</p>'],
-	],
+	'notices' => [$noticeItem],
 ], [
 	'<h1>お知らせ</h1>',
-	'class="notice-display"',
+	'class="notice-display notice-list"',
 	'メンテナンスのお知らせ',
+	'href="/notice/n-1"',
+	'class="notice-item"',
+], [
 	'11/2 2:00-4:00',
+]);
+
+renderCase('notice-show', 'pages/notice-show', '/notice/n-1', [
+	'title' => 'メンテナンスのお知らせ',
+	'notice' => [
+		'id' => 'n-1',
+		'title' => 'メンテナンスのお知らせ',
+		'type_label' => 'メンテナンス',
+		'for_label' => '一般公開',
+		'date' => '2026/11/01 12:00',
+		'html' => '<p>11/2 2:00-4:00 にメンテナンスを行います。</p>',
+	],
+	'back_url' => '/notice',
+	'back_label' => 'お知らせ一覧へ戻る',
+], [
+	'<h1>メンテナンスのお知らせ</h1>',
+	'class="notice-detail"',
+	'一般公開',
+	'11/2 2:00-4:00',
+	'href="/notice"',
+	'お知らせ一覧へ戻る',
+], []);
+
+renderCase('notice-admin', 'pages/account/notice-admin/index', '/account/notice/admin', [
+	'title' => 'お知らせ管理',
+	'add_url' => '/account/notice/admin/add',
+	'rows' => [
+		[
+			'id' => 'n-1',
+			'type_label' => 'お知らせ',
+			'for_html' => '<span class="badge status-0">一般公開</span>',
+			'title' => '自分のお知らせ',
+			'updated_at' => '2026/11/23 10:00',
+			'edit_url' => '/account/notice/admin/edit?id=n-1',
+			'can_delete' => true,
+		],
+		[
+			'id' => 'n-2',
+			'type_label' => 'お知らせ',
+			'for_html' => '<span class="badge data--1">アカウント</span>',
+			'title' => '他人のお知らせ',
+			'updated_at' => '2026/11/22 10:00',
+			'edit_url' => '/account/notice/admin/edit?id=n-2',
+			'can_delete' => false,
+		],
+	],
+], [
+	'お知らせ管理',
+	'data-btn="delete-notice"',
+	'作成者のみ削除できます',
+	'自分のお知らせ',
+	'他人のお知らせ',
 ], []);
 
 renderCase('legal', 'pages/static/legal', '/terms', [

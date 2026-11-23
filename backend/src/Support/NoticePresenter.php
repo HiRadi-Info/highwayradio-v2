@@ -25,14 +25,14 @@ final class NoticePresenter
 	public static function items(array $rows): array
 	{
 		$items = [];
-		$noticeUrl = url('notice');
 		foreach ($rows as $row) {
+			$id = (string) ($row['id'] ?? '');
 			$items[] = [
-				'id' => (string) ($row['id'] ?? ''),
+				'id' => $id,
 				'title' => (string) ($row['title'] ?? ''),
 				'type_label' => self::TYPE_LABELS[(string) ($row['type'] ?? '')] ?? 'お知らせ',
 				'date' => Dates::format($row['updated_at'] ?? null),
-				'url' => $noticeUrl,
+				'url' => $id !== '' ? url('notice.show', ['id' => $id]) : url('notice'),
 			];
 		}
 		return $items;

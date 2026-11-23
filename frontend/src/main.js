@@ -341,10 +341,334 @@ function openSettingsMenu(anchor) {
 			<span>ダークモード</span>
 		</div>
 		<hr>
+		<button class="btn yellow" data-btn="cache-manager">${tiIcon("database")} キャッシュ管理</button>
 		<button class="btn red" data-btn="remove-latlng">${tiIcon("trash")} 地図移動データの削除</button>
 		${isDevelop ? /* html */ `<button class="btn light" data-btn="show-modal-warning">利用上の注意</button>` : ""}
 		<pre>${escHtml(siteVersionLabel())}</pre>
 	`);
+}
+
+/* 
+   設定: キャッシュ管理
+   Service Worker（public_html/sw.js）が保存した画像・音声の一覧を表示し、
+   プレビュー・個別削除・全削除を行う。
+*/
+
+const MEDIA_CACHE_TIMEOUT = 15000;
+let cacheManagerState = null;
+
+/** バイト数を読みやすい単位にする。 */
+function formatCacheSize(bytes) {
+	if (!Number.isFinite(bytes) || bytes <= 0) return "";
+	if (bytes < 1024) return bytes + " B";
+	if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+	if (bytes < 1024 * 1024 * 1024) return (bytes / 1024 / 1024).toFixed(1) + " MB";
+	return (bytes / 1024 / 1024 / 1024).toFixed(1) + " GB";
+}
+
+/** メディアキャッシュ用 Service Worker を登録する（初回のみ）。 */
+let mediaCacheWorkerRegistered = false;
+function registerMediaCacheWorker() {
+	if (mediaCacheWorkerRegistered) return;
+	if (!("serviceWorker" in navigator)) return;
+	if (location.protocol !== "http:" && location.protocol !== "https:") return;
+	mediaCacheWorkerRegistered = true;
+
+	// 初回インストール時の controllerchange(clients.claim 由来)は通知しない
+	let isFirstInstall = !navigator.serviceWorker.controller;
+	let updateNotified = false;
+
+	navigator.serviceWorker.addEventListener("controllerchange", () => {
+		if (isFirstInstall) {
+			isFirstInstall = false;
+			return;
+		}
+		if (updateNotified) return;
+		updateNotified = true;
+		showAlert("Service Workerが更新されました。ページを再読み込みすると最新の状態になります。","info");
+	});
+
+	navigator.serviceWorker
+		.register(base + "/sw.js", { scope: base + "/", updateViaCache: "none" })
+		.then((registration) => {
+			const checkUpdate = () => registration.update().catch(() => {});
+
+			// 開きっぱなしのタブ対策：1時間ごと + タブに戻ってきたときに確認
+			setInterval(checkUpdate, 60 * 60 * 1000);
+			document.addEventListener("visibilitychange", () => {
+				if (document.visibilityState === "visible") checkUpdate();
+			});
+		})
+		.catch((error) => {
+			// 登録できない環境（プライベートモード等）でもサイト自体は動作させる
+			console.warn("[cache] Service Worker を登録できませんでした", error);
+		});
+}
+
+/** 現在有効なメディアキャッシュ用 Service Worker（未登録なら登録して待つ）。 */
+async function mediaCacheWorker() {
+	if (!("serviceWorker" in navigator)) return null;
+	let registration = null;
+	try {
+		registration = await navigator.serviceWorker.getRegistration(base + "/");
+	} catch (error) {
+		registration = null;
+	}
+	if (!registration) {
+		registerMediaCacheWorker();
+		registration = await Promise.race([
+			navigator.serviceWorker.ready,
+			new Promise((resolve) => window.setTimeout(() => resolve(null), 5000)),
+		]);
+	}
+	if (!registration) return null;
+	return registration.active ?? registration.waiting ?? null;
+}
+
+/** Service Worker へ要求を送り、MessageChannel で応答を受け取る。 */
+async function mediaCacheRequest(type, payload = {}) {
+	const worker = await mediaCacheWorker();
+	if (!worker) throw new Error("service worker is not active");
+	return new Promise((resolve, reject) => {
+		const channel = new MessageChannel();
+		const timer = window.setTimeout(() => {
+			channel.port1.close();
+			reject(new Error("service worker response timeout"));
+		}, MEDIA_CACHE_TIMEOUT);
+		channel.port1.onmessage = (event) => {
+			window.clearTimeout(timer);
+			channel.port1.close();
+			resolve(event.data);
+		};
+		try {
+			worker.postMessage(Object.assign({ type }, payload), [channel.port2]);
+		} catch (error) {
+			window.clearTimeout(timer);
+			reject(error);
+		}
+	});
+}
+
+function cacheManagerFileName(url) {
+	try {
+		const parsed = new URL(url);
+		const segments = parsed.pathname.split("/").filter(Boolean);
+		const name = segments.length > 0 ? decodeURIComponent(segments[segments.length - 1]) : "";
+		return name !== "" ? name : parsed.host;
+	} catch (error) {
+		return String(url);
+	}
+}
+
+function cacheManagerItemHtml(item, index) {
+	const kind = item.kind === "audio" ? "audio" : "image";
+	const kindLabel = kind === "audio" ? "音声" : "画像";
+	const icon = tiIcon(kind === "audio" ? "file-music" : "photo");
+	const meta = [];
+	if (item.host) meta.push(item.host);
+	const sizeText = formatCacheSize(Number(item.size));
+	if (sizeText !== "") meta.push(sizeText);
+	const metaText = meta.length > 0 ? kindLabel + " ・ " + meta.join(" ・ ") : kindLabel;
+	const lines = [];
+	lines.push('<div class="cache-manager-item" data-cache-index="' + index + '">');
+	lines.push('<span class="cache-manager-kind">' + icon + "</span>");
+	lines.push('<div class="cache-manager-info">');
+	lines.push('<span class="cache-manager-name" title="' + escHtml(item.url) + '">' + escHtml(item.name) + "</span>");
+	lines.push('<span class="cache-manager-meta">' + escHtml(metaText) + "</span>");
+	lines.push('<div class="cache-manager-preview" hidden></div>');
+	lines.push("</div>");
+	lines.push('<div class="cache-manager-actions">');
+	lines.push('<button type="button" class="btn light small" data-cache-action="preview" data-cache-index="' + index + '"><span data-cache-preview-label>' + tiIcon("eye") + " プレビュー</span></button>");
+	lines.push('<button type="button" class="btn red small" data-cache-action="delete" data-cache-index="' + index + '">' + tiIcon("trash") + " 削除</button>");
+	lines.push("</div>");
+	lines.push("</div>");
+	return lines.join("");
+}
+
+function cacheManagerBodyHtml(state) {
+	const items = Array.isArray(state?.items) ? state.items : [];
+	let totalSize = 0;
+	items.forEach((item) => {
+		const size = Number(item.size);
+		if (Number.isFinite(size) && size > 0) totalSize += size;
+	});
+	const rows = items.map(cacheManagerItemHtml).join("");
+	const lines = [];
+	lines.push('<div class="cache-manager">');
+	lines.push('<div class="cache-manager-summary"><span class="cache-manager-count">' + items.length + " 件</span>" + (totalSize > 0 ? '<span class="cache-manager-total">合計 ' + escHtml(formatCacheSize(totalSize)) + "</span>" : "") + "</div>");
+	lines.push('<div class="cache-manager-toolbar">');
+	lines.push('<button type="button" class="btn red small" data-cache-action="clear"' + (items.length === 0 ? " disabled" : "") + ">" + tiIcon("trash") + " すべて削除</button>");
+	lines.push('<button type="button" class="btn light small" data-cache-action="reload">' + tiIcon("refresh") + " 更新</button>");
+	lines.push("</div>");
+	lines.push('<div class="cache-manager-confirm" hidden><span>キャッシュしたファイルをすべて削除しますか？</span><button type="button" class="btn red small" data-cache-action="clear-confirm">' + tiIcon("trash") + ' 削除する</button><button type="button" class="btn light small" data-cache-action="clear-cancel">キャンセル</button></div>');
+	if (items.length === 0) {
+		lines.push('<div class="cache-manager-empty">' + tiIcon("database") + " キャッシュされたファイルはありません。</div>");
+	} else {
+		lines.push('<div class="cache-manager-list">' + rows + "</div>");
+	}
+	lines.push('<p class="cache-manager-note">' + tiIcon("info-circle") + " 画像と音声は表示・再生したときに自動でキャッシュされます。削除したファイルは次回の表示・再生時に再取得します。</p>");
+	lines.push("</div>");
+	return lines.join("");
+}
+
+function cacheManagerPreviewNode(item) {
+	let parsed;
+	try {
+		parsed = new URL(item.url);
+	} catch (error) {
+		return null;
+	}
+	if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+
+	const wrap = document.createElement("div");
+	wrap.className = "cache-manager-preview-inner";
+	if (item.kind === "audio") {
+		const audio = document.createElement("audio");
+		audio.controls = true;
+		audio.preload = "metadata";
+		audio.className = "cache-manager-audio";
+		audio.src = parsed.href;
+		wrap.appendChild(audio);
+	} else {
+		const image = document.createElement("img");
+		image.className = "cache-manager-image";
+		image.loading = "lazy";
+		image.alt = String(item.name ?? "");
+		image.src = parsed.href;
+		image.addEventListener("error", () => {
+			wrap.textContent = "プレビューを表示できませんでした。";
+			wrap.classList.add("cache-manager-preview-error");
+		});
+		wrap.appendChild(image);
+	}
+	return wrap;
+}
+
+/** モーダルを開いてキャッシュ一覧を表示する。 */
+async function openCacheManager() {
+	closeMenuPopover();
+
+	if (!("serviceWorker" in navigator) || !("caches" in window)) {
+		showAlert("この環境ではキャッシュ管理を利用できません", "error");
+		return;
+	}
+
+	modalControl(true, "キャッシュ管理", '<p class="cache-manager-loading">' + tiIcon("loader") + " キャッシュ情報を読み込んでいます…</p>", true, true);
+	cacheManagerState = { items: [] };
+
+	let result = null;
+	try {
+		result = await mediaCacheRequest("CACHE_LIST");
+	} catch (error) {
+		console.warn("[cache] キャッシュ一覧の取得に失敗しました", error);
+	}
+
+	if (!result || result.type !== "CACHE_LIST_RESULT") {
+		cacheManagerState = null;
+		modalControl(true, "キャッシュ管理", '<div class="alert2 warning">' + tiIcon("alert-triangle") + " キャッシュ情報を取得できませんでした。Service Worker の準備ができていない可能性があります。ページを再読み込みしてからもう一度お試しください。</div>", false, true);
+		return;
+	}
+
+	cacheManagerState = { items: Array.isArray(result.items) ? result.items : [] };
+	modalControl(true, "キャッシュ管理", cacheManagerBodyHtml(cacheManagerState), false, true);
+}
+
+/** 一覧を再描画する。 */
+function renderCacheManager() {
+	if (!cacheManagerState) return;
+	modalControl(true, "キャッシュ管理", cacheManagerBodyHtml(cacheManagerState), false, true);
+}
+
+/** モーダル内のボタン操作を処理する。 */
+async function handleCacheManagerAction(action, button) {
+	const state = cacheManagerState;
+	if (!state) return;
+	const index = Number(button.dataset.cacheIndex ?? "-1");
+
+	if (action === "reload") {
+		openCacheManager();
+		return;
+	}
+
+	if (action === "clear") {
+		const box = document.querySelector(".cache-manager-confirm");
+		if (box) box.hidden = false;
+		return;
+	}
+
+	if (action === "clear-cancel") {
+		const box = document.querySelector(".cache-manager-confirm");
+		if (box) box.hidden = true;
+		return;
+	}
+
+	if (action === "clear-confirm") {
+		const box = document.querySelector(".cache-manager-confirm");
+		box?.querySelectorAll("button").forEach((el) => { el.disabled = true; });
+		try {
+			const result = await mediaCacheRequest("CACHE_CLEAR");
+			if (!result || result.ok !== true) throw new Error("clear failed");
+			state.items = [];
+			renderCacheManager();
+			showAlert("キャッシュをすべて削除しました", "success", true);
+		} catch (error) {
+			console.warn("[cache] キャッシュの削除に失敗しました", error);
+			showAlert("キャッシュを削除できませんでした", "error");
+			if (box) box.hidden = true;
+			renderCacheManager();
+		}
+		return;
+	}
+
+	const item = state.items[index];
+	if (!item) return;
+
+	if (action === "preview") {
+		const itemEl = document.querySelector('.cache-manager-item[data-cache-index="' + index + '"]');
+		const preview = itemEl?.querySelector(".cache-manager-preview");
+		const label = button.querySelector("[data-cache-preview-label]");
+		if (!preview) return;
+
+		// ほかのプレビューは閉じる
+		document.querySelectorAll(".cache-manager-item").forEach((el) => {
+			if (el === itemEl) return;
+			const other = el.querySelector(".cache-manager-preview");
+			if (other) {
+				other.hidden = true;
+				other.innerHTML = "";
+			}
+			const otherLabel = el.querySelector("[data-cache-preview-label]");
+			if (otherLabel) otherLabel.innerHTML = tiIcon("eye") + " プレビュー";
+		});
+
+		if (preview.hidden) {
+			preview.innerHTML = "";
+			const node = cacheManagerPreviewNode(item);
+			if (node) preview.appendChild(node);
+			preview.hidden = false;
+			if (label) label.innerHTML = tiIcon("x") + " 閉じる";
+		} else {
+			preview.hidden = true;
+			preview.innerHTML = "";
+			if (label) label.innerHTML = tiIcon("eye") + " プレビュー";
+		}
+		return;
+	}
+
+	if (action === "delete") {
+		button.disabled = true;
+		try {
+			const result = await mediaCacheRequest("CACHE_DELETE", { url: item.url });
+			if (!result || result.ok !== true) throw new Error("delete failed");
+			state.items = state.items.filter((_, i) => i !== index);
+			renderCacheManager();
+			showAlert("キャッシュを削除しました", "success", true);
+		} catch (error) {
+			console.warn("[cache] キャッシュの削除に失敗しました", error);
+			showAlert("キャッシュを削除できませんでした", "error");
+			button.disabled = false;
+		}
+	}
 }
 
 /* 
@@ -2243,9 +2567,9 @@ function initApiDocs() {
 }
 
 /*
-   お知らせ（アカウント - お知らせ / Top のお知らせカード）
-   V1 js/main.js の typeNotice / noticeDetail / noticeList / [data-notice-open] を移植。
-   /api/notice は一覧 {status,notice:[...]} / 1件 {status,notice:{...,content}} を返す。
+   お知らせ（アカウント - お知らせ）
+   V1 js/main.js の typeNotice / noticeList を移植。
+   /api/notice の一覧を描画し、各項目は専用ページ /notice/{id} へリンクする。
 */
 
 /** V1 typeNotice 相当。お知らせの種類ラベル。 */
@@ -2256,54 +2580,6 @@ function noticeTypeLabel(type) {
 		case "issue": return "データ問題";
 		case "alert": return "緊急連絡";
 		default: return "不明";
-	}
-}
-
-/**
- * V1 と同じ詳細ビュー（タイトル・本文はサーバー側でエスケープ/HTML整形済み）。
- * 本文は /api/notice?id= の html（サニタイズ済み表示 HTML）を優先し、
- * 無い場合は旧来どおり content をエスケープして表示する。
- */
-function noticeDetailHtml(notice) {
-	const bodyHtml = notice?.html ?? escHtml(notice?.content ?? "");
-	return /* html */ `
-		<h2>${String(notice?.title ?? "")}</h2>
-		<small>種類: ${escHtml(noticeTypeLabel(notice?.type))}<br>更新日時: ${escHtml(notice?.updated_at ?? "")}</small>
-		<hr>
-		<div class="notice-body">${bodyHtml}</div>
-	`;
-}
-
-/** お知らせ1件を .notice-display に表示する（V1 noticeDetail 相当）。 */
-async function noticeDetail(displayEl, id, signal) {
-	const forValue = displayEl.dataset.for ?? "act";
-	try {
-		const response = await fetch(`${base}/api/notice?id=${encodeURIComponent(id)}&for=${encodeURIComponent(forValue)}`, {
-			headers: { Accept: "application/json" },
-			cache: "no-store",
-			signal,
-		});
-		const data = await response.json().catch(() => null);
-		if (!response.ok) {
-			showAlert("お知らせの取得に失敗しました。", "error");
-			return;
-		}
-		if (!displayEl.isConnected) return;
-		if (!data?.notice) {
-			displayEl.innerHTML = "お知らせはありません。";
-			return;
-		}
-		displayEl.innerHTML = /* html */ `
-			<button class="notice-back btn light">${tiIcon("arrow-left")} 一覧へ戻る</button>
-			${noticeDetailHtml(data.notice)}
-		`;
-		displayEl.querySelector(".notice-back")?.addEventListener("click", () => {
-			noticeList(displayEl, signal);
-		});
-	} catch (error) {
-		if (error?.name === "AbortError") return;
-		console.error(error);
-		showAlert("通信エラーが発生しました。", "error");
 	}
 }
 
@@ -2327,21 +2603,18 @@ async function noticeList(displayEl, signal) {
 			return;
 		}
 
-		// V1 と同じ .notice-item.notice-{type}[data-id] で描画する
-		displayEl.innerHTML = notices.map((notice) => /* html */ `
-			<div class="notice-item notice-${escHtml(notice?.type ?? "")}" data-id="${escHtml(notice?.id ?? "")}">
-				<h3>${String(notice?.title ?? "")}</h3>
-				<p>${escHtml(noticeTypeLabel(notice?.type))}</p>
-				<small>${escHtml(notice?.updated_at ?? "")}</small>
-			</div>
-		`).join("");
-
-		displayEl.querySelectorAll(".notice-item").forEach((item) => {
-			item.addEventListener("click", () => {
-				const id = item.dataset.id;
-				if (id) noticeDetail(displayEl, id, signal);
-			});
-		});
+		// 各お知らせは専用ページ /notice/{id} へのリンクとして描画する
+		displayEl.innerHTML = notices.map((notice) => {
+			const id = String(notice?.id ?? "");
+			const href = id !== "" ? `${base}/notice/${encodeURIComponent(id)}` : `${base}/notice`;
+			return /* html */ `
+				<a class="notice-item notice-${escHtml(notice?.type ?? "")}" href="${href}" data-id="${escHtml(id)}">
+					<h3>${String(notice?.title ?? "")}</h3>
+					<p>${escHtml(noticeTypeLabel(notice?.type))}</p>
+					<small>${escHtml(notice?.updated_at ?? "")}</small>
+				</a>
+			`;
+		}).join("");
 	} catch (error) {
 		if (error?.name === "AbortError") return;
 		console.error(error);
@@ -2357,31 +2630,11 @@ async function noticeList(displayEl, signal) {
 function initNoticeDisplay() {
 	const displayEl = document.querySelector(".notice-display");
 	if (!displayEl) return;
-	// V2 の /notice は SSR で本文まで出しているため、描画済みなら上書きしない（CONTRACT §6.9）
+	// /notice は SSR で一覧を出しているため、描画済みなら上書きしない（CONTRACT §6.9）
 	if (displayEl.querySelector(".notice-item")) return;
 	const controller = new AbortController();
 	pageCleanups.push(() => controller.abort());
 	noticeList(displayEl, controller.signal);
-}
-
-/** Top のお知らせカード（[data-notice-open]）をモーダルで表示する（V1 359-380）。 */
-async function openNoticeModal(id) {
-	if (!id) return;
-	try {
-		const response = await fetch(`${base}/api/notice?id=${encodeURIComponent(id)}&for=normal`, {
-			headers: { Accept: "application/json" },
-			cache: "no-store",
-		});
-		const data = await response.json().catch(() => null);
-		if (!response.ok || !data?.notice) {
-			showAlert("お知らせの取得に失敗しました。", "error");
-			return;
-		}
-		modalControl(true, "お知らせ", /* html */ noticeDetailHtml(data.notice));
-	} catch (error) {
-		console.error(error);
-		showAlert("通信エラーが発生しました。", "error");
-	}
 }
 
 /*
@@ -2795,6 +3048,54 @@ function initModal() {
 	});
 }
 
+/**
+ * ログイン中トップの左サイドバー（現地調査 / 放送局 / 人気 / ニュース）を
+ * 右メインのスクロール位置に合わせてハイライトする。
+ */
+function initMemberTopNav() {
+	const nav = document.querySelector(".member-top-nav");
+	if (!nav) return;
+
+	const links = Array.from(nav.querySelectorAll("[data-section]"));
+	const sections = links
+		.map((link) => document.getElementById(link.dataset.section || ""))
+		.filter((section) => section instanceof HTMLElement);
+	if (links.length === 0 || sections.length === 0) return;
+
+	let ticking = false;
+	const update = () => {
+		ticking = false;
+		const offset = 180;
+		let active = sections[0];
+		for (const section of sections) {
+			if (section.getBoundingClientRect().top <= offset) {
+				active = section;
+			}
+		}
+		const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+		if (atBottom) {
+			active = sections[sections.length - 1];
+		}
+		for (const link of links) {
+			link.classList.toggle("is-active", link.dataset.section === active.id);
+		}
+	};
+
+	const onScroll = () => {
+		if (ticking) return;
+		ticking = true;
+		window.requestAnimationFrame(update);
+	};
+
+	window.addEventListener("scroll", onScroll, { passive: true });
+	window.addEventListener("resize", onScroll);
+	pageCleanups.push(() => {
+		window.removeEventListener("scroll", onScroll);
+		window.removeEventListener("resize", onScroll);
+	});
+	update();
+}
+
 function initPage() {
 	const body = document.body;
 	if (!body || initializedBody === body) return;
@@ -2809,6 +3110,7 @@ function initPage() {
 	initHamburger();
 	initBackToTop();
 	initModal();
+	registerMediaCacheWorker();
 	ensureImageOverlay();
 	initMapPage();
 	initDetailMap();
@@ -2818,6 +3120,7 @@ function initPage() {
 	initInfoPanels();
 	initFavoriteTiles();
 	initNotificationList();
+	initMemberTopNav();
 	initSurveyTabs();
 	initHistoryTabs();
 	initNumberingGenerator();
@@ -2945,11 +3248,26 @@ document.addEventListener("click", (event) => {
 	const target = event.target;
 	if (!(target instanceof Element)) return;
 
+	// 設定: キャッシュ管理（モーダル内の一覧・プレビュー・削除）
+	const cacheActionButton = target.closest("[data-cache-action]");
+	if (cacheActionButton && cacheManagerState) {
+		event.preventDefault();
+		event.stopPropagation();
+		handleCacheManagerAction(cacheActionButton.dataset.cacheAction ?? "", cacheActionButton);
+		return;
+	}
+
 	// 設定メニュー（ダークモード切替・地図移動データ削除）
 	const settingButton = target.closest('[data-btn="settingMenu"]');
 	if (settingButton) {
 		event.preventDefault();
 		openSettingsMenu(settingButton);
+		document.querySelector('[data-btn="cache-manager"]')?.addEventListener("click", (event) => {
+			// モーダルを開くのでポップオーバーは閉じる
+			event.preventDefault();
+			event.stopPropagation();
+			openCacheManager();
+		});
 		document.querySelector('[data-btn="remove-latlng"]')?.addEventListener("click", async (event) => {
 			// モーダル内で body を書き換えるため、イベントが背景クリック判定へ届いて閉じるのを防ぐ
 			event.preventDefault();
@@ -2980,14 +3298,6 @@ document.addEventListener("click", (event) => {
 	if (accountButton) {
 		event.preventDefault();
 		openAccountMenu(accountButton);
-		return;
-	}
-
-	// お知らせカード（Top の [data-notice-open]）: モーダルでお知らせ本文を表示
-	const noticeCard = target.closest("[data-notice-open]");
-	if (noticeCard) {
-		event.preventDefault();
-		openNoticeModal(noticeCard.dataset.noticeOpen ?? "");
 		return;
 	}
 

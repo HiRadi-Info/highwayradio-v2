@@ -187,15 +187,30 @@ final class DetailRepository
 	}
 
 	/**
-	 * 更新が新しい現地調査（サイドバー「現地調査更新」用）。
+	 * 更新が新しい現地調査（サイドバー「現地調査更新」・トップの更新情報用）。
 	 *
 	 * @return list<array<string,mixed>>
 	 */
 	public static function latestSurveys(int $limit = 5): array
 	{
 		$limit = max(1, min(50, $limit));
-		$sql = 'SELECT id, map, date, memo, updated_at FROM detail ORDER BY updated_at DESC LIMIT ' . $limit;
+		$sql = 'SELECT id, map, user, date, img, audio, memo, updated_at FROM detail ORDER BY updated_at DESC LIMIT ' . $limit;
 		$rows = Database::detail()->query($sql)->fetchAll();
 		return is_array($rows) ? $rows : [];
+	}
+
+	/**
+	 * 局ごとの現地調査件数（map ID => 件数。人気局ランキング用）。
+	 *
+	 * @return array<string,int>
+	 */
+	public static function surveyCounts(): array
+	{
+		$rows = Database::detail()->query('SELECT map, COUNT(*) AS c FROM detail GROUP BY map')->fetchAll();
+		$counts = [];
+		foreach ($rows as $row) {
+			$counts[(string) $row['map']] = (int) $row['c'];
+		}
+		return $counts;
 	}
 }

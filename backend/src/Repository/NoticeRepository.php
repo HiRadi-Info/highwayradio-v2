@@ -53,6 +53,22 @@ final class NoticeRepository
 	}
 
 	/**
+	 * ID で1件取得する（公開範囲を問わない。呼び出し側で for を判定する）。
+	 *
+	 * @return array<string,mixed>|null
+	 */
+	public static function findAnyById(string $id): ?array
+	{
+		if ($id === '') {
+			return null;
+		}
+		$stmt = Database::notice()->prepare('SELECT * FROM list WHERE id = ? LIMIT 1');
+		$stmt->execute([$id]);
+		$row = $stmt->fetch();
+		return is_array($row) ? $row : null;
+	}
+
+	/**
 	 * /api/notice 用の一覧（V1 src/router/Api/Notice.php 相当）。
 	 * title は V1 と同じく htmlspecialchars 済みで返す。
 	 *

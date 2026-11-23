@@ -17,13 +17,15 @@ final class NoticeAdminRepository
 	/**
 	 * お知らせ一覧（V1 Admin.php default。最新50件）。
 	 *
+	 * 削除可否の判定用に作成者（user）も返す。
+	 *
 	 * @return list<array<string,mixed>>
 	 */
 	public static function listAll(int $limit = 50): array
 	{
 		$limit = max(1, min($limit, 500));
 		$rows = Database::notice()
-			->query('SELECT id, title, type, updated_at, `for` FROM list ORDER BY updated_at DESC LIMIT ' . $limit)
+			->query('SELECT id, title, type, updated_at, user, `for` FROM list ORDER BY updated_at DESC LIMIT ' . $limit)
 			->fetchAll();
 		return is_array($rows) ? $rows : [];
 	}
@@ -53,10 +55,11 @@ final class NoticeAdminRepository
 	{
 		$pdo = Database::notice();
 		if ($id !== '') {
+			// 作成者（user）は編集で上書きしない（削除可否の判定に使うため）
 			$stmt = $pdo->prepare(
-				'UPDATE list SET title = ?, type = ?, content = ?, user = ?, `for` = ?, updated_at = NOW() WHERE id = ?'
+				'UPDATE list SET title = ?, type = ?, content = ?, `for` = ?, updated_at = NOW() WHERE id = ?'
 			);
-			$stmt->execute([$title, $type, $content, $userId, $for, $id]);
+			$stmt->execute([$title, $type, $content, $for, $id]);
 			return $id;
 		}
 
