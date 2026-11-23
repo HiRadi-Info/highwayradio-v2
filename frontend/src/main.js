@@ -261,7 +261,7 @@ function modalConfirm(title = "", body = "", autoClose = true) {
 		document.exitFullscreen().catch(() => {});
 	}
 	return new Promise((resolve) => {
-		modalControl(true, title, `
+		modalControl(true, title, /* html */ `
 			<div style="text-align:center;">
 				${body}
 				<hr>
@@ -470,18 +470,18 @@ function cacheManagerItemHtml(item, index) {
 	if (sizeText !== "") meta.push(sizeText);
 	const metaText = meta.length > 0 ? kindLabel + " ・ " + meta.join(" ・ ") : kindLabel;
 	const lines = [];
-	lines.push('<div class="cache-manager-item" data-cache-index="' + index + '">');
-	lines.push('<span class="cache-manager-kind">' + icon + "</span>");
-	lines.push('<div class="cache-manager-info">');
-	lines.push('<span class="cache-manager-name" title="' + escHtml(item.url) + '">' + escHtml(item.name) + "</span>");
-	lines.push('<span class="cache-manager-meta">' + escHtml(metaText) + "</span>");
-	lines.push('<div class="cache-manager-preview" hidden></div>');
-	lines.push("</div>");
-	lines.push('<div class="cache-manager-actions">');
-	lines.push('<button type="button" class="btn light small" data-cache-action="preview" data-cache-index="' + index + '"><span data-cache-preview-label>' + tiIcon("eye") + " プレビュー</span></button>");
-	lines.push('<button type="button" class="btn red small" data-cache-action="delete" data-cache-index="' + index + '">' + tiIcon("trash") + " 削除</button>");
-	lines.push("</div>");
-	lines.push("</div>");
+	lines.push(/* html */ `<div class="cache-manager-item" data-cache-index="${index}">`);
+	lines.push(/* html */ `<span class="cache-manager-kind">${icon}</span>`);
+	lines.push(/* html */ `<div class="cache-manager-info">`);
+	lines.push(/* html */ `<span class="cache-manager-name" title="${escHtml(item.url)}">${escHtml(item.name)}</span>`);
+	lines.push(/* html */ `<span class="cache-manager-meta">${escHtml(metaText)}</span>`);
+	lines.push(/* html */ `<div class="cache-manager-preview" hidden></div>`);
+	lines.push(/* html */ `</div>`);
+	lines.push(/* html */ `<div class="cache-manager-actions">`);
+	lines.push(/* html */ `<button type="button" class="btn light small" data-cache-action="preview" data-cache-index="${index}"><span data-cache-preview-label>${tiIcon("eye")} プレビュー</span></button>`);
+	lines.push(/* html */ `<button type="button" class="btn red small" data-cache-action="delete" data-cache-index="${index}">${tiIcon("trash")} 削除</button>`);
+	lines.push(/* html */ `</div>`);
+	lines.push(/* html */ `</div>`);
 	return lines.join("");
 }
 
@@ -494,20 +494,20 @@ function cacheManagerBodyHtml(state) {
 	});
 	const rows = items.map(cacheManagerItemHtml).join("");
 	const lines = [];
-	lines.push('<div class="cache-manager">');
-	lines.push('<div class="cache-manager-summary"><span class="cache-manager-count">' + items.length + " 件</span>" + (totalSize > 0 ? '<span class="cache-manager-total">合計 ' + escHtml(formatCacheSize(totalSize)) + "</span>" : "") + "</div>");
-	lines.push('<div class="cache-manager-toolbar">');
-	lines.push('<button type="button" class="btn red small" data-cache-action="clear"' + (items.length === 0 ? " disabled" : "") + ">" + tiIcon("trash") + " すべて削除</button>");
-	lines.push('<button type="button" class="btn light small" data-cache-action="reload">' + tiIcon("refresh") + " 更新</button>");
-	lines.push("</div>");
-	lines.push('<div class="cache-manager-confirm" hidden><span>キャッシュしたファイルをすべて削除しますか？</span><button type="button" class="btn red small" data-cache-action="clear-confirm">' + tiIcon("trash") + ' 削除する</button><button type="button" class="btn light small" data-cache-action="clear-cancel">キャンセル</button></div>');
+	lines.push(/* html */ `<div class="cache-manager">`);
+	lines.push(/* html */ `<div class="cache-manager-summary"><span class="cache-manager-count">${items.length} 件</span>${totalSize > 0 ? /* html */ `<span class="cache-manager-total">合計 ${escHtml(formatCacheSize(totalSize))}</span>` : ""}</div>`);
+	lines.push(/* html */ `<div class="cache-manager-toolbar">`);
+	lines.push(/* html */ `<button type="button" class="btn red small" data-cache-action="clear"${items.length === 0 ? " disabled" : ""}>${tiIcon("trash")} すべて削除</button>`);
+	lines.push(/* html */ `<button type="button" class="btn light small" data-cache-action="reload">${tiIcon("refresh")} 更新</button>`);
+	lines.push(/* html */ `</div>`);
+	lines.push(/* html */ `<div class="cache-manager-confirm" hidden><span>キャッシュしたファイルをすべて削除しますか？</span><button type="button" class="btn red small" data-cache-action="clear-confirm">${tiIcon("trash")} 削除する</button><button type="button" class="btn light small" data-cache-action="clear-cancel">キャンセル</button></div>`);
 	if (items.length === 0) {
-		lines.push('<div class="cache-manager-empty">' + tiIcon("database") + " キャッシュされたファイルはありません。</div>");
+		lines.push(/* html */ `<div class="cache-manager-empty">${tiIcon("database")} キャッシュされたファイルはありません。</div>`);
 	} else {
-		lines.push('<div class="cache-manager-list">' + rows + "</div>");
+		lines.push(/* html */ `<div class="cache-manager-list">${rows}</div>`);
 	}
-	lines.push('<p class="cache-manager-note">' + tiIcon("info-circle") + " 画像と音声は表示・再生したときに自動でキャッシュされます。削除したファイルは次回の表示・再生時に再取得します。</p>");
-	lines.push("</div>");
+	lines.push(/* html */ `<p class="cache-manager-note">${tiIcon("info-circle")} 画像と音声は表示・再生したときに自動でキャッシュされます。削除したファイルは次回の表示・再生時に再取得します。</p>`);
+	lines.push(/* html */ `</div>`);
 	return lines.join("");
 }
 
@@ -553,7 +553,7 @@ async function openCacheManager() {
 		return;
 	}
 
-	modalControl(true, "キャッシュ管理", '<p class="cache-manager-loading">' + tiIcon("loader") + " キャッシュ情報を読み込んでいます…</p>", true, true);
+	modalControl(true, "キャッシュ管理", /* html */ `<p class="cache-manager-loading">${tiIcon("loader")} キャッシュ情報を読み込んでいます…</p>`, true, true);
 	cacheManagerState = { items: [] };
 
 	let result = null;
@@ -565,7 +565,7 @@ async function openCacheManager() {
 
 	if (!result || result.type !== "CACHE_LIST_RESULT") {
 		cacheManagerState = null;
-		modalControl(true, "キャッシュ管理", '<div class="alert2 warning">' + tiIcon("alert-triangle") + " キャッシュ情報を取得できませんでした。Service Worker の準備ができていない可能性があります。ページを再読み込みしてからもう一度お試しください。</div>", false, true);
+		modalControl(true, "キャッシュ管理", /* html */ `<div class="alert2 warning">${tiIcon("alert-triangle")} キャッシュ情報を取得できませんでした。Service Worker の準備ができていない可能性があります。ページを再読み込みしてからもう一度お試しください。</div>`, false, true);
 		return;
 	}
 
@@ -690,17 +690,17 @@ function accountMenuCatalogItem(state, id) {
 
 function accountMenuHomeTileHtml(state) {
 	if (state.editMode) {
-		return '<div class="tile account-menu-fixed"><h3>' + tiIcon("user") + ' アカウントホームへ <span class="account-menu-lock" title="このボタンは固定です">' + tiIcon("lock") + '</span></h3></div>';
+		return /* html */ `<div class="tile account-menu-fixed"><h3>${tiIcon("user")} アカウントホームへ <span class="account-menu-lock" title="このボタンは固定です">${tiIcon("lock")}</span></h3></div>`;
 	}
-	return '<a href="' + escHtml(base) + '/account" class="tile account-menu-fixed"><h3>' + tiIcon("user") + ' アカウントホームへ</h3></a>';
+	return /* html */ `<a href="${escHtml(base)}/account" class="tile account-menu-fixed"><h3>${tiIcon("user")} アカウントホームへ</h3></a>`;
 }
 
 function accountMenuNormalTileHtml(item) {
-	const heading = "<h3>" + accountMenuIcon(item.icon) + " " + escHtml(item.label) + "</h3>";
+	const heading = /* html */ `<h3>${accountMenuIcon(item.icon)} ${escHtml(item.label)}</h3>`;
 	if (item.action === "logout") {
-		return '<button type="button" class="tile logout" data-btn="logout">' + heading + "</button>";
+		return /* html */ `<button type="button" class="tile logout" data-btn="logout">${heading}</button>`;
 	}
-	return '<a href="' + escHtml(item.href) + '" class="tile">' + heading + "</a>";
+	return /* html */ `<a href="${escHtml(item.href)}" class="tile">${heading}</a>`;
 }
 
 function accountMenuEditRowHtml(state, id, index) {
@@ -709,14 +709,14 @@ function accountMenuEditRowHtml(state, id, index) {
 	const isFirst = index === 0;
 	const isLast = index === state.items.length - 1;
 	const tools = [];
-	tools.push('<button type="button" class="account-menu-tool" data-amenu-action="up" aria-label="上へ移動" title="上へ移動"' + (isFirst ? " disabled" : "") + '>' + tiIcon("arrow-up") + '</button>');
-	tools.push('<button type="button" class="account-menu-tool" data-amenu-action="down" aria-label="下へ移動" title="下へ移動"' + (isLast ? " disabled" : "") + '>' + tiIcon("arrow-down") + '</button>');
-	tools.push('<button type="button" class="account-menu-tool account-menu-tool-danger" data-amenu-action="delete" aria-label="このボタンを削除" title="このボタンを削除">' + tiIcon("trash") + '</button>');
+	tools.push(/* html */ `<button type="button" class="account-menu-tool" data-amenu-action="up" aria-label="上へ移動" title="上へ移動"${isFirst ? " disabled" : ""}>${tiIcon("arrow-up")}</button>`);
+	tools.push(/* html */ `<button type="button" class="account-menu-tool" data-amenu-action="down" aria-label="下へ移動" title="下へ移動"${isLast ? " disabled" : ""}>${tiIcon("arrow-down")}</button>`);
+	tools.push(/* html */ `<button type="button" class="account-menu-tool account-menu-tool-danger" data-amenu-action="delete" aria-label="このボタンを削除" title="このボタンを削除">${tiIcon("trash")}</button>`);
 	const lines = [];
-	lines.push('<div class="tile account-menu-item" draggable="true" data-amenu-id="' + escHtml(id) + '">');
-	lines.push('<div class="account-menu-item-head"><span class="account-menu-grip" aria-hidden="true">' + tiIcon("grip-vertical") + '</span><h3>' + accountMenuIcon(item.icon) + " " + escHtml(item.label) + "</h3></div>");
-	lines.push('<div class="account-menu-item-tools">' + tools.join("") + "</div>");
-	lines.push("</div>");
+	lines.push(/* html */ `<div class="tile account-menu-item" draggable="true" data-amenu-id="${escHtml(id)}">`);
+	lines.push(/* html */ `<div class="account-menu-item-head"><span class="account-menu-grip" aria-hidden="true">${tiIcon("grip-vertical")}</span><h3>${accountMenuIcon(item.icon)} ${escHtml(item.label)}</h3></div>`);
+	lines.push(/* html */ `<div class="account-menu-item-tools">${tools.join("")}</div>`);
+	lines.push(/* html */ `</div>`);
 	return lines.join("");
 }
 
@@ -724,18 +724,18 @@ function accountMenuAddRowHtml(state) {
 	const available = state.catalog.filter(function (item) {
 		return state.items.indexOf(item.id) < 0;
 	});
-	const options = ['<option value="">メニューを選択...</option>'];
+	const options = [/* html */ `<option value="">メニューを選択...</option>`];
 	available.forEach(function (item) {
-		options.push('<option value="' + escHtml(item.id) + '">' + escHtml(item.label) + "</option>");
+		options.push(/* html */ `<option value="${escHtml(item.id)}">${escHtml(item.label)}</option>`);
 	});
 	const disabled = available.length === 0;
 	const lines = [];
-	lines.push('<div class="account-menu-add-row">');
-	lines.push('<select class="input small" data-amenu-select aria-label="追加するメニュー"' + (disabled ? " disabled" : "") + ">" + options.join("") + "</select>");
-	lines.push('<button type="button" class="btn small blue" data-amenu-action="add"' + (disabled ? " disabled" : "") + '>' + tiIcon("plus") + ' 追加</button>');
-	lines.push("</div>");
+	lines.push(/* html */ `<div class="account-menu-add-row">`);
+	lines.push(/* html */ `<select class="input small" data-amenu-select aria-label="追加するメニュー"${disabled ? " disabled" : ""}>${options.join("")}</select>`);
+	lines.push(/* html */ `<button type="button" class="btn small blue" data-amenu-action="add"${disabled ? " disabled" : ""}>${tiIcon("plus")} 追加</button>`);
+	lines.push(/* html */ `</div>`);
 	if (disabled) {
-		lines.push('<p class="account-menu-note">追加できるメニューはすべて追加済みです。</p>');
+		lines.push(/* html */ `<p class="account-menu-note">追加できるメニューはすべて追加済みです。</p>`);
 	}
 	return lines.join("");
 }
@@ -758,30 +758,30 @@ function accountMenuBodyHtml(state) {
 	}[String(user.status)] ?? "不明";
 	const lines = [];
 	if (state.totpPending) {
-		lines.push('<div class="alert2 warning" style="text-align:left;">' + tiIcon("shield-half") + ' 二要素認証が未完了です。認証を完了するまで、コメントの投稿など一部の機能はご利用いただけません。<a href="' + escHtml(base) + '/account/totp" class="btn blue" style="display:block;margin-top:8px;">' + tiIcon("shield-half") + ' 認証を完了する</a></div>');
+		lines.push(/* html */ `<div class="alert2 warning" style="text-align:left;">${tiIcon("shield-half")} 二要素認証が未完了です。認証を完了するまで、コメントの投稿など一部の機能はご利用いただけません。<a href="${escHtml(base)}/account/totp" class="btn blue" style="display:block;margin-top:8px;">${tiIcon("shield-half")} 認証を完了する</a></div>`);
 	}
-	lines.push('<div style="text-align:center;"><img src="' + escHtml(base) + '/api/act/img?id=' + encodeURIComponent(String(user.user_id ?? "")) + '" style="width:64px;height:64px;border-radius:50%;" alt="' + escHtml(String(user.name ?? "")) + '"><h3>' + escHtml(String(user.name ?? "")) + '</h3>' + tiIcon(role[1]) + ' ' + escHtml(role[0]) + '<br>' + tiIcon("coins") + ' ' + escHtml(String(user.point ?? 0)) + ' pt<br>' + tiIcon("info-circle") + ' ' + escHtml(statusLabel) + '<br></div>');
-	lines.push("<hr>");
-	lines.push('<div class="account-menu-editbar">');
+	lines.push(/* html */ `<div style="text-align:center;"><img src="${escHtml(base)}/api/act/img?id=${encodeURIComponent(String(user.user_id ?? ""))}" style="width:64px;height:64px;border-radius:50%;" alt="${escHtml(String(user.name ?? ""))}"><h3>${escHtml(String(user.name ?? ""))}</h3>${tiIcon(role[1])} ${escHtml(role[0])}<br>${tiIcon("coins")} ${escHtml(String(user.point ?? 0))} pt<br>${tiIcon("info-circle")} ${escHtml(statusLabel)}<br></div>`);
+	lines.push(/* html */ `<hr>`);
+	lines.push(/* html */ `<div class="account-menu-editbar">`);
 	if (state.editMode) {
-		lines.push('<span class="account-menu-editbar-title">' + tiIcon("pencil") + ' メニューを編集</span>');
-		lines.push('<button type="button" class="btn small green account-menu-done" data-amenu-action="done">' + tiIcon("check") + ' 完了</button>');
+		lines.push(/* html */ `<span class="account-menu-editbar-title">${tiIcon("pencil")} メニューを編集</span>`);
+		lines.push(/* html */ `<button type="button" class="btn small green account-menu-done" data-amenu-action="done">${tiIcon("check")} 完了</button>`);
 	} else {
-		lines.push('<button type="button" class="btn small account-menu-edit-btn" data-amenu-action="edit" aria-label="メニューを編集" title="メニューを編集">' + tiIcon("pencil") + '</button>');
+		lines.push(/* html */ `<button type="button" class="btn small account-menu-edit-btn" data-amenu-action="edit" aria-label="メニューを編集" title="メニューを編集">${tiIcon("pencil")}</button>`);
 	}
-	lines.push("</div>");
+	lines.push(/* html */ `</div>`);
 	if (state.catalog.length === 0) {
-		lines.push('<p class="account-menu-error" role="alert">' + tiIcon("alert-circle") + ' メニュー項目を読み込めませんでした。ページを再読み込みしてください。</p>');
+		lines.push(/* html */ `<p class="account-menu-error" role="alert">${tiIcon("alert-circle")} メニュー項目を読み込めませんでした。ページを再読み込みしてください。</p>`);
 	}
 	if (state.editMode && state.catalog.length > 0) {
-		lines.push('<p class="account-menu-edit-hint">' + tiIcon("info-circle") + ' 追加したいメニューを選んで「追加」を押してください。追加済みのボタンはドラッグ・矢印・削除で並べ替え・削除できます。</p>');
+		lines.push(/* html */ `<p class="account-menu-edit-hint">${tiIcon("info-circle")} 追加したいメニューを選んで「追加」を押してください。追加済みのボタンはドラッグ・矢印・削除で並べ替え・削除できます。</p>`);
 		lines.push(accountMenuAddRowHtml(state));
 	}
-	lines.push('<div class="tile-container' + (state.editMode ? " is-editing" : "") + '">');
+	lines.push(/* html */ `<div class="tile-container${state.editMode ? " is-editing" : ""}">`);
 	lines.push(accountMenuHomeTileHtml(state));
 	if (state.editMode) {
 		if (state.items.length === 0) {
-			lines.push('<p class="account-menu-empty">' + (state.catalog.length > 0 ? "追加されたボタンはありません。上の選択欄から追加してください。" : "追加できるメニューがありません。") + '</p>');
+			lines.push(/* html */ `<p class="account-menu-empty">${state.catalog.length > 0 ? "追加されたボタンはありません。上の選択欄から追加してください。" : "追加できるメニューがありません。"}</p>`);
 		} else {
 			state.items.forEach(function (id, index) {
 				lines.push(accountMenuEditRowHtml(state, id, index));
@@ -795,9 +795,9 @@ function accountMenuBodyHtml(state) {
 			}
 		});
 	}
-	lines.push("</div>");
+	lines.push(/* html */ `</div>`);
 	if (state.editMode) {
-		lines.push('<div class="account-menu-toolbar"><button type="button" class="btn light" data-amenu-action="reset">' + tiIcon("arrow-back-up") + ' 既定に戻す</button></div>');
+		lines.push(/* html */ `<div class="account-menu-toolbar"><button type="button" class="btn light" data-amenu-action="reset">${tiIcon("arrow-back-up")} 既定に戻す</button></div>`);
 	}
 	return lines.join("");
 }
@@ -931,7 +931,7 @@ async function handleAccountMenuAction(action,button) {
 
 /** アカウントメニュー（V1 js/main.js の [data-btn="actMenu"] ハンドラを移植＋カスタマイズ）。 */
 async function openAccountMenu(anchor) {
-	openMenuPopover(anchor, "アカウントメニュー", /* html */ '<p style="text-align:center;">読み込んでいます...</p>');
+	openMenuPopover(anchor, "アカウントメニュー", /* html */ `<p style="text-align:center;">読み込んでいます...</p>`);
 
 	try {
 		const responses = await Promise.all([
@@ -948,7 +948,7 @@ async function openAccountMenu(anchor) {
 
 		// ゲスト（未ログイン）: HTTP 401/403 または code -1
 		if (response.status === 401 || response.status === 403 || json.code === -1) {
-			openMenuPopover(anchor, "アカウントメニュー", /* html */ '<div style="text-align:center;"><p>' + tiIcon("alert-circle", "text-orange") + ' アカウントにログインしていません。</p><a href="' + escHtml(base) + '/account/login" class="btn blue">' + tiIcon("login") + ' ログイン</a><br><a href="' + escHtml(base) + '/account/signup" class="btn outline blue" style="margin-top:8px;">' + tiIcon("user-plus") + ' 新規登録</a></div>');
+			openMenuPopover(anchor, "アカウントメニュー", /* html */ `<div style="text-align:center;"><p>${tiIcon("alert-circle", "text-orange")} アカウントにログインしていません。</p><a href="/account/login" class="btn blue">${tiIcon("login")} ログイン</a><br><a href="/account/signup" class="btn outline blue" style="margin-top:8px;">${tiIcon("user-plus")} 新規登録</a></div>`);
 			return;
 		}
 
@@ -986,7 +986,7 @@ async function openAccountMenu(anchor) {
 	} catch (error) {
 		console.error(error);
 		showAlert("アカウントデータの取得に失敗しました。");
-		openMenuPopover(anchor, "アカウントメニュー", /* html */ '<p style="text-align:center;">' + tiIcon("circle-x", "text-red") + ' エラーが発生しました。</p>');
+		openMenuPopover(anchor, "アカウントメニュー", /* html */ `<p style="text-align:center;">${tiIcon("circle-x", "text-red")} エラーが発生しました。</p>`);
 	}
 }
 
@@ -3050,7 +3050,8 @@ function initModal() {
 
 /**
  * ログイン中トップの左サイドバー（現地調査 / 放送局 / 人気 / ニュース）を
- * 右メインのスクロール位置に合わせてハイライトする。
+ * 右メインのスクロール位置に合わせてハイライトし、クリック時はそのセクションまで
+ * スクロールする（Turbo のページ遷移は起こさない）。
  */
 function initMemberTopNav() {
 	const nav = document.querySelector(".member-top-nav");
@@ -3061,6 +3062,36 @@ function initMemberTopNav() {
 		.map((link) => document.getElementById(link.dataset.section || ""))
 		.filter((section) => section instanceof HTMLElement);
 	if (links.length === 0 || sections.length === 0) return;
+
+	// サイドバーはページ内メニューなので、クリックで Turbo の Visit（再取得 +
+	// View Transition）を開始させず、該当セクションまでスクロールするだけにする。
+	// リンク自体は JS 無効時にも動くようアンカーのまま残す。
+	const onClick = (event) => {
+		if (event.defaultPrevented || event.button !== 0) return;
+		if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+		const link = event.currentTarget;
+		if (!(link instanceof HTMLElement)) return;
+		const section = document.getElementById(link.dataset.section || "");
+		if (!section) return;
+
+		// Turbo は preventDefault 済みのクリックを追跡しない
+		event.preventDefault();
+
+		for (const item of links) {
+			item.classList.toggle("is-active", item === link);
+		}
+
+		const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
+		section.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+
+		// 履歴は増やさずハッシュだけ同期する（戻る操作でページを離れられるように）
+		const url = new URL(window.location.href);
+		url.hash = section.id;
+		window.history.replaceState(window.history.state, "", url.href);
+	};
+	for (const link of links) {
+		link.addEventListener("click", onClick);
+	}
 
 	let ticking = false;
 	const update = () => {
@@ -3092,6 +3123,9 @@ function initMemberTopNav() {
 	pageCleanups.push(() => {
 		window.removeEventListener("scroll", onScroll);
 		window.removeEventListener("resize", onScroll);
+		for (const link of links) {
+			link.removeEventListener("click", onClick);
+		}
 	});
 	update();
 }

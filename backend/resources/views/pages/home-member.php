@@ -23,39 +23,36 @@ $topic = is_array($topic ?? null) ? $topic : null;
 				<aside class="member-top-sidebar">
 					<div class="member-top-actions">
 						<a href="<?= e(url('account.survey.add')) ?>" class="btn blue block"><?= ti_icon('plus') ?> 新規調査</a>
-						<a href="<?= e(url('account.check.add')) ?>" class="btn light block"><?= ti_icon('plus') ?> データを作成</a>
+						<a href="<?= e(url('account.check.add')) ?>" class="btn teal block"><?= ti_icon('plus') ?> データを作成</a>
 					</div>
 					<hr class="member-top-divider">
 					<nav class="member-top-nav" aria-label="トップ内メニュー">
 						<a href="#updates-survey" class="member-top-nav-item is-active" data-section="updates-survey">現地調査</a>
 						<a href="#updates-station" class="member-top-nav-item" data-section="updates-station">放送局</a>
 						<a href="#popular" class="member-top-nav-item" data-section="popular">人気</a>
-<?php if ($topic !== null): ?>
+						<?php if ($topic !== null): ?>
 						<a href="#topic" class="member-top-nav-item" data-section="topic">今日のトピック</a>
-<?php endif; ?>
+						<?php endif; ?>
 						<a href="#news" class="member-top-nav-item" data-section="news">ニュース</a>
 						<a href="#info-board" class="member-top-nav-item" data-section="info-board">情報板</a>
 						<a href="#other-links" class="member-top-nav-item" data-section="other-links">その他</a>
 					</nav>
 				</aside>
-
 				<div class="member-top-main">
 					<form class="member-top-search" action="<?= e(url('search')) ?>" method="get" role="search">
 						<input type="hidden" name="mode" value="free">
 						<input type="search" class="input" name="q" placeholder="局名・路線名・ナンバリングで検索" aria-label="局検索">
-						<button type="submit" class="btn blue"><?= ti_icon('search') ?> 検索</button>
+						<button type="submit" class="btn light"><?= ti_icon('search') ?> 検索</button>
 					</form>
-
 					<section class="member-section" id="updates">
 						<h2>更新情報</h2>
-
 						<section class="member-subsection" id="updates-survey">
 							<h3>現地調査</h3>
-<?php if ($recentSurveys === []): ?>
+							<?php if ($recentSurveys === []): ?>
 							<p class="member-empty">まだ現地調査の更新はありません。</p>
-<?php else: ?>
+							<?php else: ?>
 							<div class="member-survey-scroll">
-<?php foreach ($recentSurveys as $survey): ?>
+							<?php foreach ($recentSurveys as $survey): ?>
 								<article class="member-survey-card">
 									<a class="member-survey-photo" href="<?= e($survey['url'] ?? '') ?>">
 										<img src="<?= e($survey['thumbnail_url'] ?? '') ?>" alt="" loading="lazy" decoding="async">
@@ -65,7 +62,7 @@ $topic = is_array($topic ?? null) ? $topic : null;
 										<a class="member-survey-station" href="<?= e($survey['url'] ?? '') ?>"><?= e($survey['station_name'] ?? '') ?>局</a>
 										<div class="member-survey-footer">
 											<span class="member-survey-user">
-<?= partial('components/edit-avatars', ['editors' => [is_array($survey['user'] ?? null) ? $survey['user'] : []]]) ?>
+											<?= partial('components/edit-avatars', ['editors' => [is_array($survey['user'] ?? null) ? $survey['user'] : []]]) ?>
 												<span class="member-survey-user-name"><?= e($survey['user']['name'] ?? '') ?></span>
 											</span>
 											<span class="member-survey-counts">
@@ -75,22 +72,21 @@ $topic = is_array($topic ?? null) ? $topic : null;
 										</div>
 									</div>
 								</article>
-<?php endforeach; ?>
+							<?php endforeach; ?>
 							</div>
-<?php endif; ?>
+							<?php endif; ?>
 						</section>
-
 						<section class="member-subsection" id="updates-station">
 							<h3>放送局</h3>
-<?php if ($recentStations === []): ?>
+							<?php if ($recentStations === []): ?>
 							<p class="member-empty">まだ放送局の更新はありません。</p>
-<?php else: ?>
+							<?php else: ?>
 							<div class="member-feed">
-<?php foreach ($recentStations as $station): ?>
+								<?php foreach ($recentStations as $station): ?>
 								<a class="member-feed-item member-station-row" href="<?= e($station['url'] ?? '') ?>">
-<?php if ((string) ($station['numbering_url'] ?? '') !== ''): ?>
+									<?php if ((string) ($station['numbering_url'] ?? '') !== ''): ?>
 									<img class="member-feed-thumb numbering" src="<?= e($station['numbering_url']) ?>" alt="" loading="lazy" decoding="async">
-<?php endif; ?>
+									<?php endif; ?>
 									<div class="member-feed-body">
 										<div class="member-feed-head">
 											<span class="member-feed-title"><?= e($station['name'] ?? '') ?>局</span>
@@ -108,20 +104,19 @@ $topic = is_array($topic ?? null) ? $topic : null;
 										<span title="音声"><?= ti_icon('microphone') ?> <?= (int) ($station['audio_count'] ?? 0) ?></span>
 									</div>
 								</a>
-<?php endforeach; ?>
+								<?php endforeach; ?>
 							</div>
-<?php endif; ?>
+							<?php endif; ?>
 						</section>
 					</section>
-
 					<section class="member-section" id="popular">
 						<h2>人気局</h2>
 						<p class="member-section-desc">お気に入り数・現地調査数をもとにしたランキングです。</p>
-<?php if ($popularStations === []): ?>
+						<?php if ($popularStations === []): ?>
 						<p class="member-empty">人気局のデータはまだありません。</p>
-<?php else: ?>
+						<?php else: ?>
 						<div class="member-popular-grid">
-<?php foreach ($popularStations as $station): ?>
+							<?php foreach ($popularStations as $station): ?>
 							<a class="member-popular-card" href="<?= e($station['url'] ?? '') ?>">
 								<span class="member-popular-rank"><?= (int) ($station['rank'] ?? 0) ?></span>
 								<span class="member-popular-name"><?= e($station['name'] ?? '') ?>局</span>
@@ -134,38 +129,34 @@ $topic = is_array($topic ?? null) ? $topic : null;
 									<span><?= ti_icon('microphone') ?> <?= (int) ($station['audio_count'] ?? 0) ?></span>
 								</span>
 							</a>
-<?php endforeach; ?>
+							<?php endforeach; ?>
 						</div>
-<?php endif; ?>
+						<?php endif; ?>
 					</section>
-
-<?php if ($topic !== null): ?>
+					<?php if ($topic !== null): ?>
 					<div class="member-guest-block" id="topic">
 						<h2>今日のトピック！</h2>
-<?= partial('components/station-tile', ['station' => $topic, 'show_audio' => false]) ?>
+						<?= partial('components/station-tile', ['station' => $topic, 'show_audio' => false]) ?>
 					</div>
-<?php endif; ?>
-
+					<?php endif; ?>
 					<section class="member-section" id="news">
 						<h2>ニュース</h2>
-<?php if ($notices === []): ?>
+						<?php if ($notices === []): ?>
 						<p class="member-empty">お知らせはまだありません。</p>
-<?php else: ?>
+						<?php else: ?>
 						<div class="notice-list">
-<?php foreach ($notices as $notice): ?>
-<?= partial('components/notice-item', ['notice' => $notice]) ?>
-<?php endforeach; ?>
+							<?php foreach ($notices as $notice): ?>
+							<?= partial('components/notice-item', ['notice' => $notice]) ?>
+							<?php endforeach; ?>
 						</div>
-						<p><a href="<?= e($base . '/notice') ?>" class="btn light"><?= ti_icon('list') ?> すべて見る</a></p>
-<?php endif; ?>
+						<p><a href="<?= e($base . '/notice') ?>" class="btn brown"><?= ti_icon('list') ?> すべて見る</a></p>
+						<?php endif; ?>
 					</section>
-
 					<div class="member-guest-block" id="info-board">
-<?= partial('components/home-info-board') ?>
+						<?= partial('components/home-info-board') ?>
 					</div>
-
 					<div class="member-guest-block" id="other-links">
-<?= partial('components/home-other-links') ?>
+						<?= partial('components/home-other-links') ?>
 					</div>
 				</div>
 			</div>

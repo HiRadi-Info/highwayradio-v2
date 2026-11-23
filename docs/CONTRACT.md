@@ -263,6 +263,7 @@ pages/home-member.php:
 - サイドバーのアンカーは右メインの表示順と一致させる。今日のトピックはトピック局が取得できた場合のみ表示する。
 - 「今日のトピック！」「情報板」「その他」は未ログイン版と同じ `components/station-tile` / `components/home-info-board.php` / `components/home-other-links.php` を使い、文面・スタイルを共通にする。
 - 左ナビは右メインのスクロール位置に連動し、現在位置の項目を `.is-active` にする。各項目の左には水色の縦バーを置き、アクティブ時は不透明で強調する。JS は `frontend/src/main.js` の `initMemberTopNav()`。
+- 左ナビのクリックはページ内スクロール専用とし、Turbo の遷移（Visit / View Transition）を起こさない。`preventDefault()` してから該当セクションへ `scrollIntoView()` し、ハッシュだけ `history.replaceState()` で同期する（履歴は増やさないので「戻る」は前のページへ戻る）。Turbo は `preventDefault` 済みのクリックを追跡しない。JS 無効時は通常のアンカーとして動く。
 - 現地調査は横1列のスクロールカード（`.member-survey-scroll` / `.member-survey-card`）。写真は4:3、`道路名 ・ 調査日`、局名、edit-avatar のユーザー、写真数・音声数を表示する。
 - 放送局の各行は右端に 更新日（clock）・お気に入り（star）・現地調査（camera）・写真（photo）・音声（microphone）を並べる。
 - 人気局は「お気に入り数 > 現地調査数 > いいね数 > 更新日時」の順で並べ、star / camera / photo / microphone を表示する。

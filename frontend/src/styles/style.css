@@ -5683,6 +5683,11 @@ CSS 定義は V1 互換のため残している。 */
 	scroll-margin-top: 96px;
 }
 
+/* サイドバーのページ内リンク先（トピック / 情報板 / その他）も固定ヘッダー分だけ空ける */
+.member-top-main .member-guest-block {
+	scroll-margin-top: 96px;
+}
+
 .member-subsection + .member-subsection {
 	margin-top: 24px;
 }
