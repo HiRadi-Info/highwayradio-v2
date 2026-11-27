@@ -86,9 +86,9 @@ if(!empty($head_scripts) && is_array($head_scripts)) {
 		<?php if ($isDark): ?>
 			<link rel="stylesheet" href="<?= e(asset("dark.css")) ?>" id="dark-mode-css" data-turbo-track="reload">
 		<?php endif; ?>
-		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter&amp;family=IBM+Plex+Sans+JP&amp;family=Noto+Serif+Hentaigana&amp;family=DotGothic16&amp;display=swap" media="print" onload="this.media='all'">
+		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope&amp;family=IBM+Plex+Sans+JP&amp;family=Noto+Serif+Hentaigana&amp;family=DotGothic16&amp;display=swap" media="print" onload="this.media='all'">
 		<noscript>
-			<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter&amp;family=IBM+Plex+Sans+JP&amp;family=Noto+Serif+Hentaigana&amp;family=DotGothic16&amp;display=swap">
+			<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope&amp;family=IBM+Plex+Sans+JP&amp;family=Noto+Serif+Hentaigana&amp;family=DotGothic16&amp;display=swap">
 			<style>.page-fade{display:none!important;}</style>
 		</noscript>
 		<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css" media="print" onload="this.media='all'">

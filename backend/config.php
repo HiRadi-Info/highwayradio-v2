@@ -12,8 +12,8 @@ $root = dirname(__DIR__);
 return [
 	"app" => [
 		"name" => "ハイウェイラジオ 情報まとめ",
-		"version" => "2.0.0-dev7",
-		"updated_at" => "2026-11-24",
+		"version" => "2.0.0-dev8",
+		"updated_at" => "2026-11-28",
 		"updated_at_num" => 1,
 		"env" => "develop",
 		"debug" => true,

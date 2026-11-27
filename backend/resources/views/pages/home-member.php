@@ -118,7 +118,7 @@ $topic = is_array($topic ?? null) ? $topic : null;
 						<div class="member-popular-grid">
 							<?php foreach ($popularStations as $station): ?>
 							<a class="member-popular-card" href="<?= e($station['url'] ?? '') ?>">
-								<span class="member-popular-rank"><?= (int) ($station['rank'] ?? 0) ?></span>
+								<span class="member-popular-rank rank-<?= (int) ($station['rank'] ?? 0) ?>"><?= (int) ($station['rank'] ?? 0) ?></span>
 								<span class="member-popular-name"><?= e($station['name'] ?? '') ?>局</span>
 								<span class="badge status-<?= e($station['status'] ?? 0) ?>"><?= e($station['status_text'] ?? '') ?></span>
 								<span class="member-popular-road"><?= e($station['road_name'] ?? '') ?></span>

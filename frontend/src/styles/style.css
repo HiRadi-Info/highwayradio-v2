@@ -12,7 +12,7 @@
 }
 
 * {
-	font-family: "Inter","IBM Plex Sans JP","Noto Serif Hentaigana";
+	font-family: "Manrope","IBM Plex Sans JP","Noto Serif Hentaigana";
 }
 
 body {
@@ -5449,7 +5449,7 @@ CSS 定義は V1 互換のため残している。 */
 	min-height: 520px;
 	height: 62vh;
 	resize: vertical;
-	font-family: "Inter", "IBM Plex Sans JP", monospace;
+	font-family: "Manrope", "IBM Plex Sans JP", monospace;
 	font-size: 0.92rem;
 	line-height: 1.7;
 	tab-size: 2;
@@ -5826,7 +5826,7 @@ CSS 定義は V1 互換のため残している。 */
 }
 
 .member-popular-card:hover {
-	background: #f7fbfe;
+	background: #d5dde3;
 	box-shadow: 0 4px 14px rgba(0, 0, 0, .1);
 	color: inherit;
 	font-weight: normal;
@@ -5841,6 +5841,30 @@ CSS 定義は V1 互換のため残している。 */
 	font-weight: 800;
 	line-height: 1;
 	font-variant-numeric: tabular-nums;
+}
+
+.member-popular-rank.rank-1 {
+	background-image: linear-gradient(180deg, #fff6c0 0%, #ffd700 45%, #b8860b 100%);
+	-webkit-background-clip: text;
+	background-clip: text;
+	-webkit-text-fill-color: transparent;
+	color: transparent;
+}
+
+.member-popular-rank.rank-2 {
+	background-image: linear-gradient(180deg, #ffffff 0%, #d8dde3 45%, #8a939c 100%);
+	-webkit-background-clip: text;
+	background-clip: text;
+	-webkit-text-fill-color: transparent;
+	color: transparent;
+}
+
+.member-popular-rank.rank-3 {
+	background-image: linear-gradient(180deg, #f6d3a8 0%, #d0884a 45%, #8b4a1f 100%);
+	-webkit-background-clip: text;
+	background-clip: text;
+	-webkit-text-fill-color: transparent;
+	color: transparent;
 }
 
 .member-popular-name {
@@ -5876,8 +5900,10 @@ CSS 定義は V1 互換のため残している。 */
 }
 
 @media (max-width: 900px) {
+	/* 1fr の自動最小サイズがサイドバー内の nowrap ナビ（約 650px）に引き伸ばされ、
+	   スマホでページ全体が横にはみ出すため、下限を 0 にして縮められるようにする */
 	.member-top {
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 1fr);
 	}
 
 	.member-top-sidebar {
