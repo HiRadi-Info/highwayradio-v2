@@ -301,3 +301,87 @@
   - `php backend/bin/route-cache.php` 成功、`/` `/map` `/search` `/about-site` 200。
   - `node --check public_html/sw.js` OK、フロント `npm run build` OK。
 - スクリーンショット: docs/screenshots/v2/v2-settings-cache.png、docs/screenshots/v2/v2-cache-manager.png
+
+
+---
+
+## 追加検証（2026-11-28 / ユーザープロフィール刷新）
+
+`/user/{user_id}` を2カラム（左プロフィールカード / 右タブ+並び替え）に刷新し、フォロー機能・
+プロフィールリンク（最大5件）・予備調査タブ・貢献度/報告モーダルを追加した。詳細仕様は
+[docs/USER-PAGE-SPEC.md](USER-PAGE-SPEC.md)。
+
+- 追加 API: `GET /api/user/activity`（現地調査/予備調査の一覧 HTML + 並び替え）、
+  `POST /api/user/follow`（フォロー/解除）、`POST /api/report/user`（V1 のユーザー報告 API を移植）。
+- 追加テーブル（act DB・遅延生成）: `user_follow`（フォロー関係）、`profile_link`（プロフィール専用リンク・最大5件）。
+- 予備調査は各局の `data/detail/{mapId}/edit.db` から集計。全 edit.db の (path, mtime, size) 署名付きで
+  `data/internal/check_history/{userId}.json` に集計値のみキャッシュする（局情報は毎回 map DB から解決）。
+- プロフィール編集（`/account/info/edit`）にリンク最大5件の入力 UI を追加し、`POST /api/act/edit` の
+  `links` 配列で全置換保存する（未送信の旧クライアントはリンクを変更しない）。
+
+| 検証 | コマンド | 結果 |
+|---|---|---|
+| PHP lint（変更/新規 33ファイル） | git status の .php を php -l | エラー0 |
+| ルーター単体テスト | php tests/run.php | 38 / 38 OK |
+| ルートキャッシュ | php backend/bin/route-cache.php | 静的140 / 動的末端10 / 名前付き159 / キャッシュ110.8KB |
+| ビューレンダリング | php tests/views/render.php | 42ケース中 user 系は全合格（[home-member] 3件は既存の未コミット変更由来で今回対象外） |
+| ユーザーページ HTTP 検証 | pwsh tests/pages/verify-user-page.ps1 -BaseUrl http://127.0.0.1:8080 | 59 / 59 OK |
+| ユーザーページ E2E | cd tools/verify; node user-page.mjs | 39 / 39 OK（タブ/ソート/モーダル/フォロー/リンク/ダーク/モバイル/コンソールエラーなし） |
+
+- HTTP 検証の内容: 未ログイン時のレイアウト・SSR 一覧・follow/report 非表示、API の 200/400 code1/403 code3/404 code2、
+  ログイン後の follow→+1→unfollow→復元・自己フォロー code3、報告ファイル生成と削除・自己報告 code4、
+  プロフィール編集のリンク2件保存→プロフィール表示→6件で code10→クリア。
+- E2E の内容: 2カラム（320px + 1fr）、予備調査タブ切替で `/api/user/activity?type=check` 取得、
+  並び替え変更でページ遷移せず API 更新、貢献度モーダル（グラフ全体表示）、報告モーダル（理由/詳細）、
+  フォロー中の表示切替、プロフィール編集のリンク行、ダークモード、390px 1カラム・横スクロールなし。
+- 後片付け: 検証で作成した user_follow / profile_link / report_user ファイル / test-account のプロフィールは元に戻した。
+- スクリーンショット: docs/screenshots/v2/v2-user-profile-desktop.png（PC）、v2-user-profile-check-tab.png、
+  v2-user-profile-contribution-modal.png、v2-user-profile-report-modal.png、v2-user-profile-following.png、
+  v2-user-profile-links.png、v2-user-profile-edit-links.png、v2-user-profile-dark.png、v2-user-profile-mobile.png。
+
+
+---
+
+## 追加検証（2026-11-28 第2次 / 公開設定拡張・フォロー一覧・フォロー通知・通知ポップアップ）
+
+- プロフィール公開設定に「予備調査の記録」（bit16）と「フォロー・フォロワー」（bit32）を追加。
+  「プロフィール全体」保存時は flags=63（V1 互換の `&14` 判定は維持）。
+- `GET /api/user/follows` を追加し、プロフィールのフォロワー数・フォロー数をクリックするとモーダルで一覧表示。
+- 新規フォロー時に対象ユーザーへ type=follow の通知を作成（再フォローでは重複しない）。
+- ヘッダーに通知ベルを常設し、アカウント/設定と同じポップオーバーで通知一覧・既読・通知設定リンクを表示。
+  `/account/info/notifications` ページは廃止（404）、`/account/notifications` は `/account` へ 302。
+- 検証結果:
+
+| 検証 | コマンド | 結果 |
+|---|---|---|
+| PHP lint | git status の変更/新規 .php | 44ファイル エラー0 |
+| ルーター単体テスト | php tests/run.php | 38 / 38 OK |
+| ルートキャッシュ | php backend/bin/route-cache.php | 静的140 / 動的末端10 / 名前付き159・最新 |
+| リポジトリ実DB | php tests/pages/verify-repositories.php | 70 / 70 OK |
+| API回帰 | php tests/pages/verify-api.php http://127.0.0.1:8080 | 21 / 21 OK |
+| ユーザーページ HTTP | pwsh tests/pages/verify-user-page.ps1 -BaseUrl http://127.0.0.1:8080 | 91 / 91 OK |
+| ユーザーページ E2E | cd tools/verify; node user-page.mjs | 42 / 42 OK（フォロワーモーダル含む） |
+| 通知ポップオーバー E2E | node tools/verify/verify-fixes.mjs | 通知関連は OK。既存2項目（Top お知らせカード/アカウントメニュー旧モーダル前提）は今回対象外の既存失敗 |
+| アカウント HTTP プローブ | pwsh tests/account/probe-http.ps1 -BaseUrl http://127.0.0.1:8080 | 51 ok / 0 ng |
+| ビューレンダリング | php tests/views/render.php | 48ケース・home-member 3件のみ既存NG（ユーザー/公開設定/通知設定は合格） |
+
+- 確認内容:
+  - 公開設定 32 → ページ「フォロワー 非公開」・一覧ボタン非表示・follows API 403 code4。
+  - 公開設定 16 → activity type=check のみ hidden、survey は通常。公開設定 4 → survey のみ hidden。
+  - 公開設定 63 → ページ全体非公開・activity/follows API 403 code3（V1 互換）。
+  - follow 通知: 新規フォローで1件、再フォローでは増えない（DB 件数で確認）。通知設定に follow（既定ON）。
+  - フォロワー一覧モーダル: 件数クリック→API→一覧（合計件数・@ID・プロフィールリンク、非公開ユーザーは伏せ字）。
+  - 通知ポップオーバー: ヘッダーベル常設（未ログインはログイン案内）、一覧・未読・すべて既読・通知設定リンク、未読バッジ。
+  - 通知ページ廃止: /account/info/notifications=404、/account/notifications=302→/account、account サイドバー/ホームから通知リンク削除。
+- 検証後の後片付け: テストで作成した follow 通知 / user_follow（test-account→yu-）/ 公開設定フラグを復元。既存データ（yu-→Windows7_PC のフォロー）は変更していない。
+- スクリーンショット: docs/screenshots/v2/v2-notification-popover.png、v2-profile-visibility.png、v2-notification-settings.png、v2-user-profile-followers-modal.png。
+
+
+### 追補（2026-11-28 / 通知ベルの表示条件変更）
+
+- 仕様変更により、ヘッダーの通知ベルは**アカウントログイン中のみ常時表示**する（未ログインでは非表示）。
+  data-logged-in はログイン中のみ "1" で出力。通知ポップオーバーの未ログイン案内は
+  セッション切れ・TOTP 未認証時のフォールバックとして残す。
+- 確認: 未ログインの GET / に `data-btn="notificationMenu"` が含まれないこと、test-account ログイン後の
+  GET / には含まれることを HTTP で確認。`tests/account/probe-http.ps1` の未ログイン側チェックを
+  「ベル非表示」に更新（ログイン後はベル表示のまま）。

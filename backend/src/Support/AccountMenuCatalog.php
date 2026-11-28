@@ -113,14 +113,6 @@ final class AccountMenuCatalog
 			'action' => '',
 			'min_role' => 0,
 		],
-		'notifications' => [
-			'id' => 'notifications',
-			'label' => '通知',
-			'icon' => 'bell',
-			'route' => 'account.info.notifications',
-			'action' => '',
-			'min_role' => 0,
-		],
 		'security' => [
 			'id' => 'security',
 			'label' => 'セキュリティ',

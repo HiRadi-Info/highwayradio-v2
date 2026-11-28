@@ -129,6 +129,10 @@ if(!empty($head_scripts) && is_array($head_scripts)) {
 
 		$pageScriptList[] = $base."/js/".$jsPath."/user-card.js";
 		$requestPathForScripts = (string)($requestPath ?? "");
+		// プロフィールページ（/user/{user_id}）専用: タブ・並び替え・フォロー・貢献度/報告モーダル
+		if(preg_match("~^/user(?:/|$)~",$requestPathForScripts) === 1) {
+			$pageScriptList[] = $base."/js/".$jsPath."/user.js";
+		}
 		if(preg_match("~^/account(?:/|$)~",$requestPathForScripts) === 1) {
 			$pageScriptList[] = $base."/js/".$jsPath."/act.js";
 			if(preg_match("~^/account/(?:login|signup)(?:/|$)~",$requestPathForScripts) === 1) {

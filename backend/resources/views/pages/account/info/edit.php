@@ -6,7 +6,11 @@ declare(strict_types=1);
  *
  * @var array<string,mixed> $user
  * @var string $turnstile_sitekey
+ * @var list<array<string,mixed>> $profile_links プロフィールリンク（最大5件・任意）
  */
+$profileLinks = is_array($profile_links ?? null) ? array_values(array_filter($profile_links, 'is_array')) : [];
+$profileLinks = array_slice($profileLinks, 0, 5);
+$profileLinkFull = count($profileLinks) >= 5;
 ?>
 		<h2 class="account-page-title"><?= ti_icon('user-edit') ?> プロフィール編集</h2>
 		<form class="act-edit-form">
@@ -30,6 +34,23 @@ declare(strict_types=1);
 						<label for="desc">説明</label>
 						<textarea id="desc" maxlength="250" autocomplete="off"><?= e($user['description'] ?? '') ?></textarea>
 					</div>
+				</div>
+			</fieldset>
+			<fieldset class="form-section" data-profile-links>
+				<legend class="section-title"><?= ti_icon('link') ?> リンク（最大5件）</legend>
+				<p class="section-desc">プロフィールに表示するリンクです。X・Instagram・ブログなど最大5件。</p>
+				<div class="profile-link-rows" data-profile-link-rows>
+<?php foreach ($profileLinks as $profileLink): ?>
+					<div class="profile-link-row">
+						<input type="text" class="input" data-link-name maxlength="50" placeholder="表示名（例: X）" value="<?= e($profileLink['name'] ?? '') ?>" autocomplete="off">
+						<input type="text" class="input" data-link-url maxlength="2048" placeholder="https://..." value="<?= e($profileLink['url'] ?? '') ?>" autocomplete="off">
+						<button type="button" class="btn icon-only" data-link-remove title="削除" aria-label="削除"><?= ti_icon('trash') ?></button>
+					</div>
+<?php endforeach; ?>
+				</div>
+				<div class="profile-link-actions">
+					<button type="button" class="btn light" data-link-add<?= $profileLinkFull ? ' disabled' : '' ?>><?= ti_icon('plus') ?> 追加</button>
+					<small data-link-limit>最大5件まで登録できます。</small>
 				</div>
 			</fieldset>
 			<fieldset class="form-section">

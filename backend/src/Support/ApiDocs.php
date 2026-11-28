@@ -360,6 +360,56 @@ final class ApiDocs
 			"response": "成功: {\"status\":true,\"data\":{\"id\":\"019d5a57-…\",\"userId\":\"yu-\",\"name\":\"𛃤ー / yu-\",\"hidden\":false,\"img\":\"/api/act/img?id=yu-\",\"point\":84,\"roleLabel\":\"管理者\",\"roleIcon\":\"crown\",\"contrib\":{\"total\":6,\"days\":[{\"date\":\"2026-07-11\",\"count\":0}]},\"profileUrl\":\"/user/yu-\"}} ／ 失敗: code 1(id未指定) / 2(ユーザーが見つからない) / 99(サーバーエラー)",
 			"auth": "none",
 			"notes": "編集者アバター（.edit-avatar）のクリックで js/user-card.js が呼ぶ。全部非公開（14）のときは data.hidden が true になり、name・point・roleLabel・contrib・profileUrl はすべて null（カードには「非公開ユーザー」とだけ表示）。一部非公開（1=ポイント / 2=ロール / 4=調査）の場合はその項目だけ null で、貢献度は集計値のみ返す。"
+		},
+		{
+			"key": "api-user-activity",
+			"method": "GET",
+			"path": "/api/user/activity",
+			"name": "ユーザーアクティビティ",
+			"group": "アカウント",
+			"desc": "プロフィールページの「現地調査」「予備調査」タブと並び替えで使う。一覧 HTML（components/user-activity-list の partial 結果。信頼済み HTML）を返し、クライアントはそのまま innerHTML に挿入する。現地調査は detail テーブルの投稿、予備調査は各局の編集履歴（data/detail/{mapId}/edit.db）の集計から最大10件を返す。公開設定は type ごとに判定し、現地調査は bit 4、予備調査は bit 16 が立っていると非公開メッセージのみを返す。",
+			"params": [
+				{"name": "user_id", "type": "string", "required": true, "desc": "対象ユーザーの外部ID。例: yu-"},
+				{"name": "type", "type": "string", "required": false, "desc": "survey（現地調査・デフォルト）/ check（予備調査）"},
+				{"name": "sort", "type": "string", "required": false, "desc": "survey: date（調査日・デフォルト）/ posted（投稿日）。check: updated（最終編集・デフォルト）/ count（編集回数）/ name（局名）"},
+				{"name": "order", "type": "string", "required": false, "desc": "ASC / DESC（デフォルト DESC）"}
+			],
+			"request": "GET /api/user/activity?user_id=yu-&type=check&sort=updated&order=DESC",
+			"response": "{\n  \"status\": true,\n  \"data\": {\n    \"html\": \"<div class=\"user-activity-list\">...</div>\",\n    \"type\": \"check\",\n    \"sort\": \"updated\",\n    \"order\": \"DESC\",\n    \"count\": 3\n  }\n}",
+			"auth": "none",
+			"notes": "認証不要。user_id/type/sort/order 不正は HTTP 400 {\"status\":false,\"code\":1}、ユーザーなし・利用不可は HTTP 404 {\"status\":false,\"code\":2}、全非公開（visibility 14）は HTTP 403 {\"status\":false,\"code\":3}。公開設定は type ごとに判定し、現地調査は bit 4、予備調査は bit 16 が立っていると該当 type のみ非公開メッセージを返す（count 0）。Cache-Control: private, no-store。"
+		},
+		{
+			"key": "api-user-follow",
+			"method": "POST",
+			"path": "/api/user/follow",
+			"name": "フォロー / フォロー解除",
+			"group": "アカウント",
+			"desc": "プロフィールのフォローボタン用。対象ユーザーをフォロー、またはフォロー解除する。二重フォロー・未フォロー状態からの解除はエラーにせず成功扱い（INSERT IGNORE / DELETE）。user_follow テーブルは初回アクセス時に遅延生成する。新規にフォローが成立したときだけ、対象ユーザーへ type=follow の通知を作成する。",
+			"params": [
+				{"name": "target", "type": "string", "required": true, "desc": "対象ユーザーの外部ID。例: yu-"},
+				{"name": "action", "type": "string", "required": true, "desc": "follow / unfollow"}
+			],
+			"request": "POST /api/user/follow  body: {\"target\":\"yu-\",\"action\":\"follow\"}",
+			"response": "{\n  \"status\": true,\n  \"following\": true,\n  \"followers\": 12\n}",
+			"auth": "session",
+			"notes": "TOTP 未認証でも可（Auth::check(false)）。未ログインは HTTP 401 {\"status\":false,\"code\":-1}。target/action 不正は HTTP 400 code 1、自分自身は HTTP 400 code 3、対象なし・非公開は HTTP 404 code 2、DB エラーは HTTP 500 code 99。following は操作後のフォロー状態（bool）、followers は対象ユーザーのフォロワー数。新規フォロー成立時のみ対象ユーザーへ type=follow の通知（title「{フォローした人の表示名}」さんにフォローされました / body「プロフィールを確認できます。」/ link /user/{フォローした人の外部ID}）を作成する。通知作成に失敗してもレスポンスは変わらず、二重フォロー・unfollow では通知しない。"
+		},
+		{
+			"key": "api-user-follows",
+			"method": "GET",
+			"path": "/api/user/follows",
+			"name": "フォロー・フォロワー一覧",
+			"group": "アカウント",
+			"desc": "プロフィールのフォロワー数・フォロー数をクリックしたときのモーダル用一覧。対象ユーザーのフォロワー（type=followers）またはフォロー中（type=following）を新しいフォロー順に最大100件返す。退会・BAN・未認証ユーザーは一覧から除外し、全非公開（visibility 14）ユーザーは name / profile_url を null・hidden:true で返す（avatar_url は /api/act/img が「?」画像を返す）。",
+			"params": [
+				{"name": "user_id", "type": "string", "required": true, "desc": "対象ユーザーの外部ID。例: yu-"},
+				{"name": "type", "type": "string", "required": false, "desc": "followers（フォロワー・デフォルト）/ following（フォロー中）"}
+			],
+			"request": "GET /api/user/follows?user_id=yu-&type=followers",
+			"response": "{\n  \"status\": true,\n  \"data\": {\n    \"type\": \"followers\",\n    \"total\": 12,\n    \"users\": [\n      {\"user_id\": \"test-account\", \"name\": \"テストアカウント\", \"avatar_url\": \"/api/act/img?id=test-account\", \"profile_url\": \"/user/test-account\", \"hidden\": false},\n      {\"user_id\": \"nakui\", \"name\": null, \"avatar_url\": \"/api/act/img?id=nakui\", \"profile_url\": null, \"hidden\": true}\n    ]\n  }\n}",
+			"auth": "none",
+			"notes": "認証不要（プロフィールと同じ公開範囲）。user_id/type 不正は HTTP 400 {\"status\":false,\"code\":1}、対象なし・利用不可は HTTP 404 {\"status\":false,\"code\":2}、対象が全非公開（visibility 14）は HTTP 403 {\"status\":false,\"code\":3}、公開設定 bit 32（フォロー・フォロワー非公開）は HTTP 403 {\"status\":false,\"code\":4}。Cache-Control: private, no-store。"
 		}
 	]
 	JSON;

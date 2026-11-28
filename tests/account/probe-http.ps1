@@ -58,12 +58,15 @@ Check '/account/verify 400' ($r.StatusCode -eq 400) ('status=' + $r.StatusCode)
 $r = Get-Page '/account/basic-auth'
 Check '/account/basic-auth 401 + WWW-Authenticate' ($r.StatusCode -eq 401 -and [string]$r.Headers['WWW-Authenticate'] -ne '') ('status=' + $r.StatusCode)
 
+$r = Get-Page '/'
+Check 'ヘッダー通知ベルは未ログインでは非表示' (-not ([string]$r.Content).Contains('data-btn="notificationMenu"'))
+
 Write-Host '=== ログイン後 ==='
 $s = New-Session
 if ($s) {
 	$authed = @(
 		'/account', '/account/info', '/account/info/edit', '/account/info/security', '/account/info/graph',
-		'/account/info/notifications', '/account/info/favorites', '/account/info/leave', '/account/info/login-history',
+		'/account/info/favorites', '/account/info/leave', '/account/info/login-history',
 		'/account/point', '/account/notice', '/account/link', '/account/survey', '/account/survey/add',
 		'/account/check', '/account/check/add', '/account/help'
 	)
@@ -73,9 +76,13 @@ if ($s) {
 		if ($r.Content -match '<h1>(.*?)</h1>') { $h1 = $Matches[1] }
 		Check ($p + ' 200') ($r.StatusCode -eq 200) ('status=' + $r.StatusCode + ' h1=' + $h1)
 	}
+	$r = Get-Page '/account/info/notifications' $s
+	Check '/account/info/notifications 404（通知ページ廃止）' ($r.StatusCode -eq 404) ('status=' + $r.StatusCode)
+	$r = Get-Page '/' $s
+	Check 'ヘッダー通知ベル（ログイン中 data-logged-in=1）' (([string]$r.Content).Contains('data-btn="notificationMenu"') -and ([string]$r.Content).Contains('data-logged-in="1"'))
 	# リダイレクト（ログイン済み）
 	$redir = @(
-		@{ path = '/account/notifications'; loc = '/account/info/notifications' },
+		@{ path = '/account/notifications'; loc = '/account' },
 		@{ path = '/account/favorites'; loc = '/account/info/favorites' },
 		@{ path = '/account/totp'; loc = '/account' }
 	)

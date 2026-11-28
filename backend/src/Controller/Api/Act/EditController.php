@@ -6,6 +6,7 @@ namespace App\Controller\Api\Act;
 use App\Http\Request;
 use App\Http\Response;
 use App\Repository\AuthRepository;
+use App\Repository\ProfileLinkRepository;
 use App\Routing\Route;
 use App\Support\Auth;
 use App\Support\ErrCode;
@@ -63,6 +64,23 @@ final class EditController
 			return Response::json(['status' => false, 'code' => 7, 'error' => $valid[1]], 400);
 		}
 
+		// プロフィールリンク（最大5件）。キーが無い場合はリンクを変更しない（旧クライアント互換）。
+		// 本体の更新より前に検証し、不正なら何も更新しない。
+		$links = null;
+		if (array_key_exists('links', $input)) {
+			if (!is_array($input['links'])) {
+				return Response::json(['status' => false, 'code' => 1], 400);
+			}
+			$normalized = ProfileLinkRepository::normalizeLinks($input['links']);
+			if ($normalized['code'] === 10) {
+				return Response::json(['status' => false, 'code' => 10, 'message' => 'links_too_many'], 400);
+			}
+			if ($normalized['code'] !== 0) {
+				return Response::json(['status' => false, 'code' => 11], 400);
+			}
+			$links = $normalized['links'];
+		}
+
 		$changePassword = $pass0 !== '';
 		if ($changePassword && $pass1 !== $pass2) {
 			return Response::json(['status' => false, 'code' => 5], 400);
@@ -93,6 +111,12 @@ final class EditController
 			$code = ErrCode::of($message);
 			error_log('Site error: ' . $message . ' [' . $code . '] - ' . date('Y/m/d H:i:s'));
 			return Response::json(['status' => false, 'code' => 99, 'err' => $code], 400);
+		}
+
+		// リンクは全置換（プロフィール本体の更新後に保存する）
+		if ($links !== null && !ProfileLinkRepository::replaceForUser($id, $links)) {
+			error_log('Site error: profile link update failed - ' . $id . ' - ' . date('Y/m/d H:i:s'));
+			return Response::json(['status' => false, 'code' => 99], 400);
 		}
 
 		// パスワード変更後は再認証（sudo）をやり直させる

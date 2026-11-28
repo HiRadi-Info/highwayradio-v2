@@ -900,6 +900,19 @@ input:checked + .slider {
 	color: #7c8880;
 }
 
+/* ヘッダー通知ポップオーバー（ダーク） */
+.notification-popover-footer {
+	border-top-color: #2a3a2e;
+}
+
+.notification-popover-footer a {
+	color: #81c784;
+}
+
+.notification-loading {
+	color: #9db5a3;
+}
+
 .login-ua {
 	color: #a0b8a4;
 }
@@ -1603,4 +1616,204 @@ input:checked + .slider {
 
 .cache-manager-preview-error {
 	color: #ff8a80;
+}
+
+/* ============================================================
+   ユーザープロフィール（/user/{user_id}）ダークモード
+   既存ダークトーン: 背景 #121a16 / 境界 #2a3a2e / 文字 #d6e6da
+   ============================================================ */
+
+.user-profile-card {
+	background: #121a16;
+	border-color: #2a3a2e;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, .3);
+}
+
+.user-profile-meta,
+.user-profile-id {
+	color: #9db5a3;
+}
+
+.user-profile-meta .ti {
+	color: #81c784;
+}
+
+.user-profile-id .user-id {
+	color: #81c784;
+}
+
+.user-follow-stat strong {
+	color: #e0e0e0;
+}
+
+.user-follow-stat-btn:hover,
+.user-follow-stat-btn:focus-visible {
+	color: #81c784;
+	border-bottom-color: #81c784;
+}
+
+.user-follow-stat-btn strong {
+	color: #e0e0e0;
+}
+
+/* フォロー / フォロワー一覧モーダル（ダーク） */
+.follow-list-summary,
+.follow-list-loading {
+	color: #9db5a3;
+}
+
+.follow-list-item {
+	color: #d6e6da;
+}
+
+a.follow-list-item:hover {
+	background: #1a2a1e;
+}
+
+.follow-list-avatar {
+	background: #1c3326;
+}
+
+.follow-list-avatar-empty {
+	color: #81c784;
+}
+
+.follow-list-id {
+	color: #8aa091;
+}
+
+.user-follow-btn[data-following="1"] {
+	background: rgba(102, 187, 106, .16);
+	color: #a5d6a7 !important;
+	border-color: #3a5a3e;
+}
+
+.user-follow-btn[data-following="1"]:hover {
+	background: rgba(102, 187, 106, .26);
+}
+
+.user-report-btn {
+	background: rgba(198, 40, 40, .16);
+	color: #ff8a80 !important;
+	border-color: rgba(198, 40, 40, .4);
+}
+
+.user-report-btn:hover {
+	background: rgba(198, 40, 40, .28);
+}
+
+.user-links,
+.user-profile-desc {
+	border-top-color: #2a3a2e;
+}
+
+.user-links-title {
+	color: #9db5a3;
+}
+
+.user-link {
+	color: #d6e6da;
+	border-color: #2a3a2e;
+}
+
+.user-link:hover {
+	background: #1a2a1e;
+	border-color: #3a5a3e;
+}
+
+.user-link-host {
+	color: #8aa091;
+}
+
+.user-profile-desc {
+	color: #cfe0d4;
+}
+
+.user-tabs {
+	border-bottom-color: #2a3a2e;
+}
+
+.user-tab {
+	color: #9db5a3;
+}
+
+.user-tab:hover {
+	color: #81c784;
+}
+
+.user-tab.is-active {
+	color: #81c784;
+	border-bottom-color: #81c784;
+}
+
+.user-tab-panels {
+	background: #121a16;
+	border-color: #2a3a2e;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, .3);
+}
+
+.user-sort {
+	color: #a0b8a4;
+}
+
+.user-sort .input {
+	background-color: #0f1712;
+	color: #e0e0e0;
+	border-color: #203122;
+}
+
+.user-check-list {
+	border-color: #2a3a2e;
+}
+
+.user-check-item {
+	background: #121a16;
+	color: #d6e6da;
+}
+
+.user-check-item + .user-check-item {
+	border-top-color: #2a3a2e;
+}
+
+a.user-check-item:hover {
+	background: #1a2a1e;
+}
+
+.user-check-main h3 {
+	color: #f0fff1;
+}
+
+.user-check-main p {
+	color: #9db5a3;
+}
+
+.user-check-count {
+	color: #81c784;
+}
+
+.user-check-date {
+	color: #8aa091;
+}
+
+.user-contribution-modal .contrib-summary .contrib-survey {
+	background: #1e3a1e;
+	color: #c8e6c9;
+}
+
+.user-contribution-modal .contrib-summary .contrib-check {
+	background: #1e3a4a;
+	color: #b3e5fc;
+}
+
+.user-contribution-modal .contrib-summary .contrib-comment {
+	background: #4a3a1e;
+	color: #ffe0b2;
+}
+
+.user-report-lead {
+	color: #d6e6da;
+}
+
+.profile-link-actions small {
+	color: #9db5a3;
 }

@@ -40,12 +40,11 @@ $description = $user['description'] ?? '（説明なし）';
 				</p>
 				<hr>
 				<a href="<?= e(url('account.info.graph')) ?>" class="btn light"><?= ti_icon('chart-column') ?> 貢献度グラフ</a>
-				<a href="<?= e(url('account.info.notifications')) ?>" class="btn light"><?= ti_icon('bell') ?> 通知</a>
 				<a href="<?= e(url('account.info.favorites')) ?>" class="btn light"><?= ti_icon('star') ?> お気に入り</a>
 				<a href="<?= e(url('account.info.leave')) ?>" class="btn red"><?= ti_icon('user-minus') ?> 退会</a>
 			</div>
 		</div>
-		<div class="detail-section">
+		<div class="detail-section" id="notification-settings">
 			<h2><?= ti_icon('bell') ?> 通知設定</h2>
 			<p class="section-desc">受け取る通知の種類を変更できます。</p>
 			<form class="notification-settings-form">
@@ -61,6 +60,13 @@ $description = $user['description'] ?? '（説明なし）';
 					<span class="visibility-text">
 						<span class="visibility-title"><?= ti_icon('corner-up-left') ?> コメント返信</span>
 						<span class="visibility-desc">自分のコメントに返信が付いたときに通知</span>
+					</span>
+				</label>
+				<label class="visibility-option">
+					<input type="checkbox" class="input" name="type" value="follow">
+					<span class="visibility-text">
+						<span class="visibility-title"><?= ti_icon('user-plus') ?> フォロー</span>
+						<span class="visibility-desc">自分がフォローされたときに通知</span>
 					</span>
 				</label>
 				<label class="visibility-option">

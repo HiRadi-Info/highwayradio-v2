@@ -24,6 +24,7 @@ function check(name, ok, detail = '') {
 
 const browser = await chromium.launch({ executablePath: EDGE, headless: true });
 const context = await browser.newContext({ viewport: { width: 1400, height: 1100 }, locale: 'ja-JP' });
+await context.addInitScript(() => { try { localStorage.setItem('dev-notice-hidden', 'true'); } catch (e) {} });
 const page = await context.newPage();
 const pageErrors = [];
 const consoleErrors = [];
@@ -102,15 +103,38 @@ try {
 	check('/account/notice: JSエラーなし', filteredErrors().page.length === 0, JSON.stringify(filteredErrors()));
 	await shot('account-notice');
 
-	// ---------- 4. /account/info/notifications ----------
+	// ---------- 4. 通知ポップオーバー（ヘッダー常設ベル）----------
 	resetErrors();
-	await page.goto(BASE + '/account/info/notifications', { waitUntil: 'load' });
+	const notifPageResp = await page.goto(BASE + '/account/info/notifications', { waitUntil: 'load' });
+	check('通知ページ廃止（/account/info/notifications 404）', notifPageResp?.status() === 404, 'status=' + notifPageResp?.status());
+
+	await page.goto(BASE + '/', { waitUntil: 'load' });
 	await waitTurbo();
-	await page.waitForTimeout(2000);
-	const notifText = await page.evaluate(() => (document.getElementById('notificationList')?.innerText ?? '').trim());
-	check('通知: 読み込み中でない', notifText.length > 0 && !notifText.includes('読み込み中'), notifText.slice(0, 80));
-	check('通知: JSエラーなし', filteredErrors().page.length === 0, JSON.stringify(filteredErrors()));
-	await shot('account-notifications');
+	const bellCount = await page.locator('[data-btn="notificationMenu"]').count();
+	check('通知: ヘッダーベル常設', bellCount === 1, 'count=' + bellCount);
+	if (bellCount > 0) {
+		await page.locator('[data-btn="notificationMenu"]').first().click();
+		await page.waitForTimeout(1500);
+		const notifPopover = await page.evaluate(() => {
+			const pop = document.querySelector('.menu-popover');
+			return {
+				exists: !!pop,
+				title: pop?.querySelector('.menu-popover-head span')?.textContent ?? '',
+				text: (pop?.querySelector('.menu-popover-body')?.innerText ?? '').trim(),
+				items: pop ? pop.querySelectorAll('.notification-item').length : 0,
+				readAll: !!pop?.querySelector('[data-notification-read-all]'),
+				settings: !!pop?.querySelector('[data-notification-settings-link]'),
+				badge: !!document.querySelector('[data-notification-badge]'),
+			};
+		});
+		check('通知: ポップオーバーが開く', notifPopover.exists && notifPopover.title.includes('通知'), JSON.stringify({ exists: notifPopover.exists, title: notifPopover.title }));
+		check('通知: 読み込み中でない', notifPopover.text.length > 0 && !notifPopover.text.includes('読み込み中'), notifPopover.text.slice(0, 80));
+		check('通知: 一覧・すべて既読・通知設定リンク', notifPopover.readAll && notifPopover.settings, JSON.stringify({ readAll: notifPopover.readAll, settings: notifPopover.settings }));
+		check('通知: 未読バッジ要素', notifPopover.badge === true);
+		check('通知: JSエラーなし', filteredErrors().page.length === 0 && filteredErrors().console.length === 0, JSON.stringify(filteredErrors()));
+		await shot('notification-popover');
+		await page.keyboard.press('Escape');
+	}
 
 	// ---------- 5. /account/info/favorites ----------
 	resetErrors();

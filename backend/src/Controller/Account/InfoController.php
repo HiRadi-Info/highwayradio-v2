@@ -8,6 +8,7 @@ use App\Config;
 use App\Data\UserRole;
 use App\Http\Request;
 use App\Http\Response;
+use App\Repository\ProfileLinkRepository;
 use App\Routing\Route;
 use App\Support\AccountPage;
 use App\Support\Auth;
@@ -15,8 +16,10 @@ use App\Support\ContributionGraph;
 use App\Support\Dates;
 
 /**
- * アカウント - ユーザー情報（V1 src/router/Account/Info.php の home/edit/graph/notifications/favorites/leave 相当）。
+ * アカウント - ユーザー情報（V1 src/router/Account/Info.php の home/edit/graph/favorites/leave 相当）。
  *
+ * 通知ページ（/account/info/notifications）は追補（2026-11-28 第2次）§E で廃止した
+ * （通知はヘッダーの常設ポップアップに移行。旧 URL /account/notifications は /account へ 302）。
  * security / login-history は認証担当が移行するため、ここでは扱わない。
  */
 final class InfoController
@@ -50,6 +53,8 @@ final class InfoController
 
 		return AccountPage::render('pages/account/info/edit', 'アカウント - プロフィール編集', 'edit', [
 			'user' => $user,
+			// プロフィールに表示するリンク（最大5件・sort 順）
+			'profile_links' => ProfileLinkRepository::forUser((string) $user['id']),
 			'turnstile_sitekey' => $this->turnstileSitekey(),
 			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 		]);
@@ -72,20 +77,6 @@ final class InfoController
 			'check' => (int) $contrib['check'],
 			'comment' => (int) $contrib['comment'],
 			'contribution_html' => ContributionGraph::html($contrib),
-			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
-		]);
-	}
-
-	#[Route('/account/info/notifications', name: 'account.info.notifications', methods: ['GET'])]
-	public function notifications(Request $request): Response
-	{
-		$jsPath = Config::isDevelop() ? "dev" : "minify";
-		$user = $this->requireUser();
-		if ($user instanceof Response) {
-			return $user;
-		}
-
-		return AccountPage::render('pages/account/info/notifications', 'アカウント - 通知', 'notifications', [
 			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 		]);
 	}

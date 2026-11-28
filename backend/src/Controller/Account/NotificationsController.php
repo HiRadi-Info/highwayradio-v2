@@ -10,7 +10,9 @@ use App\Support\Auth;
 
 /**
  * 旧URL /account/notifications（V1 src/router/Account/Notifications.php 相当）。
- * /account/info/notifications へ 302 リダイレクトする。
+ *
+ * 追補（2026-11-28 第2次）§E で /account/info/notifications ページは廃止したため、
+ * /account へ 302 リダイレクトする（V1 互換の受け皿）。
  */
 final class NotificationsController
 {
@@ -21,6 +23,6 @@ final class NotificationsController
 		if ($guard !== null) {
 			return $guard;
 		}
-		return Response::redirect(url('account.info.notifications'), 302);
+		return Response::redirect(url('account'), 302);
 	}
 }

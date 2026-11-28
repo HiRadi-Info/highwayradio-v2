@@ -14,7 +14,7 @@ use Throwable;
 final class NotificationRepository
 {
 	/** @var list<string> */
-	public const TYPES = ['role_change', 'comment_reply', 'favorite', 'point', 'docs_invite'];
+	public const TYPES = ['role_change', 'comment_reply', 'favorite', 'point', 'docs_invite', 'follow'];
 
 	/** このリクエスト内でテーブル確認が済んだか（毎回 CREATE TABLE を投げない） */
 	private static bool $tableEnsured = false;

@@ -60,9 +60,10 @@ node check.mjs          # Turbo/prefetch/View Transitions/検索フレーム/Lea
 ## 実装済みページ
 - / , /about-site , /map , /search , /docs , /docs/{title} , /detail/{id} , /history/{id}
 - /history/{id}（更新履歴）, /notice , /notice/{id}（お知らせ詳細） , /terms , /privacy , /version , /link , /contact , /sitemap.xml
-- /user/{user_id}（プロフィール）, /gps/{id}（GPS記録）, /api/web/numbering（ナンバリング画像）
+- /user/{user_id}（プロフィール・2カラム/フォロー/プロフィールリンク/予備調査タブ）, /gps/{id}（GPS記録）, /api/web/numbering（ナンバリング画像）
 - /analyze, /analyze/deepseek-1, /analyze/deepseek-2, /my, /config-site, /api-docs, /account/benefits, /app/windows, /discord, /logo, /logo/highway, /beta, /web/numbering
 - /account/*（ログイン・新規登録・ユーザー情報・予備/現地調査・ポイント・お知らせ・管理パネル等）, /account/benefits
+- 通知はログイン中のみヘッダーのベルからポップオーバー表示（/account/info/notifications ページは廃止、通知設定は /account/info）
 - /app/mobile/（ハイウェイラジオ 受信マップ PWA）+ /api/mobile/*, /api/reception*, /api/act/*, /api/check/*, /api/survey/*
 - /app/ai はV1で廃止のため削除
 - /api/map/stations（JSON）

@@ -6,13 +6,13 @@ namespace App\Controller;
 use App\Data\UserRole;
 use App\Http\Request;
 use App\Http\Response;
-use App\Repository\DetailRepository;
-use App\Repository\StationRepository;
+use App\Repository\FollowRepository;
+use App\Repository\ProfileLinkRepository;
 use App\Repository\UserRepository;
 use App\Routing\Route;
+use App\Support\Auth;
 use App\Support\ContributionGraph;
-use App\Support\Dates;
-use App\Support\StationPresenter;
+use App\Support\UserActivityPresenter;
 use App\Support\UserPrivacy;
 use App\View\View;
 
@@ -49,10 +49,21 @@ final class UserController
 			return $this->renderState('unavailable', $sort, $order);
 		}
 
-		$hiddenPoint = ($visibility & 1) === 1;
-		$hiddenRole = ($visibility & 2) === 2;
-		$hiddenSurveys = ($visibility & 4) === 4;
+		$hiddenPoint = ($visibility & UserPrivacy::VIS_POINT) === UserPrivacy::VIS_POINT;
+		$hiddenRole = ($visibility & UserPrivacy::VIS_ROLE) === UserPrivacy::VIS_ROLE;
+		$hiddenSurveys = ($visibility & UserPrivacy::VIS_SURVEY) === UserPrivacy::VIS_SURVEY;
+		// 追補 §C: 予備調査は bit 16、フォロー・フォロワーは bit 32 で個別に非公開判定する
+		$hiddenCheck = ($visibility & UserPrivacy::VIS_CHECK) === UserPrivacy::VIS_CHECK;
+		$hiddenFollow = ($visibility & UserPrivacy::VIS_FOLLOW) === UserPrivacy::VIS_FOLLOW;
 		$state = $status === -1 ? 'warning' : '';
+
+		// フォロー状態・リンク（テーブル未作成でも 0 / [] にフォールバックする）
+		$viewerId = Auth::id();
+		$isLoggedIn = $viewerId !== null && Auth::check(false);
+		$isSelf = $viewerId !== null && $viewerId === $internalId;
+		$followCounts = FollowRepository::counts($internalId);
+		$isFollowing = ($isLoggedIn && !$isSelf) ? FollowRepository::isFollowing((string) $viewerId, $internalId) : false;
+		$profileLinks = ProfileLinkRepository::forUser($internalId);
 
 		$user = [
 			'id' => $internalId,
@@ -76,7 +87,17 @@ final class UserController
 			'status' => $status,
 			'visibility' => $visibility,
 			'surveys_hidden' => $hiddenSurveys,
+			'hidden_check' => $hiddenCheck,
+			'hidden_follow' => $hiddenFollow,
+			'follows_api_url' => url('api.user.follows'),
 			'state' => $state,
+			'followers' => $followCounts['followers'],
+			'following' => $followCounts['following'],
+			'is_self' => $isSelf,
+			'is_following' => $isFollowing,
+			'can_follow' => $isLoggedIn && !$isSelf,
+			'can_report' => $isLoggedIn && !$isSelf,
+			'links' => $profileLinks,
 		];
 
 		$contrib = ContributionGraph::forUser($internalId);
@@ -89,14 +110,24 @@ final class UserController
 			'user' => $user,
 			'contribution_html' => ContributionGraph::html($contrib),
 			'contrib_total' => (int) $contrib['total'],
+			'contrib_summary' => [
+				'total' => (int) $contrib['total'],
+				'survey' => (int) $contrib['survey'],
+				'check' => (int) $contrib['check'],
+				'comment' => (int) $contrib['comment'],
+			],
 			'surveys' => $surveys,
 			'surveys_hidden' => $hiddenSurveys,
+			'checks_hidden' => $hiddenCheck,
 			'sort' => $sort,
 			'order' => $order,
+			'activity_api_url' => url('api.user.activity'),
 			'hidden_flags' => [
 				'point' => $hiddenPoint,
 				'role' => $hiddenRole,
 				'surveys' => $hiddenSurveys,
+				'checks' => $hiddenCheck,
+				'follows' => $hiddenFollow,
 				'profile' => false,
 			],
 		]);
@@ -121,6 +152,7 @@ final class UserController
 			'contrib_total' => 0,
 			'surveys' => [],
 			'surveys_hidden' => false,
+			'checks_hidden' => false,
 			'sort' => $sort,
 			'order' => $order,
 			'hidden_flags' => [],
@@ -128,48 +160,12 @@ final class UserController
 	}
 
 	/**
-	 * 最近の現地調査（V1 User.php 相当）。
+	 * 最近の現地調査（V1 User.php 相当）。item 形状は API と共通のため Presenter に委譲する。
 	 *
 	 * @return list<array<string,mixed>>
 	 */
 	private function buildSurveys(string $userId, string $sort, string $order): array
 	{
-		$rows = DetailRepository::surveysForUser($userId, $sort, $order, 10);
-		if ($rows === []) {
-			return [];
-		}
-
-		$mapIds = [];
-		foreach ($rows as $row) {
-			$mapIds[] = (string) $row['map'];
-		}
-		$stations = StationRepository::findSummariesByIds($mapIds);
-
-		$surveys = [];
-		foreach ($rows as $row) {
-			$mapId = (string) $row['map'];
-			$station = $stations[$mapId] ?? null;
-			$stationName = $station !== null ? (string) $station['name'] : '不明な局';
-			$roadCode = $station !== null ? (string) $station['road_code'] : '';
-			$roadName = $station !== null ? (string) $station['road_name'] : '高速道路';
-			$detailId = $station !== null ? StationPresenter::detailId($station) : $mapId;
-			$posted = Dates::fromUuid((string) $row['id']);
-			$dateKey = trim((string) ($row['date'] ?? ''));
-
-			$surveys[] = [
-				'date' => $dateKey !== '' ? Dates::format($dateKey) : '日付不明',
-				'station_name' => $stationName,
-				'name' => $stationName,
-				'road_code' => $roadCode,
-				'road_name' => $roadName,
-				'detail_url' => url('detail', ['id' => $detailId]),
-				'url' => url('detail', ['id' => $detailId]),
-				'memo' => mb_strimwidth((string) ($row['memo'] ?? ''), 0, 100, '…'),
-				'posted_date' => $posted !== null ? substr($posted, 0, 10) : '不明',
-				'posted_title' => $posted ?? '投稿日時不明',
-			];
-		}
-
-		return $surveys;
+		return UserActivityPresenter::surveys($userId, $sort, $order, 10);
 	}
 }

@@ -23,6 +23,66 @@ async function initActPage() {
 		return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 	}
 
+	// ---------- プロフィール編集: リンク（最大5件） ----------
+	const PROFILE_LINK_MAX = 5;
+	const profileLinkRows = document.querySelector("[data-profile-link-rows]");
+	const profileLinkAdd = document.querySelector("[data-link-add]");
+	const profileLinkLimit = document.querySelector("[data-link-limit]");
+
+	/** リンク入力行（ユーザー入力は入れないので静的な HTML） */
+	function profileLinkRowHtml() {
+		return /* html */ `
+			<div class="profile-link-row">
+				<input type="text" class="input" data-link-name maxlength="50" placeholder="表示名（例: X）" autocomplete="off">
+				<input type="text" class="input" data-link-url maxlength="2048" placeholder="https://..." autocomplete="off">
+				<button type="button" class="btn icon-only" data-link-remove title="削除" aria-label="削除">${tiIcon("trash")}</button>
+			</div>
+		`;
+	}
+
+	/** 行数に応じて「追加」ボタンの disabled と注記を切り替える */
+	function syncProfileLinkRows() {
+		if (!profileLinkRows) return;
+		const count = profileLinkRows.querySelectorAll(".profile-link-row").length;
+		const full = count >= PROFILE_LINK_MAX;
+		if (profileLinkAdd) profileLinkAdd.disabled = full;
+		if (profileLinkLimit) {
+			profileLinkLimit.textContent = full
+				? "最大5件まで登録できます。（これ以上追加できません）"
+				: "最大5件まで登録できます。";
+		}
+	}
+
+	/** 送信用の links 配列（name と url が両方入っている行のみ） */
+	function collectProfileLinks() {
+		if (!profileLinkRows) return [];
+		const links = [];
+		profileLinkRows.querySelectorAll(".profile-link-row").forEach((row) => {
+			const name = row.querySelector("[data-link-name]")?.value.trim() ?? "";
+			const url = row.querySelector("[data-link-url]")?.value.trim() ?? "";
+			if (name === "" || url === "") return;
+			if (links.length >= PROFILE_LINK_MAX) return;
+			links.push({ name,url });
+		});
+		return links;
+	}
+
+	if (profileLinkRows) {
+		profileLinkRows.addEventListener("click",(event) => {
+			const removeButton = event.target.closest("[data-link-remove]");
+			if (!removeButton) return;
+			removeButton.closest(".profile-link-row")?.remove();
+			syncProfileLinkRows();
+		});
+		profileLinkAdd?.addEventListener("click",() => {
+			if (profileLinkRows.querySelectorAll(".profile-link-row").length >= PROFILE_LINK_MAX) return;
+			profileLinkRows.insertAdjacentHTML("beforeend", profileLinkRowHtml());
+			syncProfileLinkRows();
+			profileLinkRows.lastElementChild?.querySelector("[data-link-name]")?.focus();
+		});
+		syncProfileLinkRows();
+	}
+
 	// 詳細ページURL（/detail/<道路コード>-<局名>）。道路コードが無い局は UUID にフォールバックする
 	function detailPath(station) {
 		const roadCode = String(station?.road_code ?? "").trim();
@@ -43,6 +103,7 @@ async function initActPage() {
 		const pass0 = target.pass0.value ?? "";
 		const pass1 = target.pass1.value ?? "";
 		const pass2 = target.pass2.value ?? "";
+		const links = collectProfileLinks();
 		const turnstile = document.querySelector(`[name="cf-turnstile-response"]`)?.value || "";
 		const btn = target.querySelector("button");
 		btn.textContent = "変更中...";
@@ -62,6 +123,7 @@ async function initActPage() {
 					pass0,
 					pass1,
 					pass2,
+					links,
 					"cf-turnstile-response": turnstile
 				})
 			});
@@ -76,6 +138,8 @@ async function initActPage() {
 				7: `認証に失敗しました。エラー: ${data.error || "[通信エラー]"}`,
 				8: "ロケーションは50文字以内で入力してください。",
 				9: "このメールアドレスは既に別のアカウントで使用されています。",
+				10: "リンクは最大5件までです。",
+				11: "リンクのURLが正しく入力されていません。",
 				99: "変更に失敗しました。管理者にお問い合わせください。"
 			};
 
@@ -1452,61 +1516,71 @@ async function initActPage() {
 	const visibilityForm = document.querySelector(".profile-visibility-form");
 	if(visibilityForm) {
 		const hiddenAll = visibilityForm.querySelector("[name='hidden_all']");
-		const otherCheckboxes = visibilityForm.querySelectorAll("[name='hidden_point'], [name='hidden_role'], [name='hidden_survey']");
-		
-		hiddenAll.addEventListener("change",() => {
-			const isAllHidden = hiddenAll.checked;
+		// bit: 1=ポイント / 2=役職 / 4=現地調査 / 16=予備調査 / 32=フォロー・フォロワー
+		const otherCheckboxes = visibilityForm.querySelectorAll("[name='hidden_point'], [name='hidden_role'], [name='hidden_survey'], [name='hidden_check'], [name='hidden_follow']");
+
+		const applyAllHidden = (isAllHidden) => {
 			otherCheckboxes.forEach(cb => {
 				cb.checked = isAllHidden;
 				cb.disabled = isAllHidden;
 			});
+		};
+
+		hiddenAll.addEventListener("change",() => {
+			applyAllHidden(hiddenAll.checked);
 		});
-		
+
 		(async() => {
-			const res = await fetch(`${base}/api/act/visibility`);
-			const json = await res.json();
-			if(json.status) {
+			try {
+				const res = await fetch(`${base}/api/act/visibility`);
+				const json = await res.json();
+				if(!json.status) return;
 				const flags = json.flags || 0;
+				// V1 互換: (flags & 14) === 14 なら「プロフィール全体」非公開として表示する
 				if((flags & 14) === 14) {
 					hiddenAll.checked = true;
-					otherCheckboxes.forEach(cb => {
-						cb.checked = true;
-						cb.disabled = true;
-					});
+					applyAllHidden(true);
 				} else {
+					hiddenAll.checked = false;
 					otherCheckboxes.forEach(cb => {
 						cb.checked = !!(flags & parseInt(cb.value));
+						cb.disabled = false;
 					});
 				}
-			}
+			} catch(e) {}
 		})();
-		
+
 		visibilityForm.addEventListener("submit",async(e) => {
 			e.preventDefault();
-			
+
 			let flags = 0;
 			if(hiddenAll.checked) {
-				flags = 14;
+				// 全体非公開は V1 互換マーカー(8)を含む全ビットを立てる
+				flags = 63;
 			} else {
-				visibilityForm.querySelectorAll("input[type='checkbox']:checked").forEach(cb => {
-					flags |= parseInt(cb.value);
+				otherCheckboxes.forEach(cb => {
+					if(cb.checked) flags |= parseInt(cb.value);
 				});
 			}
-			
-			const res = await fetch(`${base}/api/act/visibility`, {
-				method: "PUT",
-				headers: {
-					"Content-Type": "application/json"
-				},
-				body: JSON.stringify({
-					flags
-				})
-			});
-			const json = await res.json();
-			
-			if(json.status) {
-				showAlert("プロフィール公開設定を保存しました","success");
-			} else {
+
+			try {
+				const res = await fetch(`${base}/api/act/visibility`, {
+					method: "PUT",
+					headers: {
+						"Content-Type": "application/json"
+					},
+					body: JSON.stringify({
+						flags
+					})
+				});
+				const json = await res.json();
+
+				if(json.status) {
+					showAlert("プロフィール公開設定を保存しました","success");
+				} else {
+					showAlert("保存に失敗しました");
+				}
+			} catch(err) {
 				showAlert("保存に失敗しました");
 			}
 		});

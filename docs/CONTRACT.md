@@ -784,3 +784,142 @@ V1 とスキーマが同一のため、V2 は V1 と同じ DB を共有する（
 - Lint 520 ファイル 0 エラー / `tests/run.php` 38/38 / `verify-repositories.php` 70/70
 - `probe-http.ps1` 48/48（`-Admin` 57/57） / `verify-api.php` 21/21 / `smoke.ps1` 27 ページ OK
 - `check.mjs` 116/116 / `verify-fixes.mjs` 44/44 / `account-e2e.mjs` 23/23 / `verify-mobile.mjs` ALL OK
+
+---
+
+## 20. ユーザープロフィール刷新（2026-11-28）
+
+`/user/{user_id}` を2カラム化し、フォロー・プロフィールリンク・予備調査タブ・貢献度/報告モーダルを追加した。
+ページ/API/DB の詳細契約とマークアップ・JS のクラス契約は [docs/USER-PAGE-SPEC.md](USER-PAGE-SPEC.md) §3〜§10 を正とする。
+
+### 20.1 ページデータ契約（UserController::show → pages/user.php）
+
+既存キーに加えて `user.followers`（int）/`user.following`（int）/`user.is_self`/`user.is_following`/
+`user.can_follow`/`user.can_report`/`user.links`（最大5件: id,name,url,host）、
+`contrib_summary`（total/survey/check/comment）、`activity_api_url` を渡す。
+予備調査一覧は初期表示では取得せず、JS がタブ初回表示時に API から取得する（ページ TTFB を守るため）。
+
+### 20.2 追加 API
+
+- `GET /api/user/activity?user_id=&type=survey|check&sort=&order=`
+  - `type=survey`: sort=`date`(既定)/`posted`、`type=check`: sort=`updated`(既定)/`count`/`name`。最大10件。
+  - 200: `{"status":true,"data":{"html":string,"type":"survey|check","sort":...,"order":...,"count":int}}`。
+    html は `components/user-activity-list` の partial（信頼済み HTML。クライアントは innerHTML 挿入）。
+  - 400 code 1 / 404 code 2（不存在・利用不可）/ 403 code 3（visibility & 14）。`Cache-Control: private, no-store`。
+  - visibility & 4 のときは survey/check とも非公開メッセージ（count 0）。
+- `POST /api/user/follow` body `{"target":"<外部ID>","action":"follow"|"unfollow"}`
+  - `Auth::check(false)`（TOTP 未認証可）。401 code -1 / 400 code 1（入力）/ 404 code 2（対象なし・非公開）/
+    400 code 3（自分自身）/ 500 code 99。
+  - 200: `{"status":true,"following":bool,"followers":int}`。二重フォロー・未フォロー解除は成功扱い。
+- `POST /api/report/user` body `{"target","reason","detail"}`
+  - V1 `src/router/Api/Report/User.php` の移植。1ユーザー1分5件のレート制限（HTTP 429）、
+    保存先 `data/internal/report_user/YYYYmmdd-HHMMSS_乱数.txt`（管理画面の既存形式）。
+    code 1（入力不足）/2（detail > 1000字）/3（対象なし）/4（自己報告）/99（保存失敗）/429（レート制限）。
+- `POST /api/act/edit` に `links` 配列（最大5件・全置換）を追加。6件以上は code 10（links_too_many）、
+  要素不正は code 11。`links` キー未送信時は既存リンクを維持（旧クライアント互換）。
+- 上記は `/api-docs`（ApiDocs）にも追記済み。
+
+### 20.3 追加テーブル（highwayradio_act・V1 と共通・遅延生成）
+
+```sql
+CREATE TABLE IF NOT EXISTS user_follow (
+  follower CHAR(36) NOT NULL,
+  followed CHAR(36) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (follower, followed),
+  KEY idx_followed (followed, created_at),
+  KEY idx_follower (follower, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS profile_link (
+  id CHAR(36) NOT NULL,
+  user CHAR(36) NOT NULL,
+  name VARCHAR(50) NOT NULL,
+  url VARCHAR(2048) NOT NULL,
+  sort INT NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_user (user, sort)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+```
+
+- テーブル生成失敗時はプロフィールを 500 にせず、フォロー数0/リンクなしにフォールバックする。
+- 既存の「リンク共有」`link` テーブルとは別管理（プロフィール専用リンクは最大5件）。
+
+### 20.4 予備調査（CheckHistory）
+
+- 各局の `data/detail/{mapId}/edit.db`（SQLite）から `COUNT(*)` と `MAX(created_at)` を集計。
+- 全 edit.db の (path, mtime, size) 署名が一致する場合は `data/internal/check_history/{userId}.json`
+  の集計キャッシュを使う（初回のみ全走査 ~0.5秒）。局名等は毎回 map DB から解決しキャッシュしない。
+- 失敗した走査がある場合はキャッシュを書かず次回再試行。userId は UUID 検証してからファイル名に使う。
+
+### 20.5 フロントエンド
+
+- `public_html/js/dev/user.js`（`/user/*` のみ読み込み）: タブ・並び替え fetch・フォロー・貢献度/報告モーダル。
+  Turbo の `turbo:load` と初回 `DOMContentLoaded` の両対応、WeakSet で二重初期化防止。
+- CSS: `frontend/src/styles/style.css` / `dark.css` に `.user-page` ほかを追加（<=900px で1カラム）。
+- プロフィール編集のリンク行は `public_html/js/dev/act.js` が追加/削除・5件上限を担当。
+
+
+---
+
+## 21. プロフィール公開設定拡張・フォロー通知・通知ポップアップ（2026-11-28 第2次）
+
+ユーザー要望（フォロー一覧モーダル / 公開設定の追加 / フォロー通知 / 通知ポップアップ化）の実装契約。
+詳細は [docs/USER-PAGE-SPEC.md](USER-PAGE-SPEC.md) の「追補（2026-11-28 第2次）」§A〜§E。
+
+### 21.1 公開設定ビット（profile_visibility）
+
+| bit | 意味 | 備考 |
+|---|---|---|
+| 1 | ポイント | 既存 |
+| 2 | 役職（ロール） | 既存 |
+| 4 | 現地調査の記録 | 既存（ラベルを「履歴」→「記録」に変更） |
+| 8 | プロフィール全体の非公開マーカー | 既存。全体非公開判定は従来どおり `(flags & 14) === 14`（V1 互換） |
+| 16 | 予備調査の記録 | 新規 |
+| 32 | フォロー・フォロワー | 新規 |
+
+- 「全体非公開」を保存するときは **63**（1|2|4|8|16|32）。V1 は bit16/32 を無視するが `&14` が 14 のため全体非公開として扱われる。
+- 定数は `App\Support\UserPrivacy`（VIS_POINT / VIS_ROLE / VIS_SURVEY / VIS_ALL / VIS_CHECK / VIS_FOLLOW / VIS_ALL_FLAGS）。補助として `hasFlag()` / `isHiddenBy()` を持つ。
+- 反映先:
+  - UserController: `user.hidden_follow`（32）/ `user.hidden_check`（16）/ `user.follows_api_url` / top-level `checks_hidden`。
+  - UserActivityController: survey=bit4 / check=bit16 で個別 hidden。hidden 時は type 別メッセージ（components/user-activity-list）。
+  - ユーザーページ: フォロー数は bit32 のとき「フォロワー 非公開 ・ フォロー 非公開」、予備調査タブは bit16 のとき非公開メッセージ（並び替え・lazy 取得なし）。
+  - Security 画面（/account/info/security）と act.js の読み書きを 6 項目対応に変更。
+
+### 21.2 フォロー・フォロワー一覧 API
+
+- `GET /api/user/follows?user_id=<外部ID>&type=followers|following`（name: `api.user.follows`、認証不要）
+- 200: `{"status":true,"data":{"type":"followers","total":int,"users":[{"user_id":string,"name":?string,"avatar_url":string,"profile_url":?string,"hidden":bool}]}}`
+  - 最大100件・新しいフォロー順。退会/BAN/メール未認証は除外。一覧内の全非公開（visibility 14）は name/profile_url=null・hidden=true。
+- エラー: 400 code1（入力）/ 404 code2（対象なし・利用不可）/ 403 code3（対象が全体非公開）/ 403 code4（bit32 によりフォロー・フォロワー非公開）。
+- `Cache-Control: private, no-store`。
+- ページ側は件数を `.user-follow-stat-btn`（data-follow-list / data-api-url / data-user-id）にし、user.js がグローバルモーダルで一覧を表示する。
+
+### 21.3 フォロー通知
+
+- `NotificationRepository::TYPES` に `follow` を追加（既定 ON・通知設定で変更可能）。
+- `POST /api/user/follow` は **INSERT IGNORE で新規挿入されたときだけ** 対象ユーザーへ通知を作成:
+  - type=follow / title=「{フォローした人の表示名}」さんにフォローされました / body=プロフィールを確認できます。 / link=`/user/{外部ID}`
+  - 通知作成失敗でもフォロー成功レスポンスは変えない。再フォロー・unfollow では通知しない。
+- /account/info の通知設定フォームに「フォロー」チェックボックス（value=follow）を追加。
+
+### 21.4 通知ポップアップ（常設）と通知ページ廃止
+
+- ヘッダーに通知ベルを**アカウントログイン中のみ**常設（アカウント/設定ボタンの前。未ログインは非表示）。`data-btn="notificationMenu"` / `data-logged-in="0|1"`（`Auth::id()` のみで判定）/ `.nav-badge[data-notification-badge]`。
+- クリックでアカウント/設定と同じ `openMenuPopover()` を使う（main.js の `initNotificationBell`）:
+  - 未ログイン: ログイン案内。
+  - ログイン中: GET /api/act/notification を最大20件表示、未読表示、「すべて既読にする」（`[data-notification-read-all]`）、「通知設定」リンク（`/account/info#notification-settings`、`[data-notification-settings-link]`）。
+  - 項目クリックで PUT /api/act/notification により既読化してから link へ遷移。
+  - 未読数は turbo:load ごとに取得してバッジ更新（0 は非表示 / 99+）。
+- `/account/info/notifications` ページは廃止: InfoController のルート/メソッド、ビュー、アカウントサイドバー、account/info の「通知」ボタン、AccountMenuCatalog の notifications 項目を削除。旧 URL `/account/notifications` は `/account` へ 302。
+- 通知設定フォームは /account/info に残し、セクションに `id="notification-settings"` を付与。
+
+### 21.5 検証
+
+- `php tests/pages/verify-user-page.ps1`: 91/91 OK（公開設定 16/32/63・follow 通知1件/再フォローで増えない・一覧 API・通知ポップアップ関連の HTTP）。
+- `node tools/verify/user-page.mjs`: 42/42 OK（フォロワーモーダル含む）。
+- `node tools/verify/verify-fixes.mjs`: 通知ポップオーバー/通知ページ404 は OK。既存2項目（Top お知らせカード・アカウントメニューの旧モーダル前提）は今回と無関係の既存失敗。
+- `pwsh tests/account/probe-http.ps1 -BaseUrl http://127.0.0.1:8080`: 51/51 OK。
+- `php tests/run.php` 38/38 / `verify-repositories.php` 70/70 / `verify-api.php` 21/21、lint 0 エラー、route-cache 最新。

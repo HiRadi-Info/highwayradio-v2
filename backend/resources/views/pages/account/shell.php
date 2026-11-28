@@ -4,7 +4,7 @@ declare(strict_types=1);
 /**
  * アカウントページ共通シェル（V1 src/router/Account/Info.php の layout() 相当）。
  *
- * @var string $active 現在のメニューキー（home / edit / security / login-history / graph / notifications / favorites）
+ * @var string $active 現在のメニューキー（home / edit / security / login-history / graph / favorites）
  * @var string $account_user_id 外部 user_id（生値）
  * @var string $account_content 右パネルの HTML（信頼済み）
  */
@@ -14,7 +14,6 @@ $menu = [
 	['account.info.security', 'shield-half', 'セキュリティ', 'security'],
 	['account.info.login-history', 'history', 'ログイン情報', 'login-history'],
 	['account.info.graph', 'chart-column', '貢献度', 'graph'],
-	['account.info.notifications', 'bell', '通知', 'notifications'],
 	['account.info.favorites', 'star', 'お気に入り', 'favorites'],
 ];
 ?>

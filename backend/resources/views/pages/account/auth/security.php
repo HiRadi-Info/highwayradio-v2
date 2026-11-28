@@ -31,12 +31,26 @@ declare(strict_types=1);
 				<label class="visibility-option">
 					<input type="checkbox" class="input" name="hidden_survey" value="4">
 					<span class="visibility-text">
-						<span class="visibility-title"><?= ti_icon('camera') ?> 現地調査の履歴</span>
+						<span class="visibility-title"><?= ti_icon('camera') ?> 現地調査の記録</span>
 						<span class="visibility-desc">投稿した現地調査を非公開にする</span>
 					</span>
 				</label>
+				<label class="visibility-option">
+					<input type="checkbox" class="input" name="hidden_check" value="16">
+					<span class="visibility-text">
+						<span class="visibility-title"><?= ti_icon('edit') ?> 予備調査の記録</span>
+						<span class="visibility-desc">編集した予備調査の履歴を非公開にする</span>
+					</span>
+				</label>
+				<label class="visibility-option">
+					<input type="checkbox" class="input" name="hidden_follow" value="32">
+					<span class="visibility-text">
+						<span class="visibility-title"><?= ti_icon('users') ?> フォロー・フォロワー</span>
+						<span class="visibility-desc">フォロー・フォロワーの一覧と件数を非公開にする</span>
+					</span>
+				</label>
 				<label class="visibility-option all">
-					<input type="checkbox" class="input" name="hidden_all" value="7">
+					<input type="checkbox" class="input" name="hidden_all" value="8">
 					<span class="visibility-text">
 						<span class="visibility-title"><?= ti_icon('eye-off') ?> プロフィール全体</span>
 						<span class="visibility-desc">名前・説明以外のすべてを非公開にする</span>

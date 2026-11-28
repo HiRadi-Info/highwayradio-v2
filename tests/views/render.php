@@ -57,8 +57,8 @@ foreach ([
 	'account.notice' => '/account/notice',
 	'account.point' => '/account/point',
 	'account.info.favorites' => '/account/info/favorites',
-	'account.info.notifications' => '/account/info/notifications',
 	'account.info.graph' => '/account/info/graph',
+	'account.info.leave' => '/account/info/leave',
 	'account.admin' => '/account/admin',
 	'account.survey.add' => '/account/survey/add',
 	'account.check.add' => '/account/check/add',
@@ -854,6 +854,19 @@ $userSurveys = [
 	],
 ];
 
+$userCheckItems = [
+	[
+		'map_id' => '019e997a-1b49-799e-9c5d-938bd9f1b65c',
+		'name' => '由仁',
+		'road_code' => 'E38',
+		'road_name' => '道東自動車道',
+		'url' => '/detail/E38-%E7%94%B1%E4%BB%81',
+		'numbering_url' => '/api/web/numbering?number=E38',
+		'edit_count' => 7,
+		'last_edit' => '2026/08/07 12:34',
+	],
+];
+
 $userData = [
 	'name' => '𛃤ー / yu-',
 	'user_id' => 'yu-',
@@ -864,8 +877,22 @@ $userData = [
 	'role_icon' => 'crown',
 	'point_text' => '84 pt',
 	'status' => 0,
+	'followers' => 12,
+	'following' => 3,
+	'is_self' => false,
+	'is_following' => false,
+	'can_follow' => true,
+	'can_report' => true,
+	'hidden_follow' => false,
+	'hidden_check' => false,
+	'follows_api_url' => '/api/user/follows',
+	'links' => [
+		['id' => 'pl-1', 'name' => 'X', 'url' => 'https://x.com/yu', 'host' => 'x.com'],
+		['id' => 'pl-2', 'name' => 'ブログ', 'url' => 'https://example.com/blog', 'host' => 'example.com'],
+	],
 ];
 $contributionHtml = '<div class="contrib-graph"><span class="contrib-cell"></span></div>';
+$contribSummary = ['total' => 6, 'survey' => 4, 'check' => 1, 'comment' => 1];
 
 renderCase('user', 'pages/user', '/user/yu-', [
 	'title' => '𛃤ー / yu-',
@@ -873,47 +900,66 @@ renderCase('user', 'pages/user', '/user/yu-', [
 	'user' => $userData,
 	'contribution_html' => $contributionHtml,
 	'contrib_total' => 6,
+	'contrib_summary' => $contribSummary,
 	'surveys' => $userSurveys,
+	'checks_hidden' => false,
 	'sort' => 'date',
 	'order' => 'DESC',
+	'activity_api_url' => '/api/user/activity',
 ], [
-	'class="user-header"',
+	'class="user-page"',
+	'class="user-profile-card"',
 	'class="user-icon" src="/api/act/img?id=yu-"',
 	'class="user-name"',
 	ti_icon('coins') . ' 84 pt',
 	ti_icon('map-pin') . ' 静岡県',
 	ti_icon('crown') . ' 管理者',
-	'class="user-description"',
+	'user-follow-btn',
+	'data-follow-user="yu-"',
+	'data-followers-count>12</strong>',
+	'data-following-count>3</strong>',
+	'class="user-follow-stat-btn"',
+	'data-follow-list="followers"',
+	'data-follow-list="following"',
+	'data-api-url="/api/user/follows"',
+	'data-user-id="yu-"',
+	'data-contribution-open',
+	'data-report-user="yu-"',
+	'class="user-links"',
+	'class="user-link" href="https://x.com/yu"',
+	'https://t2.gstatic.com/faviconV2',
 	'管理人です。<br>よろしくお願いします。',
-	'class="user-contrib"',
-	'過去1年: <strong>6</strong> 件',
-	'class="contrib-graph"',
-	'class="user-surveys"',
-	'class="survey-sort-bar"',
-	'class="survey-sort-item active"',
-	'href="?sort=posted&order=DESC"',
+	'data-user-tab="survey"',
+	'data-user-tab="check"',
+	'data-user-sort',
+	'value="date:DESC" selected',
+	'value="updated:DESC" selected',
+	'class="tile-container"',
 	'<a href="/detail/E38-%E7%94%B1%E4%BB%81">2026/08/06 - 由仁</a>',
 	'<img src="/api/web/numbering?number=E38" class="img-radius-0" alt="ナンバリング">',
 	'投稿日: 2026-08-07',
 	'テストメモです。',
+	'id="user-contribution-source"',
+	'過去1年の貢献 <strong>6</strong> 件',
+	'contrib-survey',
 ], []);
 
 renderCase('user-warning', 'pages/user', '/user/yu-', [
 	'title' => '𛃤ー / yu-',
 	'show_title' => false,
-	'user' => array_merge($userData, ['status' => -1]),
+	'user' => array_merge($userData, ['status' => -1, 'warning' => true]),
 	'contribution_html' => $contributionHtml,
 	'contrib_total' => 6,
+	'contrib_summary' => $contribSummary,
 	'surveys' => [],
+	'surveys_hidden' => false,
 	'sort' => 'date',
 	'order' => 'DESC',
 ], [
 	'このユーザーは、警告としてマークされています！',
-	'class="user-header"',
+	'class="user-profile-card"',
 	'まだ現地調査の投稿はありません。',
-], [
-	'class="survey-sort-bar"',
-]);
+], []);
 
 renderCase('user-not-found', 'pages/user', '/user/unknown', [
 	'title' => 'プロフィール',
@@ -926,7 +972,7 @@ renderCase('user-not-found', 'pages/user', '/user/unknown', [
 ], [
 	'指定されたユーザーは見つかりません。',
 ], [
-	'class="user-header"',
+	'class="user-page"',
 ]);
 
 renderCase('user-hidden', 'pages/user', '/user/hidden', [
@@ -941,7 +987,7 @@ renderCase('user-hidden', 'pages/user', '/user/hidden', [
 ], [
 	'指定されたユーザーは非公開です。',
 ], [
-	'class="user-header"',
+	'class="user-page"',
 ]);
 
 renderCase('user-unavailable', 'pages/user', '/user/banned', [
@@ -956,7 +1002,7 @@ renderCase('user-unavailable', 'pages/user', '/user/banned', [
 ], [
 	'指定されたユーザーは、現在利用不可になっています。',
 ], [
-	'class="user-header"',
+	'class="user-page"',
 ]);
 
 renderCase('user-surveys-hidden', 'pages/user', '/user/yu-', [
@@ -965,15 +1011,178 @@ renderCase('user-surveys-hidden', 'pages/user', '/user/yu-', [
 	'user' => $userData,
 	'contribution_html' => $contributionHtml,
 	'contrib_total' => 6,
+	'contrib_summary' => $contribSummary,
 	'surveys' => [],
 	'surveys_hidden' => true,
 	'sort' => 'posted',
 	'order' => 'ASC',
 ], [
-	'このユーザーは現地調査の履歴を非公開にしています。',
+	'このユーザーは現地調査の記録を非公開にしています。',
+	'data-user-tab="check"',
 ], [
-	'class="survey-sort-bar"',
+	'data-type="survey"',
 ]);
+
+// 予備調査だけが非公開（checks_hidden / user.hidden_check）: 並び替え・lazy を出さない
+renderCase('user-checks-hidden', 'pages/user', '/user/yu-', [
+	'title' => '𛃤ー / yu-',
+	'show_title' => false,
+	'user' => array_merge($userData, ['hidden_check' => true]),
+	'contribution_html' => $contributionHtml,
+	'contrib_total' => 6,
+	'contrib_summary' => $contribSummary,
+	'surveys' => $userSurveys,
+	'checks_hidden' => true,
+	'sort' => 'date',
+	'order' => 'DESC',
+], [
+	'このユーザーは予備調査の記録を非公開にしています。',
+	'data-user-tab="check"',
+	'data-type="survey"',
+], [
+	'data-type="check"',
+	'data-lazy="1"',
+]);
+
+// フォロー・フォロワーが非公開（hidden_follow）: ボタンではなく「非公開」表示
+renderCase('user-follow-hidden', 'pages/user', '/user/yu-', [
+	'title' => '𛃤ー / yu-',
+	'show_title' => false,
+	'user' => array_merge($userData, ['hidden_follow' => true]),
+	'contribution_html' => $contributionHtml,
+	'contrib_total' => 6,
+	'contrib_summary' => $contribSummary,
+	'surveys' => $userSurveys,
+	'checks_hidden' => false,
+	'sort' => 'date',
+	'order' => 'DESC',
+], [
+	'フォロワー 非公開',
+	'フォロー 非公開',
+	'data-user-tab="check"',
+], [
+	'data-follow-list="followers"',
+	'data-follow-list="following"',
+]);
+
+// アクティビティ一覧コンポーネント（API / SSR 共用）
+renderCase('user-activity-check', 'components/user-activity-list', '/user/yu-', [
+	'type' => 'check',
+	'items' => $userCheckItems,
+	'hidden' => false,
+], [
+	'class="user-activity-list"',
+	'class="user-check-list"',
+	'class="user-check-item" href="/detail/E38-%E7%94%B1%E4%BB%81"',
+	'<img class="user-check-numbering img-radius-0" src="/api/web/numbering?number=E38"',
+	'由仁',
+	'道東自動車道',
+	'編集回数 7回',
+	'最終更新 2026/08/07 12:34',
+], []);
+
+renderCase('user-activity-survey-empty', 'components/user-activity-list', '/user/yu-', [
+	'type' => 'survey',
+	'items' => [],
+	'hidden' => false,
+], [
+	'まだ現地調査の投稿はありません。',
+], []);
+
+// 公開設定で履歴が非公開のときの文言（type 別）
+renderCase('user-activity-survey-hidden', 'components/user-activity-list', '/user/yu-', [
+	'type' => 'survey',
+	'items' => [],
+	'hidden' => true,
+], [
+	'このユーザーは現地調査の記録を非公開にしています。',
+], []);
+
+renderCase('user-activity-check-hidden', 'components/user-activity-list', '/user/yu-', [
+	'type' => 'check',
+	'items' => [],
+	'hidden' => true,
+], [
+	'このユーザーは予備調査の記録を非公開にしています。',
+], []);
+
+// セキュリティ: プロフィール公開設定（5項目 + 全体）
+renderCase('account-info-security', 'pages/account/auth/security', '/account/info/security', [], [
+	'name="hidden_point" value="1"',
+	'name="hidden_role" value="2"',
+	'name="hidden_survey" value="4"',
+	'name="hidden_check" value="16"',
+	'name="hidden_follow" value="32"',
+	'name="hidden_all" value="8"',
+	'現地調査の記録',
+	'予備調査の記録',
+	'フォロー・フォロワー',
+	'プロフィール全体',
+], []);
+
+// アカウント情報ホーム: 通知ページ廃止 + 通知設定（follow）
+renderCase('account-info-home', 'pages/account/info/home', '/account/info', [
+	'user' => [
+		'user_id' => 'test-account',
+		'name' => 'テスト ユーザー',
+		'email' => 'test@example.com',
+		'description' => 'プロフィール説明です。',
+		'location' => '東京都',
+		'point' => 12,
+	],
+	'role' => ['管理者', 'crown'],
+	'last_login' => '2026/11/28 12:00',
+	'updated_at' => '2026/11/28 12:00',
+], [
+	'class="notification-settings-form"',
+	'id="notification-settings"',
+	'name="type" value="follow"',
+	'name="type" value="role_change"',
+], [
+	'/account/info/notifications',
+]);
+
+// プロフィール編集: リンク（最大5件）fieldset
+renderCase('account-info-edit', 'pages/account/info/edit', '/account/info/edit', [
+	'user' => [
+		'name' => 'テスト ユーザー',
+		'email' => 'test@example.com',
+		'location' => '東京都',
+		'description' => 'プロフィール説明です。',
+	],
+	'turnstile_sitekey' => 'test-sitekey',
+	'profile_links' => [
+		['id' => 'pl-1', 'name' => 'X', 'url' => 'https://x.com/yu'],
+		['id' => 'pl-2', 'name' => 'ブログ', 'url' => 'https://example.com/blog'],
+	],
+], [
+	'data-profile-links',
+	'data-profile-link-rows',
+	'data-link-name',
+	'data-link-url',
+	'value="X"',
+	'value="https://x.com/yu"',
+	'data-link-add',
+	'data-link-limit',
+	'最大5件まで登録できます。',
+], []);
+
+renderCase('account-info-edit-links-full', 'pages/account/info/edit', '/account/info/edit', [
+	'user' => [
+		'name' => 'テスト ユーザー',
+		'email' => 'test@example.com',
+	],
+	'turnstile_sitekey' => 'test-sitekey',
+	'profile_links' => [
+		['name' => 'L1', 'url' => 'https://example.com/1'],
+		['name' => 'L2', 'url' => 'https://example.com/2'],
+		['name' => 'L3', 'url' => 'https://example.com/3'],
+		['name' => 'L4', 'url' => 'https://example.com/4'],
+		['name' => 'L5', 'url' => 'https://example.com/5'],
+	],
+], [
+	'data-link-add disabled',
+], []);
 
 renderCase('notice', 'pages/notice', '/notice', [
 	'title' => 'お知らせ',

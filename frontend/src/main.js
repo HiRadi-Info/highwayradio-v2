@@ -237,7 +237,7 @@ document.addEventListener("click", (event) => {
 	const target = event.target;
 	if (!(target instanceof Element)) return;
 	if (activeMenuPopover.contains(target)) return;
-	if (target.closest('[data-btn="actMenu"], [data-btn="settingMenu"]')) return;
+	if (target.closest('[data-btn="actMenu"], [data-btn="settingMenu"], [data-btn="notificationMenu"]')) return;
 	closeMenuPopover();
 });
 
@@ -2640,7 +2640,7 @@ function initNoticeDisplay() {
 /*
   アカウント - お気に入り / 通知
   V1 js/main.js 2520-2555（#favTiles）/ 2557-2607（#notificationList）を
-  Turbo 対応で移植。turbo:load ごとに新しい DOM で実行する。
+  Turbo 対応で移植。通知はヘッダーの常設ベル + メニューポップオーバー方式に変更した。
 */
 
 /** #favTiles（お気に入り一覧）を /api/act/favorite から描画する。 */
@@ -2702,84 +2702,211 @@ const NOTIFICATION_TYPE_ICONS = {
 	favorite: "star",
 	point: "coins",
 	docs_invite: "file-text",
+	follow: "user-plus",
 };
 
-/** #notificationList（通知一覧）を /api/act/notification から描画する。 */
-async function initNotificationList() {
-	const notificationList = document.getElementById("notificationList");
-	if (!notificationList) return;
+/** 通知ポップオーバーの1件分（既読/未読・リンクは dataset に持たせる）。 */
+function buildNotificationItem(notification) {
+	const item = document.createElement("div");
+	item.className = "notification-item" + (notification?.read_at ? "" : " unread");
+	item.dataset.notificationId = String(notification?.id ?? "");
+	item.dataset.notificationLink = String(notification?.link ?? "");
+	item.innerHTML = /* html */ `
+		<div class="notification-icon">${tiIcon(NOTIFICATION_TYPE_ICONS[notification?.type] ?? "bell")}</div>
+		<div class="notification-body">
+			<div class="notification-title">${escHtml(notification?.title ?? "")}</div>
+			<div class="notification-text">${escHtml(notification?.body ?? "")}</div>
+			<div class="notification-date">${escHtml(String(notification?.created_at ?? "").replace("T", " ").slice(0, 16))}</div>
+		</div>
+	`;
+	item.addEventListener("click", () => handleNotificationItemClick(item));
+	return item;
+}
 
-	const controller = new AbortController();
-	pageCleanups.push(() => controller.abort());
+/** 未読バッジ（.nav-badge）を更新する。0 件は非表示、100 件以上は 99+。 */
+function updateNotificationBadge(unread) {
+	const badge = document.querySelector("[data-notification-badge]");
+	if (!badge) return;
+	const count = Math.max(0, Number(unread) || 0);
+	if (count <= 0) {
+		badge.hidden = true;
+		badge.textContent = "0";
+		return;
+	}
+	badge.hidden = false;
+	badge.textContent = count > 99 ? "99+" : String(count);
+}
 
-	// すべて既読（V1 notifReadAll 相当）
-	document.getElementById("notifReadAll")?.addEventListener("click", async () => {
+/** 通知1件を既読にしてからリンクへ遷移する（ポップアップは閉じる）。 */
+async function handleNotificationItemClick(item) {
+	const id = item.dataset.notificationId ?? "";
+	const link = String(item.dataset.notificationLink ?? "");
+	const unread = item.classList.contains("unread");
+	closeMenuPopover();
+	if (unread && id !== "") {
 		try {
-			await fetch(`${base}/api/act/notification`, {
+			const response = await fetch(`${base}/api/act/notification`, {
 				method: "PUT",
-				headers: { "Content-Type": "application/json" },
+				headers: { "Content-Type": "application/json", Accept: "application/json" },
 				credentials: "same-origin",
-				body: JSON.stringify({ id: "all" }),
+				body: JSON.stringify({ id }),
 			});
-			document.querySelectorAll(".notification-item.unread").forEach((item) => item.classList.remove("unread"));
-			showAlert("すべて既読にしました", "success");
+			const json = await response.json().catch(() => null);
+			if (response.ok && json?.status) updateNotificationBadge(Number(json.unread ?? 0));
 		} catch (error) {
 			console.error(error);
-			showAlert("既読にできませんでした。", "error");
 		}
-	});
+	}
+	if (link !== "" && link !== "#") {
+		window.location.href = link.startsWith("/") ? base + link : link;
+	}
+}
 
+/** すべて既読（V1 notifReadAll 相当）。 */
+async function markAllNotificationsRead(button) {
+	if (!button || button.dataset.busy === "1") return;
+	button.dataset.busy = "1";
+	button.disabled = true;
+	try {
+		const response = await fetch(`${base}/api/act/notification`, {
+			method: "PUT",
+			headers: { "Content-Type": "application/json", Accept: "application/json" },
+			credentials: "same-origin",
+			body: JSON.stringify({ id: "all" }),
+		});
+		const json = await response.json().catch(() => null);
+		if (!response.ok || !json?.status) throw new Error(`HTTP ${response.status}`);
+		document.querySelectorAll(".notification-item.unread").forEach((item) => item.classList.remove("unread"));
+		updateNotificationBadge(0);
+		showAlert("すべて既読にしました", "success");
+	} catch (error) {
+		console.error(error);
+		showAlert("既読にできませんでした。", "error");
+	} finally {
+		delete button.dataset.busy;
+		button.disabled = false;
+	}
+}
+
+/** 通知ポップオーバーの本文（一覧・すべて既読・通知設定リンク）。 */
+function notificationPopoverBodyHtml() {
+	return /* html */ `
+		<div class="notification-popover">
+			<div class="notification-popover-actions">
+				<button type="button" class="btn light" data-notification-read-all>${tiIcon("check")} すべて既読にする</button>
+			</div>
+			<div data-notification-list></div>
+			<div class="notification-popover-footer">
+				<a href="${base}/account/info#notification-settings" data-notification-settings-link>${tiIcon("settings")} 通知設定</a>
+			</div>
+		</div>
+	`;
+}
+
+/** 通知ポップオーバーの内容を描画してイベントを張る。 */
+function renderNotificationPopover(popover, notifications) {
+	const body = popover?.querySelector(".menu-popover-body");
+	if (!body) return;
+	body.innerHTML = notificationPopoverBodyHtml();
+	const list = body.querySelector("[data-notification-list]");
+	if (!list) return;
+	if (notifications.length === 0) {
+		list.innerHTML = /* html */ `<div class="alert2 info">通知はまだありません。</div>`;
+	} else {
+		for (const notification of notifications.slice(0, 20)) {
+			list.appendChild(buildNotificationItem(notification));
+		}
+	}
+	body.querySelector("[data-notification-read-all]")?.addEventListener("click", (event) => {
+		event.preventDefault();
+		markAllNotificationsRead(event.currentTarget);
+	});
+}
+
+/** 通知ポップオーバーのログイン案内（未ログイン / セッション切れ）。 */
+function renderNotificationLogin(popover) {
+	const body = popover?.querySelector(".menu-popover-body");
+	if (!body) return;
+	body.innerHTML = /* html */ `
+		<div class="notification-login">
+			<p>${tiIcon("alert-circle", "text-orange")} 通知を見るにはログインが必要です。</p>
+			<a href="${base}/account/login" class="btn blue">${tiIcon("login")} ログイン</a>
+		</div>
+	`;
+}
+
+/** ヘッダーの通知ベルを開く（アカウント/設定メニューと同じポップオーバー方式）。 */
+async function openNotificationMenu(anchor) {
+	if (!anchor) return;
+	if (anchor.dataset.loggedIn !== "1") {
+		openMenuPopover(anchor, "通知", /* html */ `
+			<div class="notification-login">
+				<p>${tiIcon("alert-circle", "text-orange")} 通知を見るにはログインが必要です。</p>
+				<a href="${base}/account/login" class="btn blue">${tiIcon("login")} ログイン</a>
+			</div>
+		`);
+		return;
+	}
+
+	openMenuPopover(anchor, "通知", /* html */ `<p class="notification-loading">${tiIcon("loader")} 読み込んでいます...</p>`);
+	const popover = activeMenuPopover;
 	try {
 		const response = await fetch(`${base}/api/act/notification`, {
 			headers: { Accept: "application/json" },
 			cache: "no-store",
 			credentials: "same-origin",
-			signal: controller.signal,
 		});
 		const json = await response.json().catch(() => null);
-		if (!response.ok || !json?.status) throw new Error(`HTTP ${response.status}`);
-		if (!notificationList.isConnected) return;
-
-		const notifications = Array.isArray(json.data) ? json.data : [];
-		notificationList.innerHTML = "";
-		if (notifications.length === 0) {
-			notificationList.innerHTML = /* html */ `<div class="alert2 info">通知はまだありません。</div>`;
+		if (!popover || !popover.isConnected) return;
+		// 未ログイン / TOTP 未認証はログイン案内を出す
+		if (response.status === 401 || response.status === 403 || json?.code === -1 || response.redirected) {
+			renderNotificationLogin(popover);
 			return;
 		}
-
-		for (const notification of notifications) {
-			const div = document.createElement("div");
-			div.className = "notification-item" + (notification.read_at ? "" : " unread");
-			const rawUrl = String(notification.link ?? "");
-			div.innerHTML = /* html */ `
-				<div class="notification-icon">${tiIcon(NOTIFICATION_TYPE_ICONS[notification.type] ?? "bell")}</div>
-				<div class="notification-body">
-					<div class="notification-title">${escHtml(notification.title ?? "")}</div>
-					<div class="notification-text">${escHtml(notification.body ?? "")}</div>
-					<div class="notification-date">${escHtml(String(notification.created_at ?? "").replace("T", " ").slice(0, 16))}</div>
-				</div>
-			`;
-			div.addEventListener("click", () => {
-				if (!notification.read_at) {
-					fetch(`${base}/api/act/notification`, {
-						method: "PUT",
-						headers: { "Content-Type": "application/json" },
-						credentials: "same-origin",
-						body: JSON.stringify({ id: notification.id }),
-					}).catch((error) => console.error(error));
-					div.classList.remove("unread");
-				}
-				if (rawUrl !== "" && rawUrl !== "#") {
-					window.location.href = rawUrl.startsWith("/") ? base + rawUrl : rawUrl;
-				}
-			});
-			notificationList.appendChild(div);
-		}
+		if (!response.ok || json?.status !== true) throw new Error(`HTTP ${response.status}`);
+		const notifications = Array.isArray(json.data) ? json.data : [];
+		renderNotificationPopover(popover, notifications);
+		updateNotificationBadge(Number(json.unread ?? 0));
 	} catch (error) {
-		if (error?.name === "AbortError") return;
 		console.error(error);
-		if (notificationList.isConnected) notificationList.innerHTML = /* html */ `<p>読み込みに失敗しました。</p>`;
+		if (popover && popover.isConnected) {
+			const body = popover.querySelector(".menu-popover-body");
+			if (body) body.innerHTML = /* html */ `<div class="alert2 error">${tiIcon("alert-triangle")} 通知の取得に失敗しました。時間をおいて再度お試しください。</div>`;
+		}
 	}
+}
+
+/** 未読数を取得してバッジを更新する（ログイン中のみ・turbo:load ごと）。 */
+async function refreshNotificationBadge() {
+	const bell = document.querySelector('[data-btn="notificationMenu"]');
+	if (!bell || bell.dataset.loggedIn !== "1") return;
+	try {
+		const response = await fetch(`${base}/api/act/notification`, {
+			headers: { Accept: "application/json" },
+			cache: "no-store",
+			credentials: "same-origin",
+		});
+		if (!response.ok) return;
+		const json = await response.json().catch(() => null);
+		if (!json?.status || !bell.isConnected) return;
+		updateNotificationBadge(Number(json.unread ?? 0));
+	} catch (error) {
+		// 未ログイン・TOTP 未認証・オフラインなどはバッジ非表示のままでよい
+	}
+}
+
+/** ヘッダーの通知ベル初期化（旧 initNotificationList の置き換え）。 */
+function initNotificationBell() {
+	const bell = document.querySelector('[data-btn="notificationMenu"]');
+	if (!bell) return;
+	if (bell.dataset.notificationInit !== "1") {
+		bell.dataset.notificationInit = "1";
+		bell.addEventListener("click", (event) => {
+			event.preventDefault();
+			openNotificationMenu(bell);
+		});
+	}
+	refreshNotificationBadge();
 }
 
 /* 
@@ -3153,7 +3280,7 @@ function initPage() {
 	initNoticeDisplay();
 	initInfoPanels();
 	initFavoriteTiles();
-	initNotificationList();
+	initNotificationBell();
 	initMemberTopNav();
 	initSurveyTabs();
 	initHistoryTabs();
