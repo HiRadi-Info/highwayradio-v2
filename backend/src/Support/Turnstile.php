@@ -26,7 +26,7 @@ final class Turnstile
 			$payload = json_encode([
 				'secret' => $secret,
 				'response' => $token,
-				'remoteip' => $_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['REMOTE_ADDR'] ?? null,
+				'remoteip' => ClientIp::get(),
 			]);
 			$ch = curl_init('https://challenges.cloudflare.com/turnstile/v0/siteverify');
 			curl_setopt_array($ch, [

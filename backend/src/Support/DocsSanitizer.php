@@ -225,9 +225,15 @@ final class DocsSanitizer
 		if ($href === '') {
 			return false;
 		}
-		if (preg_match('~^[a-z][a-z0-9+.-]*:~i', $href) === 1) {
-			return preg_match('~^(https?:|mailto:)~i', $href) === 1;
+		// 制御文字（改行・タブ等）を挟んだスキーム偽装（java\nscript: 等）を拒否する。
+		// ブラウザは URL 中のタブ・改行を除去するため、判定前に取り除いた文字列でも確認する。
+		if (preg_match('/[\x00-\x1f\x7f]/', $href) === 1) {
+			return false;
 		}
-		return !str_starts_with($href, '//') && !str_contains($href, '..');
+		$probe = (string) preg_replace('/[\x00-\x20\x7f]+/', '', $href);
+		if (preg_match('~^[a-z][a-z0-9+.-]*:~i', $probe) === 1) {
+			return preg_match('~^(https?:|mailto:)~i', $probe) === 1;
+		}
+		return !str_starts_with($probe, '//') && !str_contains($probe, '..');
 	}
 }

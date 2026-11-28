@@ -22,8 +22,8 @@ $topic = is_array($topic ?? null) ? $topic : null;
 			<div class="member-top">
 				<aside class="member-top-sidebar">
 					<div class="member-top-actions">
-						<a href="<?= e(url('account.survey.add')) ?>" class="btn blue block"><?= ti_icon('plus') ?> 新規調査</a>
-						<a href="<?= e(url('account.check.add')) ?>" class="btn teal block"><?= ti_icon('plus') ?> データを作成</a>
+						<a href="<?= e(url('account.survey')) ?>" class="btn blue block"><?= ti_icon('plus') ?> 新規調査</a>
+						<a href="<?= e(url('account.check')) ?>" class="btn teal block"><?= ti_icon('plus') ?> データを作成</a>
 					</div>
 					<hr class="member-top-divider">
 					<nav class="member-top-nav" aria-label="トップ内メニュー">

@@ -8,6 +8,7 @@ use App\Http\Response;
 use App\Repository\AuthRepository;
 use App\Routing\Route;
 use App\Support\Auth;
+use App\Support\ClientIp;
 use App\Support\ErrCode;
 use App\Support\Input;
 use App\Support\LoginSecurity;
@@ -173,7 +174,7 @@ final class ChallengeController
 		// 本人確認済みなのでログイン時の二要素ゲートも満たしたことにする
 		$_SESSION['totp_verified'] = true;
 		session_regenerate_id(true);
-		$ip = (string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['REMOTE_ADDR'] ?? 'unknown');
+		$ip = ClientIp::get();
 		error_log('challenge success: user=' . $user['id'] . ' ip=' . $ip);
 	}
 

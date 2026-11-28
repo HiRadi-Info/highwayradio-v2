@@ -32,7 +32,7 @@ final class Mobile
 	 */
 	public static function clientIp(): string
 	{
-		$ip = $_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+		$ip = ClientIp::get();
 		return is_string($ip) && $ip !== '' ? $ip : 'unknown';
 	}
 

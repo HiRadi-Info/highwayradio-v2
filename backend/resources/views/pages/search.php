@@ -115,22 +115,22 @@ $searchResultsUrl = url('search.results');
 							<button type="button"><selectedcontent></selectedcontent></button>
 							<option value="">すべて</option>
 							<optgroup label="NEXCO東日本">
-								<option value="e-nexco-1"><img src="<?= e(static_url('data/img/E_NEXCO_2.avif')) ?>"> 北海道</option>
-								<option value="e-nexco-2"><img src="<?= e(static_url('data/img/E_NEXCO_2.avif')) ?>"> 新潟</option>
-								<option value="e-nexco-3"><img src="<?= e(static_url('data/img/E_NEXCO_2.avif')) ?>"> 仙台</option>
-								<option value="e-nexco-4"><img src="<?= e(static_url('data/img/E_NEXCO_2.avif')) ?>"> 岩槻</option>
+								<option value="e-nexco-1"><img src="<?= e(static_url('data/img/E_NEXCO_2.avif')) ?>" alt=""> 北海道</option>
+								<option value="e-nexco-2"><img src="<?= e(static_url('data/img/E_NEXCO_2.avif')) ?>" alt=""> 新潟</option>
+								<option value="e-nexco-3"><img src="<?= e(static_url('data/img/E_NEXCO_2.avif')) ?>" alt=""> 仙台</option>
+								<option value="e-nexco-4"><img src="<?= e(static_url('data/img/E_NEXCO_2.avif')) ?>" alt=""> 岩槻</option>
 							</optgroup>
 							<optgroup label="NEXCO中日本">
-								<option value="c-nexco-1"><img src="<?= e(static_url('data/img/C_NEXCO_2.avif')) ?>"> 川崎</option>
-								<option value="c-nexco-2"><img src="<?= e(static_url('data/img/C_NEXCO_2.avif')) ?>"> 八王子</option>
-								<option value="c-nexco-3"><img src="<?= e(static_url('data/img/C_NEXCO_2.avif')) ?>"> 一宮</option>
-								<option value="c-nexco-4"><img src="<?= e(static_url('data/img/C_NEXCO_2.avif')) ?>"> 金沢</option>
+								<option value="c-nexco-1"><img src="<?= e(static_url('data/img/C_NEXCO_2.avif')) ?>" alt=""> 川崎</option>
+								<option value="c-nexco-2"><img src="<?= e(static_url('data/img/C_NEXCO_2.avif')) ?>" alt=""> 八王子</option>
+								<option value="c-nexco-3"><img src="<?= e(static_url('data/img/C_NEXCO_2.avif')) ?>" alt=""> 一宮</option>
+								<option value="c-nexco-4"><img src="<?= e(static_url('data/img/C_NEXCO_2.avif')) ?>" alt=""> 金沢</option>
 							</optgroup>
 							<optgroup label="NEXCO西日本">
-								<option value="w-nexco-1"><img src="<?= e(static_url('data/img/W_NEXCO_2.avif')) ?>"> 吹田</option>
-								<option value="w-nexco-2"><img src="<?= e(static_url('data/img/W_NEXCO_2.avif')) ?>"> 四国</option>
-								<option value="w-nexco-3"><img src="<?= e(static_url('data/img/W_NEXCO_2.avif')) ?>"> 中国</option>
-								<option value="w-nexco-4"><img src="<?= e(static_url('data/img/W_NEXCO_2.avif')) ?>"> 九州</option>
+								<option value="w-nexco-1"><img src="<?= e(static_url('data/img/W_NEXCO_2.avif')) ?>" alt=""> 吹田</option>
+								<option value="w-nexco-2"><img src="<?= e(static_url('data/img/W_NEXCO_2.avif')) ?>" alt=""> 四国</option>
+								<option value="w-nexco-3"><img src="<?= e(static_url('data/img/W_NEXCO_2.avif')) ?>" alt=""> 中国</option>
+								<option value="w-nexco-4"><img src="<?= e(static_url('data/img/W_NEXCO_2.avif')) ?>" alt=""> 九州</option>
 							</optgroup>
 							<optgroup label="その他">
 								<option value="mlit">国土交通省</option>

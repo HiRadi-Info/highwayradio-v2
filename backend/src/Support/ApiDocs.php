@@ -244,7 +244,7 @@ final class ApiDocs
 			"request": "POST /api/contact  (JSON body: {\"title\":\"質問\",\"name\":\"山田太郎\",\"email\":\"taro@example.com\",\"type\":\"bug\",\"content\":\"本文\",\"cf-turnstile-response\":\"...\"})",
 			"response": "{\n  \"status\": true,\n  \"code\": 0\n}",
 			"auth": "none",
-			"notes": "レート制限超過は {\"status\":false,\"code\":429}（HTTP 429 ではなくボディの code）。Turnstile 失敗・メール形式不正は {\"status\":false,\"code\":3}。必須フィールド欠落は {\"status\":false,\"code\":2,\"message\":\"Missing field: ...\"}。ボディ空は code 1、保存失敗は code 500。IP は HTTP_CF_CONNECTING_IP を優先。"
+			"notes": "レート制限超過は {\"status\":false,\"code\":429}（HTTP 429 ではなくボディの code）。Turnstile 失敗・メール形式不正は {\"status\":false,\"code\":3}。必須フィールド欠落は {\"status\":false,\"code\":2,\"message\":\"Missing field: ...\"}。ボディ空は code 1、保存失敗は code 500。IP は Cloudflare 経由（REMOTE_ADDR が Cloudflare の IP レンジ）のときだけ CF-Connecting-IP を採用する。"
 		},
 		{
 			"key": "api-web-numbering",

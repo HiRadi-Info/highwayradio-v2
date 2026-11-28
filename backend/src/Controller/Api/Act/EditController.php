@@ -36,7 +36,9 @@ final class EditController
 		$input = Input::jsonArray();
 		$name = Input::str($input['name'] ?? null);
 		$email = Input::str($input['email'] ?? null);
-		$desc = is_string($input['desc'] ?? null) ? trim((string) $input['desc']) : '';
+		// 自己紹介は DB のカラム長を超えると保存時に例外になるため、サーバー側でも上限を設ける
+		// （V1 の UI 上限に合わせて 2000 文字で切り詰める）。
+		$desc = is_string($input['desc'] ?? null) ? mb_substr(trim((string) $input['desc']), 0, 2000) : '';
 		$location = Input::str($input['location'] ?? null);
 		$pass0 = Input::str($input['pass0'] ?? null);
 		$pass1 = Input::str($input['pass1'] ?? null);

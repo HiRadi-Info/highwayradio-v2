@@ -505,11 +505,15 @@ final class Push
 		if ($endpoint === '' || strlen($endpoint) > 1024) {
 			return null;
 		}
+		$isLocal = preg_match('#^http://(127\.0\.0\.1|localhost|192\.168\.1\.73)(:\d+)?/#i', $endpoint) === 1;
 		// 実ブラウザのエンドポイントはHTTPSのみ。ローカル検証用に loopback/プライベートホストは HTTP も許可
-		if (preg_match('#^https://#i', $endpoint) !== 1) {
-			if (preg_match('#^http://(127\.0\.0\.1|localhost|192\.168\.1\.73)(:\d+)?/#i', $endpoint) !== 1) {
-				return null;
-			}
+		if (preg_match('#^https://#i', $endpoint) !== 1 && !$isLocal) {
+			return null;
+		}
+		// SSRF 対策: 登録時にサーバーが任意ホストへ POST してしまうため、
+		// 実在するプッシュ配信サービスのホスト名のみ許可する（IP リテラルは拒否）。
+		if (!$isLocal && !self::isAllowedPushHost($endpoint)) {
+			return null;
 		}
 		$pub = self::base64UrlDecode($p256dh);
 		$key = self::base64UrlDecode($auth);
@@ -526,6 +530,33 @@ final class Push
 			'auth' => self::base64UrlEncode($key),
 			'created_at' => date('Y-m-d H:i:s'),
 		];
+	}
+
+	/**
+	 * プッシュ配信サービスのホストか（SSRF 対策の許可リスト）。
+	 *
+	 * ブラウザが発行する Web Push のエンドポイントは以下のサービスのいずれかになる。
+	 * これ以外のホストや IP リテラルは、内部ネットワークへの POST 踏み台になり得るため拒否する。
+	 */
+	private static function isAllowedPushHost(string $endpoint): bool
+	{
+		$host = strtolower((string) parse_url($endpoint, PHP_URL_HOST));
+		if ($host === '' || filter_var($host, FILTER_VALIDATE_IP) !== false) {
+			return false;
+		}
+		$allowed = [
+			'fcm.googleapis.com',            // Chrome / Edge（FCM）
+			'android.googleapis.com',        // 旧 FCM
+			'push.services.mozilla.com',     // Firefox
+			'updates.push.services.mozilla.com',
+			'web.push.apple.com',            // Safari
+			'push.apple.com',
+		];
+		if (in_array($host, $allowed, true)) {
+			return true;
+		}
+		// Windows Push Notification Service（wns2-xxx.notify.windows.com 等）
+		return str_ends_with($host, '.notify.windows.com');
 	}
 
 	/**

@@ -78,7 +78,8 @@ final class Mail
 			return false;
 		}
 
-		$host = (string) ($_SERVER['SERVER_NAME'] ?? '');
+		// Host ヘッダ偽装でリンク先を差し替えられないよう、許可ホストのみ採用する
+		$host = App::requestHost();
 		$base = App::basePath();
 		$link = 'https://' . $host . $base . '/account/reset-password?token=' . $token;
 

@@ -8,4 +8,4 @@ declare(strict_types=1);
 ?>
 		<a href="<?= e(url('account')) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
 		<hr>
-		<div class="notice-display"></div>
+		<div class="notice-display" aria-live="polite"></div>

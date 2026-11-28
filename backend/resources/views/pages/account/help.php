@@ -184,7 +184,7 @@ declare(strict_types=1);
 		<details>
 			<summary>クレジット</summary>
 			<div class="credit-user">
-				<img src="<?= e(static_url('data/img/yu-.avif')) ?>" width="125" class="radius-50">
+				<img src="<?= e(static_url('data/img/yu-.avif')) ?>" width="125" class="radius-50" alt="𛃤ー / yu- のアイコン">
 				<p><span class="user">𛃤ー / yu-</span><br>計画 / 制作者 / 画像</p>
 			</div>
 		</details>

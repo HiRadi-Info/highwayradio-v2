@@ -114,7 +114,7 @@ $pageSiteHost = (string) ($siteHost ?? 'highwayradio.cloudfree.jp');
 			<details>
 				<summary>バナー</summary>
 				<div>
-					<img src="<?= e(static_url('data/img/Header.avif')) ?>" width="800" height="200">
+					<img src="<?= e(static_url('data/img/Header.avif')) ?>" width="800" height="200" alt="ハイウェイラジオ 情報まとめ のバナー">
 					<ul>
 						<li><strong>比率を保ったまま</strong>、拡大縮小が可能（画像編集ソフトやHTML等でも）</li>
 						<li>TopページのURLを<strong>掲載すること</strong>を条件にSNSへ投稿可</li>

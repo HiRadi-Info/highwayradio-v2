@@ -106,7 +106,7 @@ final class AvatarController
 	 * Gravatar に登録があるかを判定する。
 	 * - data/account/{内部id}/gravatar が24時間以内に更新されていれば登録ありとみなす（V1 と同じキャッシュ）
 	 * - 無ければ短いタイムアウト（3秒）付きで HEAD リクエストし、200 ならマーカーを作成する
-	 * - 通信失敗・404 は登録なしとして従来の頭文字 SVG にフォールバックする
+	 * - 通信失敗・404 は gravatar_none マーカーを24時間キャッシュし、頭文字 SVG にフォールバックする
 	 */
 	private static function hasGravatar(string $internalId, string $gravatarUrl): bool
 	{
@@ -115,6 +115,17 @@ final class AvatarController
 			$mtime = (int) @filemtime($marker);
 			if ($mtime > 0 && (time() - $mtime) < 86400) {
 				return true;
+			}
+		}
+
+		// 「Gravatar 未登録」も24時間キャッシュする。
+		// キャッシュしないと、未登録ユーザーの画像を要求されるたびに未認証リクエストが
+		// 外部へ HEAD を出し続け、応答が最大3秒ブロックされて DoS の足がかりになる。
+		$negative = content_path('account/' . $internalId . '/gravatar_none');
+		if (is_file($negative)) {
+			$mtime = (int) @filemtime($negative);
+			if ($mtime > 0 && (time() - $mtime) < 86400) {
+				return false;
 			}
 		}
 
@@ -128,14 +139,16 @@ final class AvatarController
 			],
 		]);
 		$headers = @get_headers($gravatarUrl, false, $context);
-		if (!is_array($headers) || !isset($headers[0]) || !str_contains((string) $headers[0], '200')) {
-			return false;
-		}
-
 		$dir = dirname($marker);
 		if (!is_dir($dir)) {
 			@mkdir($dir, 0755, true);
 		}
+		if (!is_array($headers) || !isset($headers[0]) || !str_contains((string) $headers[0], '200')) {
+			// 未登録・通信失敗の結果もキャッシュして、毎リクエストの外部通信を避ける
+			@touch($negative);
+			return false;
+		}
+
 		@touch($marker);
 		return true;
 	}

@@ -74,6 +74,8 @@ final class App
 			$response = self::errorResponse($request, 'errors/500', '500 Internal Server Error', 500);
 		}
 
+		// ログイン中のページを共有キャッシュ・ブラウザキャッシュに残さない
+		$response = self::withPrivateCache($response);
 		$response->send($request->isHead());
 	}
 
@@ -298,6 +300,23 @@ final class App
 	}
 
 	/**
+	 * メール本文などに埋め込む「このサイトのホスト名」。
+	 *
+	 * Host ヘッダはクライアントが自由に付けられるため、そのまま URL を組み立てると
+	 * パスワードリセット等のリンクを攻撃者ドメインへ差し替えられる（Host ヘッダ
+	 * インジェクション）。許可リストにあるホストだけを採用し、それ以外は既定ホストへ落とす。
+	 */
+	public static function requestHost(): string
+	{
+		$host = strtolower(trim((string) ($_SERVER['HTTP_HOST'] ?? '')));
+		$host = (string) preg_replace('/:\d+$/', '', $host);
+		if ($host !== '' && self::isAllowedHost($host)) {
+			return $host;
+		}
+		return self::siteHost();
+	}
+
+	/**
 	 * 許可済みのホスト名か（Host ヘッダの反映による URL 偽装・キャッシュ汚染の防止）。
 	 * ポートは無視する。
 	 */
@@ -306,5 +325,23 @@ final class App
 		$host = strtolower(trim($host));
 		$host = (string) preg_replace('/:\d+$/', '', $host);
 		return $host !== '' && in_array($host, self::ALLOWED_HOSTS, true);
+	}
+
+	/**
+	 * ログイン中のレスポンスに個人情報がキャッシュとして残らないようにする。
+	 * コントローラが Cache-Control を明示している場合はそちらを尊重する。
+	 */
+	private static function withPrivateCache(Response $response): Response
+	{
+		$headers = array_change_key_case($response->headers(), CASE_LOWER);
+		if (isset($headers['cache-control'])) {
+			return $response;
+		}
+		if (session_status() !== PHP_SESSION_ACTIVE || !isset($_SESSION['act'])) {
+			return $response;
+		}
+		return $response
+			->withHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate')
+			->withHeader('Vary', 'Cookie');
 	}
 }

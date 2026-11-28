@@ -8,6 +8,7 @@ use App\Http\Request;
 use App\Http\Response;
 use App\Repository\AuthRepository;
 use App\Routing\Route;
+use App\Support\ClientIp;
 use App\Support\Input;
 use App\Support\Mail;
 use App\Support\SecurityToken;
@@ -60,7 +61,7 @@ final class SignupController
 		}
 
 		// アカウント乱造・認証メール乱射対策: IP あたり1時間に5件まで
-		$ip = (string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['REMOTE_ADDR'] ?? 'unknown');
+		$ip = ClientIp::get();
 		$rateFile = sys_get_temp_dir() . '/signup_rate_' . md5($ip) . '.json';
 		$now = time();
 		$rate = is_file($rateFile) ? json_decode((string) @file_get_contents($rateFile), true) : null;
@@ -91,7 +92,8 @@ final class SignupController
 		}
 
 		$verifyToken = SecurityToken::createVerifyToken($userId);
-		$host = (string) ($_SERVER['SERVER_NAME'] ?? '');
+		// Host ヘッダ偽装で認証リンクを差し替えられないよう、許可ホストのみ採用する
+		$host = App::requestHost();
 		$base = App::basePath();
 		$verifyLink = 'https://' . $host . $base . '/account/verify?token=' . (string) $verifyToken;
 

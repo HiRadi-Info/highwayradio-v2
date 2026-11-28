@@ -16,7 +16,7 @@ final class InfoController
 	#[Route('/api/info', name: 'api.info', methods: ['GET'])]
 	public function __invoke(Request $request): Response
 	{
-		$updatedAt = self::latestContentMtime(HWR_BACKEND . '/src');
+		$updatedAt = self::cachedContentMtime(HWR_BACKEND . '/src');
 
 		return Response::json([
 			'title' => 'ハイウェイラジオ 情報まとめ',
@@ -34,6 +34,33 @@ final class InfoController
 				'discord' => 'sagashi0120',
 			],
 		]);
+	}
+
+	/**
+	 * 最新 mtime のキャッシュ付き取得（既定60秒）。
+	 *
+	 * 毎リクエストで backend/src を再帰走査するとファイル数に比例した I/O が発生するため、
+	 * 60秒だけ storage/cache に結果を残す。キャッシュが無ければ従来どおり走査する。
+	 */
+	private static function cachedContentMtime(string $dir): ?int
+	{
+		$ttl = 60;
+		// data/ 配下は Web から配信されない（Git 管理外）のでランタイムキャッシュを置いても安全
+		$cacheFile = content_path('internal/.info_mtime');
+		$now = time();
+
+		$cached = is_file($cacheFile) ? json_decode((string) @file_get_contents($cacheFile), true) : null;
+		if (is_array($cached) && (int) ($cached['t'] ?? 0) > $now - $ttl && array_key_exists('v', $cached)) {
+			return (int) $cached['v'] > 0 ? (int) $cached['v'] : null;
+		}
+
+		$value = self::latestContentMtime($dir) ?? 0;
+		$cacheDir = dirname($cacheFile);
+		if (!is_dir($cacheDir)) {
+			@mkdir($cacheDir, 0775, true);
+		}
+		@file_put_contents($cacheFile, json_encode(['t' => $now, 'v' => $value]), LOCK_EX);
+		return $value > 0 ? $value : null;
 	}
 
 	/**

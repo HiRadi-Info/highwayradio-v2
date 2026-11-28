@@ -25,7 +25,8 @@ final class LoginSecurity
 	 */
 	public static function getClientIp(): string
 	{
-		return (string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['REMOTE_ADDR'] ?? 'unknown');
+		// CF-Connecting-IP は偽装可能なため、Cloudflare 経由のときだけ採用する
+		return ClientIp::get();
 	}
 
 	/**
@@ -354,7 +355,8 @@ final class LoginSecurity
 			return false;
 		}
 
-		$host = (string) ($_SERVER['SERVER_NAME'] ?? '');
+		// Host ヘッダ偽装でリンク先を差し替えられないよう、許可ホストのみ採用する
+		$host = App::requestHost();
 		$base = App::basePath();
 		$recoverLink = 'https://' . $host . $base . '/account/recover?token=' . $recoverToken;
 		$resetLink = 'https://' . $host . $base . '/account/reset-password?token=' . $resetToken;
