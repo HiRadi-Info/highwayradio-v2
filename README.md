@@ -28,6 +28,14 @@ pwsh -File scripts/dev.ps1
 - ドキュメントルートを public_html/ に向ける（サブディレクトリ配備なら BASE_PATH を設定）。
 - .htaccess が全リクエストを index.php へ転送する。
 - ルートキャッシュはデプロイ時に php backend/bin/route-cache.php を実行する。
+- /terms・/privacy・/version は `data/public/website/{terms,privacy,update}.md`（DATA_DIR 配下・gitignore 対象）を読む。初回配備時はこのディレクトリも必ず配置する（無いと「コンテンツを読み込めませんでした。」になる）。
+
+## メンテナンス / サイトロック
+- data/internal/.maintenance があると、一般ユーザーには 503 + Retry-After: 3600 と案内文を返す。
+- data/internal/.lock があると、一般ユーザーには 503（本文なし）を返す。メンテナンスより強い制限。
+- ログイン中の role >= 2（モデレータ・管理者）は通常どおり閲覧でき、レイアウト上部に注意書きが表示される。
+- /api/*、/sitemap.xml、/map.xml は V1 と同様に常に応答する。
+- 管理画面 /account/admin/mode（POST /api/admin/mode）から切り替えられる。
 
 ## テスト
 ~~~powershell

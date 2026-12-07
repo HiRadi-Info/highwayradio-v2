@@ -40,4 +40,4 @@ $notices = is_array($notices ?? null) ? $notices : [];
 				<p>「ハイウェイラジオ 情報まとめ」のアカウントサービスに関する説明、概要。</p>
 			</a>
 <?= partial('components/home-other-links') ?>
-<?= partial('components/home-info-board') ?>
+<?= partial('components/home-info-board', ['info_board_titles' => $info_board_titles ?? []]) ?>

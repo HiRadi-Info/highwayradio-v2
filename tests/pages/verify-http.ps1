@@ -1,4 +1,4 @@
-﻿# pages 担当: HTTP スモーク検証（8082 などの開発サーバー向け）
+# pages 担当: HTTP スモーク検証（8082 などの開発サーバー向け）
 # 使い方: powershell -ExecutionPolicy Bypass -File tests/pages/verify-http.ps1 [-BaseUrl http://127.0.0.1:8082]
 param(
 	[string]$BaseUrl = 'http://127.0.0.1:8082'
@@ -111,6 +111,9 @@ Assert 'pref tile links to /search?pref=12' ($searchPage.body.Contains('href="/s
 Assert 'no direct /search/results?pref= link' (-not $searchPage.body.Contains('/search/results?pref='))
 $prefPage = Get-Http '/search?pref=12'
 Assert 'search?pref=12 renders results' ($prefPage.body.Contains('千葉県') -and $prefPage.body.Contains('市川') -and $prefPage.body.Contains('検索結果'))
+# pref ペインのページ送りは SSR ページ /search?pref=...&page=... へ通常遷移する
+# （/search/results は frame の中身だけを返すため、通常遷移だと turbo-frame しか表示されない）
+Assert 'pref results pagination stays on SSR page' (-not $prefPage.body.Contains('/search/results?pref='))
 
 # --- task-6: 更新履歴 / 準備中ページ / 詳細ページ拡張 ---
 $historyPage = Get-Http ('/history/' + $encodedIchikawa)
@@ -160,8 +163,10 @@ Assert 'search form filter state' ($searchForm.body.Contains('name="status[]"') 
 
 $userResult = Get-Http '/search/results?type=user&q=yu'
 Assert 'user search by q' ($userResult.body.Contains('user-search-tile') -and $userResult.body.Contains('yu-') -and $userResult.body.Contains('/user/yu-'))
+Assert 'user search avatar/point/role' ($userResult.body.Contains('/api/act/img?id=yu-') -and $userResult.body.Contains('100 pt') -and $userResult.body.Contains('管理者') -and $userResult.body.Contains('ti-crown'))
 $userAll = Get-Http '/search/results?type=user'
-Assert 'user search all' ($userAll.body.Contains('なくいー') -and $userAll.body.Contains('件見つかりました') -and $userAll.body.Contains('/user/nakui'))
+Assert 'user search all' ($userAll.body.Contains('Windows7_PC') -and $userAll.body.Contains('件見つかりました') -and $userAll.body.Contains('/user/Windows7_PC'))
+Assert 'user search hides all-private profile' (-not $userAll.body.Contains('なくいー'))
 $userIndex = Get-Http '/search?mode=free&type=user&q=yu'
 Assert 'search page user results' ($userIndex.body.Contains('検索結果') -and $userIndex.body.Contains('yu-'))
 $userPage = Get-Http '/user/yu-'

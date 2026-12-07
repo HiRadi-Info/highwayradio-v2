@@ -22,7 +22,7 @@ $html = (string) ($doc['html'] ?? '');
 $statusLabel = $isPublished ? '公開中' : '下書き';
 $thumbState = $thumbnail !== '' ? 'サムネイル: ' . $thumbnail : 'サムネイル: 未設定（本文の最初の画像を使います）';
 ?>
-<a href="<?= e($back_url) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
+<a href="<?= e($back_url) ?>" class="btn" data-back-btn="<?= e($back_url) ?>"><?= ti_icon('arrow-left') ?> 戻る</a>
 <hr>
 <div class="docs-editor"
 	data-docs-editor

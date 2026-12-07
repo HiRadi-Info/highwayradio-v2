@@ -9,6 +9,7 @@ use App\Http\Request;
 use App\Http\Response;
 use App\Repository\AdminRepository;
 use App\Routing\Route;
+use App\Support\AdminBadge;
 use App\Support\Input;
 use App\View\View;
 
@@ -21,7 +22,7 @@ final class ReportUserController
 	public function index(Request $request): Response
 	{
 		$jsPath = Config::isDevelop() ? "dev" : "minify";
-		[$redirect] = AdminAccess::page();
+		[$redirect, $admin] = AdminAccess::page();
 		if ($redirect !== null) {
 			return $redirect;
 		}
@@ -42,11 +43,15 @@ final class ReportUserController
 			];
 		}
 
-		return View::render('pages/account/admin/report-user', [
+		$response = View::render('pages/account/admin/report-user', [
 			'title' => '管理パネル - ユーザー報告',
 			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 			'rows' => $rows,
 		]);
+		if ($admin !== null) {
+			AdminBadge::markSeen((string) $admin['id'], AdminBadge::REPORT_USER);
+		}
+		return $response;
 	}
 
 	#[Route('/account/admin/report/user/view', name: 'account.admin.report-user.view', methods: ['GET'])]

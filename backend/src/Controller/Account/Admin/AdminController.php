@@ -8,6 +8,7 @@ use App\Config;
 use App\Http\Request;
 use App\Http\Response;
 use App\Routing\Route;
+use App\Support\AdminBadge;
 use App\View\View;
 
 /**
@@ -19,7 +20,7 @@ final class AdminController
 	public function index(Request $request): Response
 	{
 		$jsPath = Config::isDevelop() ? "dev" : "minify";
-		[$redirect] = AdminAccess::page();
+		[$redirect, $admin] = AdminAccess::page();
 		if ($redirect !== null) {
 			return $redirect;
 		}
@@ -27,6 +28,7 @@ final class AdminController
 		return View::render('pages/account/admin/index', [
 			'title' => '管理パネル',
 			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
+			'badges' => $admin !== null ? AdminBadge::unseen((string) $admin['id']) : [],
 		]);
 	}
 }

@@ -349,10 +349,14 @@ resultsShape（検索フォーム送信後の初期表示なら index に、Turb
               'items'=>[['user'=>['name'=>string,'avatar_url'=>string,'url'=>?string],
                          'images'=>string[], 'audio'=>string[], 'youtube_ids'=>string[],
                          'memo'=>string]]]],
- 'comments'=>[['name'=>string,'date'=>'Y/m/d','content_html'=>string]],
+ 'comments'=>[['id'=>string,'parent_id'=>string,
+              'name'=>string,'date'=>'Y/m/d H:i:s','content_html'=>string,
+              'user_name'=>string,'user_id'=>string,'user_url'=>?string,'avatar_url'=>string,
+              'hidden'=>bool,'can_delete'=>bool]],
  'edit_users'=>editAvatar[],   // 編集者アバター（新しい順・最大15人）
  'edit_users_more'=>bool,      // 16人以上いる場合 true（… を表示）
  'is_logged_in'=>bool,         // コメントフォームの表示可否
+ 'can_comment'=>bool,          // ログイン＋TOTP認証済み（返信・削除ボタンの表示可否）
  'is_favorite'=>bool,          // お気に入り登録済み
  'favorite_count'=>int,        // お気に入り数
  'login_url'=>string,          // /account/login
@@ -362,6 +366,7 @@ resultsShape（検索フォーム送信後の初期表示なら index に、Turb
 - 編集ボタンはログイン時のみ表示（`edit_url`）。
 - お気に入りボタン（`.favorite-btn`）は丸型で、未登録は「☆ 件数」、登録済みは黄色背景＋「★ 件数」。ゲストのクリックはログインページへ（POST /api/act/favorite）。
 - コメントフォーム（`.comment-form`）はログイン時のみ表示し、POST /api/comment へ送る（ゲストにはログイン案内）。
+- コメントの返信（`.comment-reply-btn`）は POST /api/comment の `parent`、削除（`[data-btn="delete-comment"]`）は DELETE /api/comment を使う。返信は1段まで表示し、親が削除された返信は単独コメントとして表示する。
 - 現地調査の画像・音声 URL は img_cdn_url($id,$file) を使う。
 - 編集者アバター（`.edit-avatars`）は V1 src/function.php の getEditUsers() 相当（編集履歴の user を新しい順・最大15人、公開設定14は非公開表示）。クリックで GET /api/user?id=… のユーザーカード（public/js/user-card.js）。
 - editAvatar の形: ['user_id'=>string,'name'=>string,'hidden'=>bool,'img_url'=>string,'user_url'=>string]
@@ -603,8 +608,14 @@ V1 の参照ファイル索引:
 - resultsShape 追加: 'kind' => 'station'|'user', 'filters' => ['status'=>list<int>, 'operator'=>list<string>, 'logic'=>'and'|'or']
 - type=user の resultsShape:
   ['kind'=>'user','q'=>string,'total'=>int,'page'=>int,'per_page'=>20,
-   'items'=>[['id'=>string,'user_id'=>string,'name'=>string,'description'=>string,'url'=>url('user',['user_id'=>...])]],
+   'items'=>[['id'=>string,'user_id'=>string,'name'=>string,'description'=>string,'url'=>url('user',['user_id'=>...]),
+             'avatar_url'=>url('api.act.img',['id'=>...]),'point'=>int,'role'=>int,
+             'role_label'=>string,'role_icon'=>string,'hidden_point'=>bool,'hidden_role'=>bool]],
    'pagination'=>['prev'=>?string,'next'=>?string,'page_count'=>int]]
+  - アバターは /api/act/img（未アップロードは頭文字SVG・全非公開は「?」）。ポイント/ロールは
+    profile_visibility の bit 1/2 に従い、非公開時はタイルに「非公開」を表示する。
+  - 退会・BAN・一時停止（status -3/-2/-4）とプロフィール全体非公開（visibility & 14 === 14）は検索結果から除外する（V1 準拠）。
+  - キーワードは name / user_id / description の部分一致。
 - 検索結果（Turbo Frame内）の局・ユーザータイルは data-turbo-frame="_top" を付与し、クリックでトップレベル遷移させる（Content missing 防止）。ページネーションは Frame 内のまま。
 - 検索フォームに type の隠し input、現在の filters を保持する隠し input（status[]/operator[]/logic）、data-search-filters 属性（JSON）を追加。
 - #filterBtn は V1 同様のモーダル（#modalFilterStatusChecks / #modalFilterOperatorChecks / #modalFilterMode=logic / #modalFilterApply）を開き、適用時に form の hidden を更新して requestSubmit() する。
@@ -923,3 +934,81 @@ CREATE TABLE IF NOT EXISTS profile_link (
 - `node tools/verify/verify-fixes.mjs`: 通知ポップオーバー/通知ページ404 は OK。既存2項目（Top お知らせカード・アカウントメニューの旧モーダル前提）は今回と無関係の既存失敗。
 - `pwsh tests/account/probe-http.ps1 -BaseUrl http://127.0.0.1:8080`: 51/51 OK。
 - `php tests/run.php` 38/38 / `verify-repositories.php` 70/70 / `verify-api.php` 21/21、lint 0 エラー、route-cache 最新。
+
+---
+
+## 22. プロフィールリンクの rel="me" 本人確認・編集画面の削除ボタン修正（2026-11-28 第3次）
+
+ユーザー指摘（/account/info/edit のリンク削除ボタンが保存後に「変更」ボタンへ置き換わる不具合、
+削除ボタンの赤 outline 化、Mastodon などの rel="me" 本人確認対応）の実装契約。
+
+### 22.1 削除ボタン置換バグの修正
+
+- 原因: `public_html/js/dev/act.js` の保存処理が `form.querySelector("button")` で送信ボタンを
+  取得していたため、先頭のリンク削除ボタンを「変更中...」→「変更」に書き換えていた。
+- 修正: 送信ボタンに `data-edit-submit` を付与し、保存処理はそれだけを対象にする。
+  保存後もリンク行の削除ボタン（`[data-link-remove]`）は残る。
+- 削除ボタンは `btn outline red icon-only`（赤の outline）にする。
+
+### 22.2 rel="me" 本人確認
+
+- 公開プロフィールのリンクは `rel="me noopener noreferrer"` で出力（Mastodon 側の本人確認に対応）。
+- `App\Support\ProfileLinkVerifier`:
+  - 保存時に各リンク先を取得し、プロフィール URL（`/user/{外部ID}`）への rel="me" リンクの有無を確認する。
+  - 結果は act DB の `profile_link_verify`（user, url_hash, url, verified, failed, checked_at）にキャッシュ。
+    テーブルは初回アクセス時に `CREATE TABLE IF NOT EXISTS` で遅延生成。失敗時はバッジ無しで継続。
+  - キャッシュ TTL 24時間。URL が変わった/期限切れのときだけ取得する。通信エラーは1時間後に再試行。
+  - 1回の保存で外部へアクセスする合計時間は最大4秒（`FETCH_BUDGET`）。
+- セキュリティ（SSRF 対策）:
+  - http/https のみ。本番はポート 80/443 のみ（`$allowPrivate` はテスト専用で本番コードから渡さない）。
+  - localhost / private / reserved IP を拒否。DNS 解決後の IP を検査し `CURLOPT_RESOLVE` で固定。
+  - リダイレクト最大3回（都度 URL を再検査）、512KiB 上限、タイムアウト付き、User-Agent 明示。
+- 表示:
+  - 公開プロフィール: verified のリンクに `user-link-verified`（circle-check アイコン）。
+  - 編集画面: `data-link-verified` バッジ。保存成功時は API レスポンスの `links[].verified` を反映。
+- API: `POST /api/act/edit` のレスポンスに `links`（`[{"url","verified"}]`）を追加（既存キーは不変）。
+- 検証:
+  - `php tests/pages/verify-profile-link-verifier.php`（backlink 判定・SSRF 拒否・ローカルサーバーでの取得/302）
+  - `pwsh tests/pages/verify-user-page.ps1`（rel="me"・赤 outline・verified レスポンス・バッジ表示）
+  - `cd tools/verify; node user-page.mjs`（保存後に削除ボタンが置換されない回帰・rel="me"・行の削除/追加）
+
+---
+
+## 23. 戻るボタンの履歴対応（2026-11-29）
+
+- 汎用の「戻る」ボタン（ラベルが「戻る」）には `data-back-btn="<既定の遷移先URL>"` を付ける。
+  `href` は JS 無効時のフォールバックとして従来どおり残す。
+- `frontend/src/main.js` の capture クリックハンドラが `data-back-btn` を処理する:
+  - ブラウザ履歴に戻り先があれば `history.back()`。Navigation API の `navigation.canGoBack` を優先し、
+    未対応ブラウザでは `history.length > 1` で判定する（`about:blank` などのスキップ対象で誤判定しないため）。
+  - 履歴が無ければ `data-back-btn` のURLへ `location.assign()`。
+  - 修飾キー付きクリック（Ctrl/Cmd/Shift/Alt）・中クリック・`defaultPrevented` は通常のリンク動作に任せる。
+- 対象は汎用の戻るボタンのみ。「〜へ戻る」「トップページへ戻る」のような明示的な遷移ボタンは対象外とし、
+  既定の遷移先を維持する。
+
+---
+
+## 24. 管理パネルの新着バッジ（2026-11-29）
+
+- 対象: 管理パネルのユーザー管理 / 問い合わせ一覧 / ユーザー報告。
+- マーカーファイル（空ファイル）:
+  - `data/internal/admin/{users,contact,report_user}`: 各一覧の最終更新時刻。
+    - users: `users.updated_at` の最大値
+    - contact: `data/internal/contact/*.txt` の最新 mtime
+    - report_user: `data/internal/report_user/*.txt` の最新 mtime
+    - 実データがマーカーより新しい場合はマーカーを進める。マーカーの方が新しい場合は
+      マーカーを優先する（`touch data/internal/admin/users` で新着を再現できる）。
+    - データが無いセクションは mtime=0 の空ファイルを作成し、未閲覧扱いにはしない。
+  - `data/account/{uuid}/admin/{users,contact,report_user}`: その管理者が最後に一覧を見た時刻。
+    - 初回のバッジ判定時に3セクション分を mtime=0 で作成し、閲覧したセクションだけ現在時刻に `touch`。
+    - 対象は /account/admin/users・/account/admin/contact・/account/admin/report/user の表示成功時。
+- 判定は `App\Support\AdminBadge`:
+  - `unseen(uuid)` がセクションごとの未閲覧有無、`hasAny(uuid)` が「いずれかに新着あり」。
+  - 最終更新 > 最終閲覧 のときに未閲覧とする。
+- 赤バッジ（`.tile-badge.is-dot`）の表示箇所:
+  - /account/admin の対象3タイル
+  - /account ダッシュボードの「管理パネル」タイル
+  - ヘッダーのアカウントメニュー（/api/act/account-menu の catalog[].badge）の「管理パネル」項目
+- 管理者が問い合わせに返信したときは、その管理者の contact 既読時刻も更新する（自分の返信で自分のバッジが出ないように）。
+- 検証: `php tests/pages/verify-admin-badge.php`、`php tests/views/render.php` の
+  admin-index-badges / admin-index-no-badges / account-dashboard-admin-badge。

@@ -265,8 +265,8 @@ function modalConfirm(title = "", body = "", autoClose = true) {
 			<div style="text-align:center;">
 				${body}
 				<hr>
-				<button class="btn light" data-modal="1">OK</button>
-				<button class="btn blue" data-modal="0">キャンセル</button>
+				<button class="btn outline" data-modal="1">OK</button>
+				<button class="btn light" data-modal="0">キャンセル</button>
 			</div>
 		`);
 
@@ -329,9 +329,58 @@ function siteVersionLabel() {
 	return version !== "" ? `Ver ${version}+--MAIN_JS` : "ハイウェイラジオ 情報まとめ V2";
 }
 
+/** Windows アプリ（WebView2 ホスト）内で動いているか。ホストが APP_INFO_WEBVIEW を注入する。 */
+function isWindowsAppWebView() {
+	return typeof window.APP_INFO_WEBVIEW !== "undefined";
+}
+
+/** Windows アプリのネイティブホストへメッセージを送る。 */
+function postToWindowsApp(message) {
+	window.chrome?.webview?.postMessage(message);
+}
+
+/** Windows アプリの状態通知（メッセージ・appinfochange）を設定のスイッチへ反映する。 */
+function applyWindowsAppState(detail) {
+	if (!detail) return;
+	const shortcut = document.querySelector(".shortcut-checkbox");
+	if (shortcut instanceof HTMLInputElement && typeof detail.shortcut === "boolean") {
+		shortcut.checked = detail.shortcut;
+	}
+	const autoStart = document.querySelector(".autostart-checkbox");
+	if (autoStart instanceof HTMLInputElement && typeof detail.autoStart === "boolean") {
+		autoStart.checked = detail.autoStart;
+	}
+}
+
+// ネイティブホストからの応答（モジュール読み込み時に1回だけ登録し、Turbo 遷移で重複させない）
+window.chrome?.webview?.addEventListener("message", (event) => {
+	const message = String(event.data ?? "");
+
+	if (message === "shortcut:failed") {
+		showAlert("ショートカットキーの登録に失敗しました。他のアプリと競合している可能性があります。", "error");
+		applyWindowsAppState({ shortcut: false });
+	} else if (message === "shortcut:true" || message === "shortcut:false") {
+		applyWindowsAppState({ shortcut: message === "shortcut:true" });
+	} else if (message === "autostart:failed") {
+		showAlert("自動起動の設定に失敗しました。", "error");
+		applyWindowsAppState({ autoStart: false });
+	} else if (message === "autostart:true" || message === "autostart:false") {
+		applyWindowsAppState({ autoStart: message === "autostart:true" });
+	}
+});
+
+// ネイティブホストは状態変更後に APP_INFO_WEBVIEW を再代入し、appinfochange を発火する
+window.addEventListener("appinfochange", (event) => {
+	applyWindowsAppState(event.detail);
+});
+
 /** 設定メニュー（ダークモード切替）。cookie を書いて再読み込みし、サーバーに dark.css を出させる。 */
 function openSettingsMenu(anchor) {
 	const isDark = getThemeCookie() === "true";
+	const isWebView = isWindowsAppWebView();
+	const appInfo = isWebView ? window.APP_INFO_WEBVIEW : null;
+	const shortcutOn = appInfo?.shortcut === true;
+	const autoStartOn = appInfo?.autoStart === true;
 	openMenuPopover(anchor, "設定", /* html */ `
 		<div class="toggle-container">
 			<label class="toggle">
@@ -340,11 +389,27 @@ function openSettingsMenu(anchor) {
 			</label>
 			<span>ダークモード</span>
 		</div>
+		${isWebView ? /* html */ `
+		<div class="toggle-container">
+			<label class="toggle">
+				<input type="checkbox" class="shortcut-checkbox" ${shortcutOn ? "checked" : ""}>
+				<span class="slider"></span>
+			</label>
+			<span>ショートカットキー（Ctrl+Shift+H）</span>
+		</div>
+		<div class="toggle-container">
+			<label class="toggle">
+				<input type="checkbox" class="autostart-checkbox" ${autoStartOn ? "checked" : ""}>
+				<span class="slider"></span>
+			</label>
+			<span>Windows 起動時に自動起動</span>
+		</div>
+		` : ""}
 		<hr>
 		<button class="btn yellow" data-btn="cache-manager">${tiIcon("database")} キャッシュ管理</button>
 		<button class="btn red" data-btn="remove-latlng">${tiIcon("trash")} 地図移動データの削除</button>
 		${isDevelop ? /* html */ `<button class="btn light" data-btn="show-modal-warning">利用上の注意</button>` : ""}
-		<pre>${escHtml(siteVersionLabel())}</pre>
+		<pre>${escHtml(siteVersionLabel())}${isWebView ? /* html */ ` <a href="#" data-btn="check-app-version" style="white-space:nowrap">アプリバージョンを確認</a>` : ""}</pre>
 	`);
 }
 
@@ -697,10 +762,13 @@ function accountMenuHomeTileHtml(state) {
 
 function accountMenuNormalTileHtml(item) {
 	const heading = /* html */ `<h3>${accountMenuIcon(item.icon)} ${escHtml(item.label)}</h3>`;
+	const badge = item.badge
+		? /* html */ `<span class="tile-badge is-dot" aria-label="新着があります" title="新着があります"></span>`
+		: "";
 	if (item.action === "logout") {
 		return /* html */ `<button type="button" class="tile logout" data-btn="logout">${heading}</button>`;
 	}
-	return /* html */ `<a href="${escHtml(item.href)}" class="tile">${heading}</a>`;
+	return /* html */ `<a href="${escHtml(item.href)}" class="tile">${heading}${badge}</a>`;
 }
 
 function accountMenuEditRowHtml(state, id, index) {
@@ -824,10 +892,11 @@ function normalizeAccountMenuCatalog(raw) {
 		const icon = String(item.icon ?? "");
 		const action = item.action === "logout" ? "logout" : "";
 		const href = action === "logout" ? "" : String(item.href ?? "");
+		const badge = item.badge === true;
 		if (id === "" || seen.has(id) || label === "" || !/^[a-z0-9-]{1,40}$/.test(icon)) return;
 		if (action !== "logout" && href.charAt(0) !== "/") return;
 		seen.add(id);
-		catalog.push({ id: id, label: label, icon: icon, href: href, action: action });
+		catalog.push({ id: id, label: label, icon: icon, href: href, action: action, badge: badge });
 	});
 	return catalog;
 }
@@ -3101,7 +3170,7 @@ function initInfoPanels() {
 	};
 
 	load();
-	const refreshTimer = window.setInterval(load, 5 * 60 * 1000);
+	const refreshTimer = window.setInterval(load, 60 * 1000);
 	pageCleanups.push(() => window.clearInterval(refreshTimer));
 }
 
@@ -3395,6 +3464,43 @@ window.showAlert = showAlert;
 window.modalControl = modalControl;
 window.modalConfirm = modalConfirm;
 
+/**
+ * ブラウザ履歴を戻れるかを返す。
+ * Navigation API の canGoBack は about:blank などのスキップ対象を除外するため、
+ * 直接URLを開いただけの状態で戻ってしまうのを防げる。
+ * 未対応ブラウザでは history.length で判定する。
+ */
+function canGoBackInBrowserHistory() {
+	const navigation = window.navigation;
+	if (navigation && typeof navigation.canGoBack === "boolean") {
+		return navigation.canGoBack;
+	}
+	return window.history.length > 1;
+}
+
+// 戻るボタン: ブラウザ履歴があれば戻り、なければ data-back-btn の既定URLへ遷移する。
+// Turbo のクリック処理より先に止めるため capture フェーズで登録する。
+document.addEventListener("click", (event) => {
+	const target = event.target;
+	if (!(target instanceof Element)) return;
+
+	const backButton = target.closest("[data-back-btn]");
+	if (!backButton) return;
+	if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+	event.preventDefault();
+
+	if (canGoBackInBrowserHistory()) {
+		window.history.back();
+		return;
+	}
+
+	const fallbackUrl = backButton.getAttribute("data-back-btn") ?? "";
+	if (fallbackUrl !== "") {
+		window.location.assign(fallbackUrl);
+	}
+}, true);
+
 // グローバルイベント（document レベルなので Turbo 遷移でも1回だけ登録）
 
 // ナンバリング画像が存在しない道路コードでも崩れないよう、読み込み失敗した画像は隠す
@@ -3408,6 +3514,14 @@ document.addEventListener("error", (event) => {
 document.addEventListener("click", (event) => {
 	const target = event.target;
 	if (!(target instanceof Element)) return;
+
+	// 設定: アプリバージョンを確認（Windows アプリのネイティブポップアップを開く）
+	const checkAppVersionButton = target.closest('[data-btn="check-app-version"]');
+	if (checkAppVersionButton) {
+		event.preventDefault();
+		postToWindowsApp("showPopupVersion");
+		return;
+	}
 
 	// 設定: キャッシュ管理（モーダル内の一覧・プレビュー・削除）
 	const cacheActionButton = target.closest("[data-cache-action]");
@@ -3522,9 +3636,24 @@ document.addEventListener("click", (event) => {
 
 document.addEventListener("change", (event) => {
 	const target = event.target;
-	if (target instanceof HTMLInputElement && target.classList.contains("darkmode-checkbox")) {
+	if (!(target instanceof HTMLInputElement)) return;
+
+	if (target.classList.contains("darkmode-checkbox")) {
 		setThemeCookie(target.checked);
 		window.location.reload();
+		return;
+	}
+
+	// Windows アプリ: グローバルホットキー（Ctrl+Shift+H）の有効/無効
+	if (target.classList.contains("shortcut-checkbox")) {
+		postToWindowsApp(target.checked ? "enableShortcut" : "disableShortcut");
+		return;
+	}
+
+	// Windows アプリ: サインイン時の自動起動の有効/無効
+	if (target.classList.contains("autostart-checkbox")) {
+		postToWindowsApp(target.checked ? "enableAutoStart" : "disableAutoStart");
+		return;
 	}
 });
 

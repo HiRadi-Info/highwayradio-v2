@@ -8,6 +8,7 @@ use App\Http\Request;
 use App\Http\Response;
 use App\Repository\AuthRepository;
 use App\Repository\DetailRepository;
+use App\Repository\InfoPanelRepository;
 use App\Repository\NoticeRepository;
 use App\Repository\StationRepository;
 use App\Repository\UserRepository;
@@ -47,6 +48,7 @@ final class HomeController
 			'title' => 'Top',
 			'topic' => $this->topic(),
 			'notices' => $this->notices(3),
+			'info_board_titles' => InfoPanelRepository::titles(),
 		]);
 	}
 
@@ -98,6 +100,7 @@ final class HomeController
 			'recent_stations' => $this->recentStations(5),
 			'popular_stations' => $this->popularStations(5),
 			'notices' => $this->notices(5),
+			'info_board_titles' => InfoPanelRepository::titles(),
 		])
 			// セッション依存のページなので共有キャッシュに残さない
 			->withHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate')

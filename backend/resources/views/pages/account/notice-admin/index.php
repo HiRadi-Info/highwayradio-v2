@@ -8,7 +8,7 @@ declare(strict_types=1);
  * @var string $add_url
  */
 ?>
-<a href="<?= e($base) ?>/account" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
+<a href="<?= e($base) ?>/account" class="btn" data-back-btn="<?= e($base) ?>/account"><?= ti_icon('arrow-left') ?> 戻る</a>
 <hr>
 <a href="<?= e($add_url) ?>" class="btn blue"><?= ti_icon('plus') ?> 新規作成</a>
 <div class="table-container">

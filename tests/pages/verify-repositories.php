@@ -260,6 +260,11 @@ check('UserRepository::search(yu)', function (): string {
 	return 'total=' . $r['total'] . ' ids=' . json_encode(array_column($r['rows'], 'user_id'));
 });
 check('UserRepository::search(escape %)', fn (): int => UserRepository::search('%', 1)['total']);
+check('UserRepository::search role/point', function (): string {
+	$row = UserRepository::search('yu', 1)['rows'][0] ?? [];
+	return 'role=' . ($row['role'] ?? 'missing') . ' point=' . ($row['point'] ?? 'missing');
+});
+check('UserRepository::search excludes all-private profile', fn (): int => UserRepository::search('なくいー', 1)['total']);
 
 // --- task-14: アバター / 履歴ユーザー情報 ---
 check('UserRepository::findByUserId(yu-)', function (): string {

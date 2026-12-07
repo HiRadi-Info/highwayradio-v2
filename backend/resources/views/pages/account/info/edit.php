@@ -6,7 +6,7 @@ declare(strict_types=1);
  *
  * @var array<string,mixed> $user
  * @var string $turnstile_sitekey
- * @var list<array<string,mixed>> $profile_links プロフィールリンク（最大5件・任意）
+ * @var list<array<string,mixed>> $profile_links プロフィールリンク（最大5件・任意。verified を含む）
  */
 $profileLinks = is_array($profile_links ?? null) ? array_values(array_filter($profile_links, 'is_array')) : [];
 $profileLinks = array_slice($profileLinks, 0, 5);
@@ -38,13 +38,15 @@ $profileLinkFull = count($profileLinks) >= 5;
 			</fieldset>
 			<fieldset class="form-section" data-profile-links>
 				<legend class="section-title"><?= ti_icon('link') ?> リンク（最大5件）</legend>
-				<p class="section-desc">プロフィールに表示するリンクです。X・Instagram・ブログなど最大5件。</p>
+				<p class="section-desc">プロフィールに表示するリンクです。X・Instagram・ブログなど最大5件。<br>リンク先のページに、このプロフィールへの <code>rel="me"</code> リンクを貼ると本人確認済みマークが付きます（Mastodon などの本人確認と同じ仕組み）。</p>
 				<div class="profile-link-rows" data-profile-link-rows>
 <?php foreach ($profileLinks as $profileLink): ?>
+<?php $linkVerified = !empty($profileLink['verified']); ?>
 					<div class="profile-link-row">
 						<input type="text" class="input" data-link-name maxlength="50" placeholder="表示名（例: X）" value="<?= e($profileLink['name'] ?? '') ?>" autocomplete="off">
 						<input type="text" class="input" data-link-url maxlength="2048" placeholder="https://..." value="<?= e($profileLink['url'] ?? '') ?>" autocomplete="off">
-						<button type="button" class="btn icon-only" data-link-remove title="削除" aria-label="削除"><?= ti_icon('trash') ?></button>
+						<span class="profile-link-verified" data-link-verified title="本人確認済み（rel=&quot;me&quot;）" aria-label="本人確認済み"<?= $linkVerified ? '' : ' hidden' ?>><?= ti_icon('circle-check') ?></span>
+						<button type="button" class="btn outline red icon-only" data-link-remove title="削除" aria-label="削除"><?= ti_icon('trash') ?></button>
 					</div>
 <?php endforeach; ?>
 				</div>
@@ -72,5 +74,5 @@ $profileLinkFull = count($profileLinks) >= 5;
 				</div>
 			</fieldset>
 			<div class="cf-turnstile" data-sitekey="<?= e($turnstile_sitekey) ?>"></div>
-			<button class="btn blue"><?= ti_icon('pencil') ?> 変更</button>
+			<button class="btn blue" data-edit-submit><?= ti_icon('pencil') ?> 変更</button>
 		</form>

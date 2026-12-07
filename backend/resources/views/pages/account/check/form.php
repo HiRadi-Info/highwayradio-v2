@@ -15,7 +15,7 @@ $editInfo = $is_edit
 	? '<p class="id-data"><strong class="edit-id-display"></strong></p>'
 	: '';
 ?>
-<a href="<?= e(url('account.check')) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
+<a href="<?= e(url('account.check')) ?>" class="btn" data-back-btn="<?= e(url('account.check')) ?>"><?= ti_icon('arrow-left') ?> 戻る</a>
 <hr>
 <?= raw_html($editInfo) ?>
 <p>

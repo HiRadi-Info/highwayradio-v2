@@ -21,7 +21,7 @@ $selectedStationInfo = $map_id !== ''
 	? '<span class="id-data">放送局ID: <strong>' . e($map_id) . '</strong></span>'
 	: '';
 ?>
-<a href="<?= e(url('account.survey')) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
+<a href="<?= e(url('account.survey')) ?>" class="btn" data-back-btn="<?= e(url('account.survey')) ?>"><?= ti_icon('arrow-left') ?> 戻る</a>
 <hr>
 <?= raw_html($editInfo) ?>
 <?= raw_html($selectedStationInfo) ?>

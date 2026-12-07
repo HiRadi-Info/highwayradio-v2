@@ -14,7 +14,7 @@ declare(strict_types=1);
  * @var list<array<string,mixed>> $rows
  */
 ?>
-<a href="<?= e(url('account.admin')) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
+<a href="<?= e(url('account.admin')) ?>" class="btn" data-back-btn="<?= e(url('account.admin')) ?>"><?= ti_icon('arrow-left') ?> 戻る</a>
 <hr>
 <?= partial('pages/account/admin/_pagination', [
 	'query_string' => $query_string,

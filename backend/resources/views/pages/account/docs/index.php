@@ -11,7 +11,7 @@ declare(strict_types=1);
  */
 $rows = is_array($rows ?? null) ? $rows : [];
 ?>
-<a href="<?= e($base) ?>/account" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
+<a href="<?= e($base) ?>/account" class="btn" data-back-btn="<?= e($base) ?>/account"><?= ti_icon('arrow-left') ?> 戻る</a>
 <hr>
 <div class="docs-editor-head">
 	<p class="docs-editor-meta">リッチテキスト（WYSIWYG）で資料を書けます。下書きのまま保存し、公開すると <a href="<?= e($public_docs_url) ?>">資料一覧</a> に表示されます。</p>

@@ -35,9 +35,16 @@ async function initActPage() {
 			<div class="profile-link-row">
 				<input type="text" class="input" data-link-name maxlength="50" placeholder="表示名（例: X）" autocomplete="off">
 				<input type="text" class="input" data-link-url maxlength="2048" placeholder="https://..." autocomplete="off">
-				<button type="button" class="btn icon-only" data-link-remove title="削除" aria-label="削除">${tiIcon("trash")}</button>
+				<span class="profile-link-verified" data-link-verified title="本人確認済み（rel=&quot;me&quot;）" aria-label="本人確認済み" hidden>${tiIcon("circle-check")}</span>
+				<button type="button" class="btn outline red icon-only" data-link-remove title="削除" aria-label="削除">${tiIcon("trash")}</button>
 			</div>
 		`;
+	}
+
+	/** リンク行の本人確認バッジ（rel="me"）を切り替える */
+	function setProfileLinkVerified(row, verified) {
+		const badge = row?.querySelector("[data-link-verified]");
+		if (badge) badge.hidden = !verified;
 	}
 
 	/** 行数に応じて「追加」ボタンの disabled と注記を切り替える */
@@ -105,9 +112,12 @@ async function initActPage() {
 		const pass2 = target.pass2.value ?? "";
 		const links = collectProfileLinks();
 		const turnstile = document.querySelector(`[name="cf-turnstile-response"]`)?.value || "";
-		const btn = target.querySelector("button");
-		btn.textContent = "変更中...";
-		btn.disabled = true;
+		// 送信ボタンは data-edit-submit で特定する（リンク行の削除ボタンを書き換えない）
+		const btn = target.querySelector("[data-edit-submit]") || target.querySelector(`button[type="submit"]`);
+		if (btn) {
+			btn.textContent = "変更中...";
+			btn.disabled = true;
+		}
 
 		try {
 			const res = await fetch(`${base}/api/act/edit`,{
@@ -148,13 +158,26 @@ async function initActPage() {
 				showAlert(message,"error");
 			} else {
 				showAlert("変更しました。","success");
+				// 保存時にサーバーが rel="me" の本人確認を行った結果を反映する
+				if (Array.isArray(data.links) && profileLinkRows) {
+					let linkIndex = 0;
+					profileLinkRows.querySelectorAll(".profile-link-row").forEach((row) => {
+						const linkName = row.querySelector("[data-link-name]")?.value.trim() ?? "";
+						const linkUrl = row.querySelector("[data-link-url]")?.value.trim() ?? "";
+						if (linkName === "" || linkUrl === "") return;
+						setProfileLinkVerified(row, Boolean(data.links[linkIndex]?.verified));
+						linkIndex += 1;
+					});
+				}
 			}
 		} catch(e) {
 			showAlert("通信エラーが発生しました。");
 			console.error(e);
 		} finally {
-			btn.innerHTML = `${tiIcon("pencil")} 変更`;
-			btn.disabled = false;
+			if (btn) {
+				btn.innerHTML = `${tiIcon("pencil")} 変更`;
+				btn.disabled = false;
+			}
 			if(window.turnstile) {
 				window.turnstile.reset();
 			}

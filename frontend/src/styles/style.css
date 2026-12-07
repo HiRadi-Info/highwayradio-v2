@@ -1332,6 +1332,18 @@ button.tile {
 	pointer-events: none;
 }
 
+/* 件数を持たない新着バッジ（管理パネルの赤ドット） */
+.tile-badge.is-dot {
+	top: 10px;
+	right: 10px;
+	min-width: 12px;
+	width: 12px;
+	height: 12px;
+	padding: 0;
+	border-radius: 50%;
+	line-height: 0;
+}
+
 .tile img {
 	max-width: 100%;
 	height: auto;
@@ -1903,6 +1915,50 @@ details.compact summary {
 	}
 }
 
+/* 目次（V1 と同じくモバイルでのみ表示。Toc::build が生成する） */
+.detail-toc {
+	display: none;
+}
+
+@media (max-width: 768px) {
+	.detail-toc {
+		display: block;
+		margin: 4px 0 8px;
+	}
+}
+
+/* スマホ向け: 基本情報テーブルとコメント返信を詰めて読みやすくする */
+@media (max-width: 600px) {
+	.detail-page .detail-section {
+		padding: 16px;
+	}
+
+	.detail-page .detail-section table th {
+		width: 42%;
+	}
+
+	.detail-page .detail-section table th,
+	.detail-page .detail-section table td {
+		padding: 8px 10px;
+		line-height: 1.45;
+	}
+
+	.detail-page .comment-reply {
+		margin-left: 16px;
+		padding-left: 10px;
+	}
+
+	.detail-page .comment-reply-form-wrap {
+		margin-left: 16px;
+	}
+
+	.detail-page h2[id],
+	.detail-page h3[id],
+	.detail-page h4[id] {
+		scroll-margin-top: 72px;
+	}
+}
+
 .detail-section {
 	background: #fff;
 	border-radius: 16px;
@@ -2072,9 +2128,12 @@ details.compact summary {
 	color: #333;
 }
 
-.detail-section .survey-content .tile img {
+/* 現地調査の画像。height 属性(300)の固定で縦横比が崩れないよう auto にする。 */
+.detail-section .survey-content img[data-img="click-large"] {
 	max-width: 100%;
-	height: 200px;
+	max-height: 300px;
+	width: auto;
+	height: auto;
 	border-radius: 8px;
 	margin: 4px;
 }
@@ -4270,6 +4329,26 @@ APIドキュメント
 	white-space: nowrap;
 }
 
+/* 放送局が1局もない都道府県はグレーアウトして選択できないようにする */
+.tile.pref-heat.is-disabled {
+	background: #f1f3f4;
+	border-color: #e3e6e8;
+	filter: grayscale(1);
+	cursor: default;
+}
+
+.tile.pref-heat.is-disabled h3,
+.tile.pref-heat.is-disabled .pref-rate,
+.tile.pref-heat.is-disabled .pref-status,
+.tile.pref-heat.is-disabled .pref-stats span {
+	color: #9aa0a6;
+}
+
+.tile.pref-heat.is-disabled:hover,
+.tile.pref-heat.is-disabled:active {
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
 /* 説明モーダル（凡例） */
 .legend-grid {
 	display: flex;
@@ -4954,6 +5033,11 @@ APIドキュメント
 	padding-left: 14px;
 }
 
+.comment-reply-label {
+	margin: 0 0 6px;
+	font-size: .8rem;
+}
+
 .comment-reply-btn {
 	font-size: .8rem;
 	color: #006432;
@@ -4961,6 +5045,16 @@ APIドキュメント
 	background: none;
 	border: none;
 	padding: 0;
+}
+
+/* 返信フォーム（js/detail.js が .tile の直後に挿入する） */
+.comment-reply-form-wrap {
+	margin: 8px 0 12px 28px;
+}
+
+.comment-reply-form textarea {
+	min-height: 70px;
+	resize: vertical;
 }
 
 @keyframes fav-bump {
@@ -6530,6 +6624,7 @@ CSS 定義は V1 互換のため残している。 */
 	gap: 4px;
 	padding: 0;
 	border: 0;
+	border-radius: 0;
 	border-bottom: 1px dashed transparent;
 	background: none;
 	color: inherit;
@@ -6721,6 +6816,19 @@ a.follow-list-item:hover {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+.user-link-verified {
+	display: inline-flex;
+	align-items: center;
+	flex: none;
+	color: #1a9e55;
+}
+
+.user-link-verified .ti {
+	width: 1.05em;
+	height: 1.05em;
+	stroke-width: 2;
 }
 
 .user-link-host {
@@ -7003,7 +7111,7 @@ a.user-check-item:hover {
 
 .profile-link-row {
 	display: grid;
-	grid-template-columns: minmax(120px, 200px) minmax(0, 1fr) auto;
+	grid-template-columns: minmax(120px, 200px) minmax(0, 1fr) auto auto;
 	gap: 8px;
 	align-items: center;
 }
@@ -7027,6 +7135,26 @@ a.user-check-item:hover {
 .profile-link-actions small {
 	color: #777;
 	font-size: .8rem;
+}
+
+/* プロフィールリンクの本人確認（rel="me"）バッジ */
+.profile-link-verified {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	color: #1a9e55;
+}
+
+.profile-link-verified[hidden] {
+	display: none;
+}
+
+.profile-link-verified .ti {
+	width: 1.25em;
+	height: 1.25em;
+	stroke-width: 2;
 }
 
 @media (max-width: 900px) {
@@ -7086,14 +7214,63 @@ a.user-check-item:hover {
 	}
 
 	.profile-link-row {
-		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-columns: minmax(0, 1fr) auto auto;
 	}
 
 	.profile-link-row [data-link-name] {
 		grid-column: 1 / 2;
+		grid-row: 1;
+	}
+
+	.profile-link-verified {
+		grid-column: 2 / 3;
+		grid-row: 1;
+	}
+
+	.profile-link-row [data-link-remove] {
+		grid-column: 3 / 4;
+		grid-row: 1;
 	}
 
 	.profile-link-row [data-link-url] {
 		grid-column: 1 / -1;
+		grid-row: 2;
+	}
+}
+
+/* ---------- 管理パネル: 情報板カスタマイズ ---------- */
+/* パネル内のエントリ一覧: PCは2列（3件目以降は次の行）、スマホは1列 */
+.info-panel-admin-rows {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 10px;
+	align-items: start;
+}
+
+@media (min-width: 900px) {
+	.info-panel-admin-rows {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+/* エントリ1件内の入力欄: 横幅に余裕があるPCのみ2列 */
+.info-panel-admin-row {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 12px 16px;
+	align-items: start;
+}
+
+.info-panel-admin-row > .span-all {
+	grid-column: 1 / -1;
+}
+
+.info-panel-admin-row .input-group {
+	margin-bottom: 0;
+}
+
+@media (min-width: 1400px) {
+	.info-panel-admin-row {
+		grid-template-columns: 1fr 1fr;
 	}
 }

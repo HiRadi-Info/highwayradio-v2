@@ -95,7 +95,7 @@ if ($s) {
 		# role>=3: 管理ページが表示できる
 		$adminPages = @(
 			'/account/admin', '/account/admin/users', '/account/admin/check', '/account/admin/survey',
-			'/account/admin/comment', '/account/admin/mode', '/account/admin/contact',
+			'/account/admin/comment', '/account/admin/mode', '/account/admin/info-panel', '/account/admin/contact',
 			'/account/admin/point', '/account/admin/report/user', '/account/notice/admin', '/account/notice/admin/add'
 		)
 		foreach ($p in $adminPages) {

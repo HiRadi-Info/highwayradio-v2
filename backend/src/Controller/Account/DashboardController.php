@@ -8,6 +8,7 @@ use App\Config;
 use App\Http\Request;
 use App\Http\Response;
 use App\Routing\Route;
+use App\Support\AdminBadge;
 use App\Support\Auth;
 use App\Support\NoticeState;
 use App\View\View;
@@ -40,6 +41,7 @@ final class DashboardController
 			'is_admin' => $role >= 3,
 			'is_notice_admin' => $role >= 2,
 			'unread_notice_count' => NoticeState::unreadCount((string) $user['id']),
+			'admin_badge' => $role >= 3 && AdminBadge::hasAny((string) $user['id']),
 			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 		]);
 	}

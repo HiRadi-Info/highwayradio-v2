@@ -6,10 +6,12 @@ namespace App;
 use App\Asset\AssetManager;
 use App\Http\Request;
 use App\Http\Response;
+use App\Repository\AdminRepository;
 use App\Routing\MethodNotAllowedException;
 use App\Routing\RouteCache;
 use App\Routing\RouteNotFoundException;
 use App\Routing\Router;
+use App\Support\Auth;
 use App\View\View;
 
 /**
@@ -17,7 +19,7 @@ use App\View\View;
  */
 final class App
 {
-	private const ALLOWED_HOSTS = ['highwayradio.cloudfree.jp', 'localhost', '127.0.0.1', '192.168.1.73'];
+	private const ALLOWED_HOSTS = ['highwayradio.cloudfree.jp', 'highwayradio.f5.si', 'www.highwayradio.f5.si', 'localhost', '127.0.0.1', '192.168.1.73'];
 
 	private static ?Router $router = null;
 	private static ?Request $request = null;
@@ -35,6 +37,10 @@ final class App
 		// アカウント認証・モバイルAPIはセッションを使う
 		self::startSession();
 
+		// メンテナンス / サイトロック（V1 index.php 相当）
+		$siteMode = self::siteModeState();
+		$siteModeBypass = self::siteModeBypass($siteMode);
+
 		// ルート表を読み込む（develop 時はコントローラ更新で自動再コンパイル）
 		$prefixToDir = ['App\\Controller\\' => HWR_BACKEND . '/src/Controller'];
 		$routes = [];
@@ -49,7 +55,7 @@ final class App
 		}
 
 		self::$router = new Router($routes, self::$basePath);
-		self::initView($request);
+		self::initView($request, $siteMode, $siteModeBypass);
 
 		try {
 			$response = self::$router->handle($request);
@@ -73,6 +79,9 @@ final class App
 			self::logThrowable($e);
 			$response = self::errorResponse($request, 'errors/500', '500 Internal Server Error', 500);
 		}
+
+		// メンテナンス / サイトロック中は一般ユーザーへ 503 を返す
+		$response = self::applySiteMode($request, $response, $siteMode, $siteModeBypass);
 
 		// ログイン中のページを共有キャッシュ・ブラウザキャッシュに残さない
 		$response = self::withPrivateCache($response);
@@ -132,7 +141,10 @@ final class App
 		session_start();
 	}
 
-	private static function initView(Request $request): void
+	/**
+	 * @param array{maintenance:bool,lock:bool} $siteMode
+	 */
+	private static function initView(Request $request, array $siteMode, bool $siteModeBypass): void
 	{
 		View::init((string) Config::get('paths.views', HWR_BACKEND . '/resources/views'));
 		View::share([
@@ -143,12 +155,94 @@ final class App
 			'siteHost' => self::siteHost(),
 			'requestPath' => $request->path(),
 			'query' => $request->queryAll(),
+			'siteMode' => $siteMode,
+			'siteModeBypass' => $siteModeBypass,
 		]);
 		AssetManager::init(
 			(string) Config::get('paths.asset_manifest', ''),
 			(array) Config::get('assets.aliases', []),
 			self::$basePath,
 		);
+	}
+
+	/**
+	 * メンテナンス / サイトロックの状態（V1 index.php の isMaintenance / isLock）。
+	 *
+	 * @return array{maintenance:bool,lock:bool}
+	 */
+	private static function siteModeState(): array
+	{
+		try {
+			return AdminRepository::modeState();
+		} catch (\Throwable $e) {
+			self::logThrowable($e);
+			return ['maintenance' => false, 'lock' => false];
+		}
+	}
+
+	/**
+	 * モード中でもサイトを利用できるか（V1 と同じく role >= 2 のログインユーザー）。
+	 *
+	 * @param array{maintenance:bool,lock:bool} $siteMode
+	 */
+	private static function siteModeBypass(array $siteMode): bool
+	{
+		if (!$siteMode['maintenance'] && !$siteMode['lock']) {
+			return false;
+		}
+		try {
+			$user = Auth::user();
+		} catch (\Throwable $e) {
+			self::logThrowable($e);
+			return false;
+		}
+		return $user !== null && (int) ($user['role'] ?? 0) >= 2;
+	}
+
+	/**
+	 * モード中のレスポンスを V1 と同じ挙動へ差し替える。
+	 *
+	 * - ロック: 503・本文なし
+	 * - メンテナンス: 503・Retry-After: 3600・案内文
+	 * - モデレータ以上: 通常表示（レイアウト側で注意書きを表示）
+	 * - API と sitemap.xml / map.xml: V1 と同様にそのまま応答
+	 *
+	 * @param array{maintenance:bool,lock:bool} $siteMode
+	 */
+	private static function applySiteMode(Request $request, Response $response, array $siteMode, bool $siteModeBypass): Response
+	{
+		if ($siteModeBypass || (!$siteMode['maintenance'] && !$siteMode['lock'])) {
+			return $response;
+		}
+
+		$path = $request->path();
+		if (
+			$path === '/api' || str_starts_with($path, '/api/')
+			|| $path === '/sitemap.xml' || $path === '/map.xml'
+		) {
+			return $response;
+		}
+
+		$noCache = 'no-store, no-cache, must-revalidate, max-age=0';
+		if ($siteMode['lock']) {
+			return Response::html('', 503)->withHeader('Cache-Control', $noCache);
+		}
+
+		return Response::html(self::maintenanceHtml(), 503)
+			->withHeader('Retry-After', '3600')
+			->withHeader('Cache-Control', $noCache);
+	}
+
+	private static function maintenanceHtml(): string
+	{
+		$year = date('Y');
+		return '<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8">'
+			. '<meta name="viewport" content="width=device-width,initial-scale=1">'
+			. '<meta name="robots" content="noindex">'
+			. '<title>メンテナンス中 | ハイウェイラジオ 情報まとめ</title></head><body>'
+			. '<p>現在サイトメンテナンス中です。しばらくお待ちください。</p>'
+			. '<pre>&copy; 2025-' . $year . ' 𛃤ー / yu-., &copy; 2026 ハイウェイラジオ 情報まとめ.</pre>'
+			. '</body></html>';
 	}
 
 	/**

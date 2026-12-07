@@ -8,6 +8,7 @@ use App\Http\Response;
 use App\Repository\AccountMenuRepository;
 use App\Routing\Route;
 use App\Support\AccountMenuCatalog;
+use App\Support\AdminBadge;
 use App\Support\Auth;
 use App\Support\Input;
 
@@ -83,10 +84,11 @@ final class AccountMenuController
 	/**
 	 * クライアントへ返すカタログ・並び順・既定値。
 	 *
-	 * @return array{status:bool,catalog:list<array{id:string,label:string,icon:string,href:string,action:string}>,items:list<string>,defaults:list<string>}
+	 * @return array{status:bool,catalog:list<array{id:string,label:string,icon:string,href:string,action:string,badge:bool}>,items:list<string>,defaults:list<string>}
 	 */
 	private static function payload(string $userId, int $role): array
 	{
+		$adminBadge = $role >= 3 && AdminBadge::hasAny($userId);
 		$catalog = [];
 		foreach (AccountMenuCatalog::forRole($role) as $item) {
 			$catalog[] = [
@@ -95,6 +97,7 @@ final class AccountMenuController
 				'icon' => $item['icon'],
 				'href' => $item['action'] === 'logout' ? '' : url($item['route']),
 				'action' => $item['action'],
+				'badge' => $item['id'] === 'admin' && $adminBadge,
 			];
 		}
 

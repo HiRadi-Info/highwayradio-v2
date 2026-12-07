@@ -11,7 +11,7 @@ declare(strict_types=1);
  */
 $notices = is_array($notices ?? null) ? $notices : [];
 ?>
-			<a href="<?= e($base !== '' ? $base . '/' : '/') ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
+			<a href="<?= e($base !== '' ? $base . '/' : '/') ?>" class="btn" data-back-btn="<?= e($base !== '' ? $base . '/' : '/') ?>"><?= ti_icon('arrow-left') ?> 戻る</a>
 			<hr>
 			<div class="notice-display notice-list" data-for="normal">
 <?php if ($notices === []): ?>

@@ -8,7 +8,7 @@ declare(strict_types=1);
  * @var int $current_point
  */
 ?>
-		<a href="<?= e(url('account')) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
+		<a href="<?= e(url('account')) ?>" class="btn" data-back-btn="<?= e(url('account')) ?>"><?= ti_icon('arrow-left') ?> 戻る</a>
 		<hr>
 		<p>現在のポイント: <strong><?= (int) $current_point ?></strong></p>
 		<h2>履歴（直近1ヶ月）</h2>

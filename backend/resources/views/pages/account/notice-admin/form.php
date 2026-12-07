@@ -11,7 +11,7 @@ declare(strict_types=1);
  * @var string $back_url
  */
 ?>
-<a href="<?= e($back_url) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
+<a href="<?= e($back_url) ?>" class="btn" data-back-btn="<?= e($back_url) ?>"><?= ti_icon('arrow-left') ?> 戻る</a>
 <hr>
 <form class="notice-form">
 	<input type="hidden" name="id" value="<?= e($notice['id']) ?>">

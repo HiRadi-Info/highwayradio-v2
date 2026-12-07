@@ -6,6 +6,6 @@ declare(strict_types=1);
  * 一覧は frontend/src/main.js が .notice-display に描画する。
  */
 ?>
-		<a href="<?= e(url('account')) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
+		<a href="<?= e(url('account')) ?>" class="btn" data-back-btn="<?= e(url('account')) ?>"><?= ti_icon('arrow-left') ?> 戻る</a>
 		<hr>
 		<div class="notice-display" aria-live="polite"></div>

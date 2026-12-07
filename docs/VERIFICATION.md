@@ -385,3 +385,162 @@
 - 確認: 未ログインの GET / に `data-btn="notificationMenu"` が含まれないこと、test-account ログイン後の
   GET / には含まれることを HTTP で確認。`tests/account/probe-http.ps1` の未ログイン側チェックを
   「ベル非表示」に更新（ログイン後はベル表示のまま）。
+
+---
+
+## 追加検証（2026-11-28 第3次 / プロフィールリンクの rel="me" 本人確認・編集画面の削除ボタン修正）
+
+- `/account/info/edit` のリンク削除ボタンが保存後に「変更」ボタンへ置き換わるバグを修正。
+  保存処理が `form.querySelector("button")` で先頭の削除ボタンを取得していたのが原因で、
+  送信ボタンに `data-edit-submit` を付与して対象を限定した。削除ボタンは `btn outline red icon-only`（赤 outline）に変更。
+- プロフィールリンクの Mastodon 等の `rel="me"` 本人確認に対応:
+  - 公開プロフィールのリンクに `rel="me noopener noreferrer"` を付与。
+  - 保存時にリンク先を取得してプロフィール URL への rel="me" バックリンクを確認し、
+    act DB の `profile_link_verify` にキャッシュ（TTL 24時間・通信エラーは1時間後に再試行・1保存あたり最大4秒）。
+  - 本人確認済みリンクには公開プロフィール（`user-link-verified`）と編集画面（`data-link-verified`）に緑のチェックを表示。
+  - SSRF 対策: http/https のみ・ポート80/443のみ・private/reserved IP 拒否（DNS 解決後 IP を CURLOPT_RESOLVE で固定）・
+    リダイレクト最大3回・512KiB 上限・タイムアウト。`$allowPrivate` はテスト専用（本番コードからは渡さない）。
+- 検証結果:
+
+| 検証 | コマンド | 結果 |
+|---|---|---|
+| PHP lint | 変更/新規 .php（ProfileLinkVerifier / views / Controller / Repository / テスト） | エラー0 |
+| ルーター単体テスト | php tests/run.php | 38 / 38 OK |
+| ルートキャッシュ | php backend/bin/route-cache.php | 静的140 / 動的末端10 / 名前付き159 |
+| リポジトリ実DB | php tests/pages/verify-repositories.php | 70 / 70 OK |
+| API回帰 | php tests/pages/verify-api.php http://127.0.0.1:8080 | 21 / 21 OK |
+| rel="me" 検証ロジック | php tests/pages/verify-profile-link-verifier.php | 18 / 18 OK（backlink 判定・SSRF 拒否・ローカル HTTP 取得/302） |
+| ユーザーページ HTTP | pwsh tests/pages/verify-user-page.ps1 -BaseUrl http://127.0.0.1:8080 | 98 / 98 OK |
+| ユーザーページ E2E | cd tools/verify; node user-page.mjs | 50 / 50 OK |
+| アカウント HTTP プローブ | pwsh tests/account/probe-http.ps1 -BaseUrl http://127.0.0.1:8080 | 51 ok / 0 ng |
+| ビューレンダリング | php tests/views/render.php | 48ケース・home-member 3件のみ既存NG |
+| フロントビルド | cd frontend; npm run build | 成功（style/dark/app） |
+| JS minify | pwsh scripts/js-file-minify.ps1 | 11ファイル成功 |
+
+- 確認内容:
+  - 保存 API が `links:[{url,verified}]` を返し、example.com/example.org は verified=false になること。
+  - 編集画面に赤 outline の削除ボタン・`data-edit-submit`・`data-link-verified` が出力されること。
+  - 保存後にリンク行の削除ボタンが残り、「変更」へ置き換わらないこと（E2E 回帰）。
+  - 公開プロフィールのリンクに `rel="me"` が付くこと。
+  - 検証キャッシュ投入時に公開プロフィール・編集画面へ本人確認バッジが表示されること。
+  - ローカル HTTP サーバーによる rel="me" バックリンク検出（200/302/404・相対 href）と SSRF 拒否。
+- スクリーンショット: docs/screenshots/v2/v2-user-profile-edit-links.png（赤 outline 削除ボタン・リンク注記）を更新。
+- 後片付け: test-account のプロフィールリンク・本人確認キャッシュ・公開設定・フォロー通知は検証前の状態に戻した。
+
+---
+
+## 追加機能（2026-11-29 / 管理パネル: 情報板カスタマイズ）
+
+- 管理パネルに「情報板カスタマイズ」を追加（`/account/admin/info-panel`、role>=3）。
+  - トップページ「情報板」4枚分の本文（1行目・2行目）を追加・編集・削除・上下移動できる。
+  - アイコン（`data/img/info/*.svg`）、前景画像（C2-info-2 / C2-info-3）、1行目/2行目の中央寄せ、パネル見出しを編集できる。
+  - パネル内のエントリ一覧は PC（900px以上）で2列（3件目以降は次の行）、スマホは1列。
+    エントリ内の入力欄は 1400px 以上で2列（`frontend/src/styles/style.css` の `.info-panel-admin-rows` / `.info-panel-admin-row`）。
+  - `[color=red]...[/color]` などの色タグは入力中プレビューで確認できる。
+- 保存は `POST /api/admin/info-panel`。本文は V1 互換の `data/internal/info_panel_1〜4.csv` に、
+  見出しは `data/internal/info_panel_config.json` に保存する（`/api/info-panel` のレスポンス形式は変更なし）。
+- 保存時の競合検出: 画面表示時のファイルハッシュと保存時のハッシュを比較し、他の管理者が先に更新していた場合は
+  HTTP 409（`code=conflict`）を返して上書きを防ぐ。行数上限30件・見出し40文字・各行200文字・
+  アイコン/前景画像の値もサーバー側で検証する。
+- 検証結果:
+
+| 検証 | コマンド | 結果 |
+|---|---|---|
+| PHP lint | 変更/新規 .php | エラー0 |
+| ルーター単体テスト | php tests/run.php | 38 / 38 OK |
+| ルートキャッシュ | php backend/bin/route-cache.php --check | 最新（静的142 / 動的末端10 / 名前付き162） |
+| 情報板リポジトリ | php tests/pages/verify-info-panel.php | 19 / 19 OK（CSV往復・JSON・競合・不正値） |
+| ビューレンダリング | php tests/views/render.php | 新規2ケース OK。home-member 4件は既存NG（今回の変更外） |
+| 管理画面 HTTP | 開発サーバー + test-account(role4) | 200・管理パネル導線あり |
+| 保存 API | 同上 | 200（無変更保存）/ 409（競合）/ 422（不正値） |
+| ブラウザ E2E | Playwright (Edge) | 13 / 13 OK（描画・追加・プレビュー・並べ替え・削除・保存・トップ反映・Turbo遷移・ダーク・モバイル） |
+| レスポンシブ配置 | Playwright (1920/1400/1024/900/899/390) | エントリ2列（900px以上）/ 入力欄2列（1400px以上）/ 390px=1列 |
+| フロントビルド | cd frontend; npm run build | 成功（style.css にグリッド規則を追加） |
+| JS minify | pwsh scripts/js-file-minify.ps1 | 成功（info-panel-admin.js 追加） |
+
+- スクリーンショット: `docs/screenshots/v2/v2-admin-info-panel.png`、`v2-admin-info-panel-entries.png`、`v2-admin-info-panel-mobile.png`。
+- 後片付け: 検証用 test-account は削除。情報板 CSV は改行コード・末尾改行のみ正規化（内容は不変）。
+
+## 2026-11-29 メンテナンス / サイトロック実装 + highwayradio.f5.si 本番反映
+
+- V1 index.php と同じ判定を App::run() に追加（data/internal/.maintenance / .lock）。
+  - 一般ユーザー: ロック = 503・本文なし / メンテナンス = 503 + Retry-After: 3600 + 案内文。
+  - ログイン中の role >= 2 は通常表示（layout/app.php に注意書きを表示）。
+  - /api/*・/sitemap.xml・/map.xml は V1 と同様に常に応答する。
+- 本番: /home/highwayradio/highwayradio.f5.si（docroot = public_html）へ配置。
+  .env は APP_ENV=production、DB は共用の highwayradio_hwr、DATA_DIR は同ディレクトリの data。
+- 検証結果:
+
+| 検証 | 結果 |
+|---|---|
+| PHP lint（App.php / layout/app.php） | エラー0 |
+| 開発サーバー: メンテナンス | 一般 503 + Retry-After: 3600 + 案内文 / API・sitemap 200 |
+| 開発サーバー: ロック | 一般 503・本文0 / API 200 |
+| 開発サーバー: role4 セッション | メンテナンス・ロックとも 200 + 注意書き / 管理モード画面 200 |
+| 切替 API | POST /api/admin/mode で lock / maintenance の ON/OFF とファイル生成・削除を確認 |
+| ルーター単体テスト | php tests/run.php 38 / 38 OK |
+| 本番（オリジン直） | メンテナンス 503 + Retry-After、ロック 503・本文0、API 200 |
+| 本番（Cloudflare 経由） | メンテナンス 503 + Retry-After、ロック 503・本文0、通常 200 |
+
+- 本番で発生した問題と対応:
+  - 5xx 時にトップ / だけ旧 XSERVER 初期ページが 200 で返った。原因は Xアクセラレータ（静的キャッシュ）の
+    stale 返却（proxy_cache_use_stale http_503）。Cloudflare の Purge や「サーバーキャッシュ設定」（別機能）では
+    消えず、サーバーパネル → 高速化 → Xアクセラレータ を OFF にして解消した。
+    OFF に伴い public_html/.htaccess はパネルが書き換える（Ngx_Cache_StaticMode が消え、
+    末尾に SetEnvIf Request_URI ".*" Ngx_Cache_NoCacheMode が付く）。
+  - Cloudflare Turnstile は highwayradio.f5.si をウィジェットに追加して error 110200 を解消
+    （ログイン画面でウィジェット描画を確認）。
+  - 追記: プロフィール編集・退会・パスワードリセット・本人確認（challenge）で Turnstile が表示されない不具合を修正。
+    原因は layout/app.php が Turnstile API と account-auth.js を /account/login・/account/signup でしか
+    読み込んでいなかったこと。本文に cf-turnstile を含むページでは account-auth.js を読み込むように変更した。
+    （本番は Turnstile 必須のため、編集・退会・リセット・本人確認が失敗していた）
+    検証: ローカル role4 セッションで edit / leave / reset-password / challenge の描画と hidden input 生成、
+    本番 /account/reset-password で account-auth.js の読み込みと描画を確認。
+  - 追記: 局ページ（/detail/{id}）で Turbo ナビゲーション後に音声が再生できない不具合を修正。
+    原因: Turbo が新しい body を解析する段階で <audio src> の読み込みが始まり、live document へ
+    挿入される前に Chromium の URL safety check で失敗する（error code 4 / クロスオリジン音声）。
+    リロードで直るのは、その時点では要素が live document で読み込まれるため。
+    対応: 現地調査の音声を preload="none" にして解析中の読み込みを止め、detail.js の turbo:load で
+    失敗した audio/video の src を再設定するフォールバックを追加。
+    検証: Playwright (Edge) で /map → Turbo 遷移 → 局ページの音声が readyState 4 で再生OK、
+    コンソールの 400 も解消。フルロードもOK。
+
+## 2026-11-30 ユーザー検索タイルのアバター・ポイント・ロール表示
+
+- 現象: 検索のユーザータブで、どのユーザーもアバターが no-image.avif 固定で、ポイント/ロールが未表示。
+- 原因: components/search-results.php がユーザータイルを仮実装で描画しており、画像を img_url('no-image.avif')
+  に固定し、role/point を一切出力していなかった。SearchController の user 用 resultsShape も
+  id/user_id/name/description/url しか組み立てていなかった。
+- 修正:
+  - UserRepository::search が role / point も取得（name / user_id / description の部分一致）。
+    V1 と同じく status -3/-2/-4 とプロフィール全体非公開（visibility & 14 === 14）を除外。
+  - SearchController::buildUserResults が avatar_url（/api/act/img）・point・role_label / role_icon・
+    hidden_point / hidden_role（visibility bit 1/2）を返すように。
+  - search-results.php が V1 と同じタイル（アバター + ロール + pt）を描画。非公開項目は「非公開」。
+  - tests/views/render.php・tests/pages/verify-repositories.php・tests/pages/verify-http.ps1 を追従。
+- 検証結果:
+
+| 検証 | 結果 |
+|---|---|
+| PHP lint（3ファイル） | エラー0 |
+| ルートキャッシュ | php backend/bin/route-cache.php 成功（静的142 / 動的末端10 / 名前付き162） |
+| ビューレンダリング | php tests/views/render.php: ユーザー検索ケース OK（home-member 4件は既存NG） |
+| HTTP（開発サーバー 8082） | /search/results?type=user でアバター/ロール/pt 表示・全非公開ユーザー除外を確認 |
+| verify-http.ps1 | user search 関連 4項目 OK（全体の既存NG 11件はデータ差分由来） |
+
+## 2026-11-30 利用規約・プライバシーポリシー・更新履歴のコンテンツ読み込みエラー
+
+- 現象: 本番の /terms・/privacy・/version が「コンテンツを読み込めませんでした。」（更新履歴は本文なし）。
+- 原因: StaticController は `data/public/website/{terms,privacy,update}.md` を読むが、本番の data/public には
+  V1 時代の日本語ファイル名（利用規約.md / プライバシーポリシー.md / バージョン履歴.md）しか無く、
+  `website/` ディレクトリが未配備だった。コードではなくデータ（gitignore 対象）の配備漏れ。
+- 対応:
+  - ローカルの `data/public/website/update.md` が 0 バイトだったため、`data/public/バージョン履歴.md` の内容で復元。
+  - 本番へ `data/public/website/{terms,privacy,update}.md` を配置（md5 がローカルと一致することを確認）。
+- 検証（本番 https://highwayradio.f5.si）:
+
+| ページ | 結果 |
+|---|---|
+| /terms | 200・エラー文言なし・h2 17・「適応範囲」「改定日：2026/11/11」を含む |
+| /privacy | 200・エラー文言なし・h2 11・「個人情報の収集方法」を含む |
+| /version | 200・エラー文言なし・h2 48・「現在は」「1.13.4」「JEXCO」を含む |

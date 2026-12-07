@@ -17,7 +17,7 @@ $menu = [
 	['account.info.favorites', 'star', 'お気に入り', 'favorites'],
 ];
 ?>
-<a href="<?= e(url('account')) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
+<a href="<?= e(url('account')) ?>" class="btn" data-back-btn="<?= e(url('account')) ?>"><?= ti_icon('arrow-left') ?> 戻る</a>
 <div class="account-container">
 	<nav class="account-sidebar">
 		<input type="checkbox" id="account-menu-toggle" class="account-menu-toggle" hidden>

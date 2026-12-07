@@ -9,7 +9,7 @@ declare(strict_types=1);
  * @var bool $logged_in
  */
 ?>
-<a href="<?= e($base . '/account/login') ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
+<a href="<?= e($base . '/account/login') ?>" class="btn" data-back-btn="<?= e($base . '/account/login') ?>"><?= ti_icon('arrow-left') ?> 戻る</a>
 <?php if ($ban_reason !== null): ?>
 <div class="alert2 error">お使いのアカウントは利用停止となりました。理由は下記のとおりです。</div>
 <blockquote><?= nl2br(e($ban_reason), false) ?></blockquote>

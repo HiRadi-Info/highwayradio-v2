@@ -56,10 +56,30 @@ foreach ([
 	'account.docs' => '/account/docs',
 	'account.notice' => '/account/notice',
 	'account.point' => '/account/point',
+	'account.link' => '/account/link',
+	'account.help' => '/account/help',
+	'account.notice.admin' => '/account/notice/admin',
+	'account.info' => '/account/info',
+	'account.info.edit' => '/account/info/edit',
+	'account.info.security' => '/account/info/security',
+	'account.info.login-history' => '/account/info/login-history',
 	'account.info.favorites' => '/account/info/favorites',
 	'account.info.graph' => '/account/info/graph',
 	'account.info.leave' => '/account/info/leave',
 	'account.admin' => '/account/admin',
+	'account.admin.users' => '/account/admin/users',
+	'account.admin.users.edit' => '/account/admin/users/edit',
+	'account.admin.check' => '/account/admin/check',
+	'account.admin.survey' => '/account/admin/survey',
+	'account.admin.comment' => '/account/admin/comment',
+	'account.admin.mode' => '/account/admin/mode',
+	'account.admin.info-panel' => '/account/admin/info-panel',
+	'api.admin.info-panel' => '/api/admin/info-panel',
+	'account.admin.contact' => '/account/admin/contact',
+	'account.admin.contact.view' => '/account/admin/contact/view',
+	'account.admin.point' => '/account/admin/point',
+	'account.admin.report-user' => '/account/admin/report/user',
+	'account.admin.report-user.view' => '/account/admin/report/user/view',
 	'account.survey.add' => '/account/survey/add',
 	'account.check.add' => '/account/check/add',
 ] as $routeName => $routePath) {
@@ -450,7 +470,20 @@ renderCase('map', 'pages/map', '/map', [
 renderCase('search', 'pages/search', '/search', [
 	'title' => '検索',
 	'status_panel_html' => $statusPanelHtml,
-	'prefs' => [$prefTile, array_merge($prefTile, ['code' => 2, 'name' => '青森県', 'url' => '/search?pref=2'])],
+	'prefs' => [$prefTile, array_merge($prefTile, [
+		'code' => 2,
+		'name' => '青森県',
+		'station_count' => 0,
+		'surveyed_count' => 0,
+		'survey_count' => 0,
+		'img_count' => 0,
+		'audio_count' => 0,
+		'rate' => 0,
+		'heat' => 0,
+		'message' => '放送局がありません',
+		'message_type' => 'neutral',
+		'url' => '/search?pref=2',
+	])],
 	'q' => '',
 	'pref' => null,
 	'mode' => 'pref',
@@ -470,6 +503,8 @@ renderCase('search', 'pages/search', '/search', [
 	'<turbo-frame id="search-results">',
 	'id="prefGrid"',
 	'class="tile pref-heat"',
+	'class="tile pref-heat is-disabled"',
+	'aria-disabled="true"',
 	'調査率 40%',
 	'title="現地調査数">' . ti_icon('camera') . ' 3',
 	'title="写真数">' . ti_icon('photo') . ' 7',
@@ -477,7 +512,9 @@ renderCase('search', 'pages/search', '/search', [
 	'検索キーワードを入力してください。',
 	'id="searchPaneFree"',
 	'id="prefTileTemplate"',
-], []);
+], [
+	'href="/search?pref=2"',
+]);
 
 renderCase('search-results', 'pages/search', '/search', [
 	'title' => '検索',
@@ -504,11 +541,36 @@ $userResultsShape = [
 	'kind' => 'user',
 	'q' => 'yu',
 	'pref_name' => null,
-	'total' => 1,
+	'total' => 2,
 	'page' => 1,
 	'per_page' => 20,
 	'items' => [
-		['name' => '𛃤ー / yu-', 'user_id' => 'yu-', 'description' => 'ハイウェイラジオ 情報まとめの管理人です。', 'url' => '/user/yu-'],
+		[
+			'name' => '𛃤ー / yu-',
+			'user_id' => 'yu-',
+			'description' => 'ハイウェイラジオ 情報まとめの管理人です。',
+			'url' => '/user/yu-',
+			'avatar_url' => '/api/act/img?id=yu-',
+			'point' => 100,
+			'role' => 4,
+			'role_label' => '管理者',
+			'role_icon' => 'crown',
+			'hidden_point' => false,
+			'hidden_role' => false,
+		],
+		[
+			'name' => '非公開テスト',
+			'user_id' => 'hidden-user',
+			'description' => '',
+			'url' => '/user/hidden-user',
+			'avatar_url' => '/api/act/img?id=hidden-user',
+			'point' => 5,
+			'role' => 0,
+			'role_label' => '利用者',
+			'role_icon' => 'user',
+			'hidden_point' => true,
+			'hidden_role' => true,
+		],
 	],
 	'pagination' => ['prev' => null, 'next' => null, 'page_count' => 1],
 	'filters' => [],
@@ -530,6 +592,15 @@ renderCase('search-results-user', 'pages/search', '/search?type=user&q=yu', [
 	'@yu-',
 	'ハイウェイラジオ 情報まとめの管理人です。',
 	'class="thumbnail user-search-avatar"',
+	'src="/api/act/img?id=yu-"',
+	'100 pt',
+	'管理者',
+	'ti-crown',
+	'ti-coins',
+	'非公開テスト',
+	'（説明なし）',
+	'>非公開<',
+	'ti-eye-off',
 	'name="type" id="searchTypeInput" value="user"',
 ], [
 	'該当する放送局が見つかりませんでした。',
@@ -563,6 +634,7 @@ renderCase('search-pref-results', 'pages/search', '/search?pref=12&mode=pref', [
 ], [
 	'id="searchPanePref"',
 	'href="/search"',
+	'data-back-btn="/search"',
 	'都道府県: <strong>千葉県</strong>',
 	'id="searchStationList"',
 ], [
@@ -616,15 +688,41 @@ renderCase('detail', 'pages/detail', '/detail/E38-%E7%94%B1%E4%BB%81', [
 	],
 	'surveys' => $surveys,
 	'comments' => [
-		['name' => '名無し', 'date' => '2026/08/07', 'content_html' => 'テストコメントです。'],
+		[
+			'id' => 'c-root',
+			'parent_id' => '',
+			'name' => '名無し',
+			'date' => '2026/08/07 12:00:00',
+			'content_html' => 'テストコメントです。',
+			'user_name' => 'テストユーザー',
+			'user_url' => '/user/test',
+			'avatar_url' => '/data/img/no-image.avif',
+			'hidden' => false,
+			'can_delete' => true,
+		],
+		[
+			'id' => 'c-reply',
+			'parent_id' => 'c-root',
+			'name' => '名無し',
+			'date' => '2026/08/07 12:01:00',
+			'content_html' => 'テスト返信です。',
+			'user_name' => 'テストユーザー',
+			'user_url' => '/user/test',
+			'avatar_url' => '/data/img/no-image.avif',
+			'hidden' => false,
+			'can_delete' => false,
+		],
 	],
 	'is_logged_in' => true,
+	'can_comment' => true,
 	'is_favorite' => true,
 	'favorite_count' => 4,
 	'login_url' => '/account/login',
 	'comment_endpoint' => '/api/comment',
 ], [
 	'<h1>由仁局</h1>',
+	'class="detail-toc"',
+	'<summary>目次</summary>',
 	'class="badge status-0"',
 	'class="badge data-0"',
 	'道東自動車道',
@@ -641,11 +739,17 @@ renderCase('detail', 'pages/detail', '/detail/E38-%E7%94%B1%E4%BB%81', [
 	'<a href="/user/yu-"><img src="/data/img/no-image.avif" class="user-icon-small" alt="𛃤ー / yu-" loading="lazy"> 𛃤ー / yu-</a>',
 	'<span class="auto-img"> テストユーザー</span>',
 	'テストコメントです。',
+	'テスト返信です。',
+	'comment-reply-label',
+	'data-comment-id="c-root"',
+	'data-reply-to="c-root"',
+	'data-btn="delete-comment"',
 	'Google マップで開く',
-	'class="main-side-container"',
+	'data-back-btn="/map"',
+	'main-side-container',
 	'class="status-grid"',
 	'href="/history/019e997a-1b49-799e-9c5d-938bd9f1b65c"',
-	'<h2>地図</h2>',
+	'地図</h2>',
 	'<strong>上り線</strong>: 2.27 km',
 	'id="detail-map"',
 	'【上り線】世代（標識 / 電光掲示板）</th>',
@@ -679,7 +783,7 @@ renderCase('detail-no-map', 'pages/detail', '/detail/E38-%E7%94%B1%E4%BB%81', [
 	'comments' => [],
 ], [
 	'<div class="detail-section full-width">',
-	'<h2>基本情報</h2>',
+	'基本情報</h2>',
 	'コメントを投稿するには',
 ], [
 	'id="detail-map"',
@@ -731,6 +835,7 @@ renderCase('history', 'pages/history', '/history/019e997a-1b49-799e-9c5d-938bd9f
 ], [
 	'<h1>由仁局 更新履歴</h1>',
 	'href="/detail/E38-%E7%94%B1%E4%BB%81"',
+	'data-back-btn="/detail/E38-%E7%94%B1%E4%BB%81"',
 	'詳細画面へ',
 	'class="history-container"',
 	'class="history-tabs"',
@@ -769,6 +874,7 @@ renderCase('coming-soon', 'pages/coming-soon', '/analyze', [
 	'back_url' => '/',
 ], [
 	'<h1>分析</h1>',
+	'data-back-btn="/"',
 	'class="alert2 info"',
 	'分析 は V2 で準備中です。現在のV1版の機能は順次V2へ移行予定です。',
 	'href="/"',
@@ -887,8 +993,8 @@ $userData = [
 	'hidden_check' => false,
 	'follows_api_url' => '/api/user/follows',
 	'links' => [
-		['id' => 'pl-1', 'name' => 'X', 'url' => 'https://x.com/yu', 'host' => 'x.com'],
-		['id' => 'pl-2', 'name' => 'ブログ', 'url' => 'https://example.com/blog', 'host' => 'example.com'],
+		['id' => 'pl-1', 'name' => 'X', 'url' => 'https://x.com/yu', 'host' => 'x.com', 'verified' => true],
+		['id' => 'pl-2', 'name' => 'ブログ', 'url' => 'https://example.com/blog', 'host' => 'example.com', 'verified' => false],
 	],
 ];
 $contributionHtml = '<div class="contrib-graph"><span class="contrib-cell"></span></div>';
@@ -927,6 +1033,8 @@ renderCase('user', 'pages/user', '/user/yu-', [
 	'data-report-user="yu-"',
 	'class="user-links"',
 	'class="user-link" href="https://x.com/yu"',
+	'rel="me noopener noreferrer"',
+	'class="user-link-verified"',
 	'https://t2.gstatic.com/faviconV2',
 	'管理人です。<br>よろしくお願いします。',
 	'data-user-tab="survey"',
@@ -1162,9 +1270,13 @@ renderCase('account-info-edit', 'pages/account/info/edit', '/account/info/edit',
 	'data-link-url',
 	'value="X"',
 	'value="https://x.com/yu"',
+	'data-link-verified',
+	'btn outline red icon-only',
 	'data-link-add',
 	'data-link-limit',
 	'最大5件まで登録できます。',
+	'rel="me"',
+	'data-edit-submit',
 ], []);
 
 renderCase('account-info-edit-links-full', 'pages/account/info/edit', '/account/info/edit', [
@@ -1182,6 +1294,93 @@ renderCase('account-info-edit-links-full', 'pages/account/info/edit', '/account/
 	],
 ], [
 	'data-link-add disabled',
+], []);
+
+// アカウント: 管理パネルに未閲覧の更新があるときの赤ドット
+renderCase('account-dashboard-admin-badge', 'pages/account/dashboard', '/account', [
+	'title' => 'アカウント',
+	'show_title' => true,
+	'user' => ['name' => 'テスト ユーザー', 'point' => 12],
+	'role' => 4,
+	'is_admin' => true,
+	'is_notice_admin' => true,
+	'unread_notice_count' => 0,
+	'admin_badge' => true,
+], [
+	'class="tile admin"',
+	'tile-badge is-dot',
+	'管理パネル',
+], []);
+
+// 管理パネル: 対象セクションだけ赤ドットを出す
+renderCase('admin-index-badges', 'pages/account/admin/index', '/account/admin', [
+	'badges' => ['users' => true, 'contact' => true, 'report_user' => false],
+], [
+	'ユーザー管理',
+	'問い合わせ一覧',
+	'ユーザー報告',
+	'tile-badge is-dot',
+], []);
+
+renderCase('admin-index-no-badges', 'pages/account/admin/index', '/account/admin', [
+	'badges' => [],
+], [
+	'ユーザー管理',
+], [
+	'tile-badge is-dot',
+]);
+
+
+$infoPanelExample = [
+	'1' => [[
+		'desc1' => '[color=white]現地調査[/color]',
+		'desc2' => '[color=yellow]荒らし発見[/color]',
+		'icon' => 'wind',
+		'foreground' => '2',
+		'center1' => true,
+		'center2' => true,
+	]],
+	'2' => [],
+	'3' => [],
+	'4' => [],
+];
+
+renderCase('admin-info-panel', 'pages/account/admin/info-panel', '/account/admin/info-panel', [
+	'title' => '管理パネル - 情報板カスタマイズ',
+	'panels' => [1 => $infoPanelExample['1'], 2 => [], 3 => [], 4 => []],
+	'titles' => [1 => '更新情報（自動）', 2 => 'ニュース・障害情報', 3 => '注意事項', 4 => 'その他'],
+	'icons' => ['clash', 'closed', 'wind'],
+	'panel_data_json' => (string) json_encode($infoPanelExample, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT),
+	'fingerprints_json' => (string) json_encode(['config' => '', 'panels' => [1 => '', 2 => '', 3 => '', 4 => '']]),
+	'saved' => false,
+	'page_url' => '/account/admin/info-panel',
+	'save_url' => '/api/admin/info-panel',
+	'top_url' => '/#info-board',
+], [
+	'data-info-panel-admin',
+	'data-info-row-template',
+	'data-info-panel-data',
+	'管理パネル - 情報板カスタマイズ',
+	'パネル1',
+	'[color=white]現地調査[/color]',
+	'data-info-save',
+	'トップで確認',
+	'href="/account/admin"',
+], []);
+
+renderCase('admin-info-panel-saved', 'pages/account/admin/info-panel', '/account/admin/info-panel?saved=1', [
+	'title' => '管理パネル - 情報板カスタマイズ',
+	'panels' => [1 => [], 2 => [], 3 => [], 4 => []],
+	'titles' => [1 => '更新情報（自動）', 2 => 'ニュース・障害情報', 3 => '注意事項', 4 => 'その他'],
+	'icons' => [],
+	'panel_data_json' => '{}',
+	'fingerprints_json' => '{}',
+	'saved' => true,
+	'page_url' => '/account/admin/info-panel',
+	'save_url' => '/api/admin/info-panel',
+	'top_url' => '/#info-board',
+], [
+	'情報板を保存しました',
 ], []);
 
 renderCase('notice', 'pages/notice', '/notice', [

@@ -228,18 +228,34 @@ if ($login.json.status -eq $true) {
 	# プロフィール編集: リンク最大5件
 	$editPage = Get-Page '/account/info/edit' $session
 	Check 'プロフィール編集にリンク fieldset' ([string]$editPage.Content).Contains('data-profile-links')
+	# 前回の検証キャッシュが残っていると verified が引き継がれるため、先に消す
+	$null = & php tests/pages/profile-link-verify-cache.php test-account --clear 2>$null
 	$linkBody = '{"name":"テストアカウント","email":"test@example.com","desc":"","location":"","pass0":"","pass1":"","pass2":"","cf-turnstile-response":"","links":[{"name":"Example","url":"example.com"},{"name":"Site","url":"https://example.org"}]}'
 	$edit = Post-Json '/api/act/edit' $linkBody $session
 	Check 'links 2件の保存成功' ($edit.code -eq 200 -and $edit.json.status -eq $true) ($edit.body)
 	$testProfile = Get-Page '/user/test-account'
 	$tp = [string]$testProfile.Content
 	Check 'プロフィールにリンク2件表示' ($tp.Contains('user-link-list') -and $tp.Contains('Example') -and $tp.Contains('https://example.org'))
+	Check 'リンクに rel="me"' ($tp.Contains('rel="me noopener noreferrer"'))
+	Check '保存 API が links の verified を返す' ($null -ne $edit.json.links -and @($edit.json.links).Count -eq 2 -and @($edit.json.links | Where-Object { $_.verified -eq $true }).Count -eq 0) ('links=' + ($edit.json.links | ConvertTo-Json -Compress))
+	$editAfter = Get-Page '/account/info/edit' $session
+	$ea = [string]$editAfter.Content
+	Check '編集画面の削除ボタンが赤 outline' ($ea.Contains('data-link-remove') -and $ea.Contains('btn outline red icon-only'))
+	Check '編集画面の送信ボタンに data-edit-submit（削除ボタン置換バグの回帰）' ($ea.Contains('data-edit-submit'))
+	Check '編集画面に本人確認バッジの要素' ($ea.Contains('data-link-verified'))
+	# 本人確認キャッシュを入れて、プロフィールの認証バッジ表示を確認する（表示のみ・取得判定は verifier テストで検証）
+	$seed = (& php tests/pages/profile-link-verify-cache.php test-account 2>$null) -join "`n" | ConvertFrom-Json
+	Check '検証用の本人確認キャッシュを投入' ($seed.status -eq $true -and $seed.count -eq 2) ('count=' + $seed.count)
+	$verifiedProfile = Get-Page '/user/test-account'
+	Check '本人確認済みバッジが表示される' (([string]$verifiedProfile.Content).Contains('user-link-verified'))
+	$null = & php tests/pages/profile-link-verify-cache.php test-account --clear 2>$null
 	$six = '{"name":"テストアカウント","email":"test@example.com","desc":"","location":"","pass0":"","pass1":"","pass2":"","cf-turnstile-response":"","links":[{"name":"1","url":"https://a.example"},{"name":"2","url":"https://b.example"},{"name":"3","url":"https://c.example"},{"name":"4","url":"https://d.example"},{"name":"5","url":"https://e.example"},{"name":"6","url":"https://f.example"}]}'
 	$sixRes = Post-Json '/api/act/edit' $six $session
 	Check 'links 6件は 400 code 10' ($sixRes.code -eq 400 -and $sixRes.json.code -eq 10) ('code=' + $sixRes.code + ' body=' + $sixRes.body)
 	# 後片付け: リンクを空に戻す
 	$clear = '{"name":"テストアカウント","email":"test@example.com","desc":"","location":"","pass0":"","pass1":"","pass2":"","cf-turnstile-response":"","links":[]}'
 	$null = Post-Json '/api/act/edit' $clear $session
+	$null = & php tests/pages/profile-link-verify-cache.php test-account --clear 2>$null
 
 	Write-Host '=== プロフィール公開設定（visibility） ==='
 	$vis = Put-Json '/api/act/visibility' '{"flags":32}' $session

@@ -164,6 +164,27 @@ V1 `src/router/Api/Report/User.php` を移植。`backend/src/Support/ApiDocs.php
 - 保存は「全置換」（transaction: DELETE → INSERT）、sort は配列順。
 - プロフィール本体の更新より前にリンク検証を行い、不正なら何も更新しない。
 - Turnstile 検証は従来どおり必須。
+- レスポンスは保存後の本人確認結果を返す:
+  `{"status":true,"code":0,"links":[{"url":"https://...","verified":true|false},...]}`（保存した順）。
+
+### 5.5 rel="me" 本人確認（Mastodon 等）
+
+Mastodon のプロフィール「リンクの本人確認」と同じ仕組みを実装する。
+
+- 公開プロフィール（`/user/{user_id}`）のリンクは `rel="me noopener noreferrer"` で出力する。
+  相手側（Mastodon 等）がこのプロフィール URL への rel="me" リンクを持っていれば、相手側で本人確認できる。
+- 逆方向の確認: `POST /api/act/edit` でリンクを保存したとき、各 URL を取得して
+  「このプロフィール URL への rel="me" リンク」が含まれているかを確認し、結果を
+  `profile_link_verify` テーブル（act DB）へキャッシュする。
+  - URL が前回と同じでキャッシュが新しい（24時間）場合は再取得しない。
+  - 通信エラーは 1時間後に再試行（既存の結果は維持）。
+  - 1回の保存で外部へアクセスする合計時間は最大4秒（`ProfileLinkVerifier::FETCH_BUDGET`）。
+- 表示: 本人確認済みのリンクには緑のチェック（`user-link-verified` / `profile-link-verified`）を付ける。
+- セキュリティ: 外部取得は `App\Support\ProfileLinkVerifier` が担当し、
+  - http/https のみ・ポート80/443のみ（テスト用の `$allowPrivate` は本番コードから使わない）
+  - private/reserved IP・localhost を拒否（DNS 解決後の IP を検査し CURLOPT_RESOLVE で固定）
+  - リダイレクトは最大3回・都度 URL を再検査、レスポンスは 512KiB・タイムアウト付き
+- テーブル生成に失敗しても 500 にせず、本人確認なし（バッジ非表示）で動作する。
 
 ## 6. 予備調査（CheckHistory）
 
@@ -226,9 +247,12 @@ V1 `src/router/Api/Report/User.php` を移植。`backend/src/Support/ApiDocs.php
     <div class="user-links">
       <h2 class="user-links-title">リンク</h2>
       <ul class="user-link-list">
-        <li><a class="user-link" href="..." target="_blank" rel="noopener noreferrer">
+        <li><a class="user-link" href="..." target="_blank" rel="me noopener noreferrer">
           <img class="user-link-favicon" src="https://t2.gstatic.com/faviconV2?...&url=ENCODED_URL" alt="" loading="lazy">
-          <span class="user-link-name">名前</span><span class="user-link-host">host</span>
+          <span class="user-link-name">名前</span>
+          <!-- verified=true のときだけ -->
+          <span class="user-link-verified" title="本人確認済み" aria-label="本人確認済み">circle-check</span>
+          <span class="user-link-host">host</span>
         </a></li>
       </ul>
     </div>
@@ -336,22 +360,32 @@ Turbo 対応のため `turbo:load` と初回 DOMContentLoaded の両方で初期
 ```html
 <fieldset class="form-section" data-profile-links>
   <legend class="section-title">link リンク（最大5件）</legend>
-  <p class="section-desc">プロフィールに表示するリンクです。X・Instagram・ブログなど最大5件。</p>
+  <p class="section-desc">プロフィールに表示するリンクです。X・Instagram・ブログなど最大5件。<br>
+    リンク先のページに、このプロフィールへの <code>rel="me"</code> リンクを貼ると本人確認済みマークが付きます。</p>
   <div class="profile-link-rows" data-profile-link-rows>
     <!-- 既存分 -->
     <div class="profile-link-row">
       <input class="input" data-link-name maxlength="50" placeholder="表示名（例: X）" value="...">
       <input class="input" data-link-url maxlength="2048" placeholder="https://..." value="...">
-      <button type="button" class="btn icon-only" data-link-remove title="削除" aria-label="削除">trash</button>
+      <span class="profile-link-verified" data-link-verified title="本人確認済み（rel=&quot;me&quot;）"
+            aria-label="本人確認済み" hidden>circle-check</span>
+      <button type="button" class="btn outline red icon-only" data-link-remove title="削除" aria-label="削除">trash</button>
     </div>
   </div>
   <button type="button" class="btn light" data-link-add>plus 追加</button>
   <small data-link-limit>最大5件まで登録できます。</small>
 </fieldset>
+...
+<button class="btn blue" data-edit-submit>pencil 変更</button>
 ```
 
-- `account/info/edit` の `$profile_links`（配列）を表示。
+- `account/info/edit` の `$profile_links`（配列。`verified` を含む）を表示。
 - act.js: 行追加/削除、5件で追加ボタン disabled。
+- 削除ボタンは赤の outline（`btn outline red icon-only`）。
+- 保存処理は送信ボタンを `[data-edit-submit]` で特定する（リンク行の削除ボタンを書き換えない）。
+  旧実装は `form.querySelector("button")` が先頭の削除ボタンを指し、保存後に削除ボタンが
+  「変更」ボタンへ置き換わるバグがあった。
+- 保存成功時はレスポンスの `links[].verified` を各行の `[data-link-verified]` に反映する。
   フォーム送信時に `links` 配列（name/url が両方入っている行のみ）を JSON に含める。
 - サーバー側エラー code 10/11 のメッセージを act.js の errorMessages に追加。
 

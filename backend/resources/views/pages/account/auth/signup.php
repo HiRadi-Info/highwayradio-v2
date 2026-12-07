@@ -8,7 +8,7 @@ declare(strict_types=1);
  * @var string $turnstile_sitekey
  */
 ?>
-<a href="<?= e($base . '/account/login') ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
+<a href="<?= e($base . '/account/login') ?>" class="btn" data-back-btn="<?= e($base . '/account/login') ?>"><?= ti_icon('arrow-left') ?> 戻る</a>
 <div class="auth-wrap">
 	<div class="auth-blob auth-blob-1"></div>
 	<div class="auth-blob auth-blob-2"></div>

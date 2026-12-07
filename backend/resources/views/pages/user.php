@@ -161,6 +161,7 @@ $isWarning = $user !== null && !$isHidden && !$isUnavailable && (!empty($user['w
 			'name' => $linkName,
 			'url' => $linkUrl,
 			'host' => $linkHost,
+			'verified' => !empty($rawLink['verified']),
 		];
 		if (count($profileLinks) >= 5) {
 			break;
@@ -212,15 +213,19 @@ $isWarning = $user !== null && !$isHidden && !$isUnavailable && (!empty($user['w
 						<button type="button" class="btn icon-only user-report-btn" data-report-user="<?= e($userId) ?>" data-report-name="<?= e($userName) ?>" data-api-url="<?= e($reportApiUrl) ?>" title="報告" aria-label="報告"><?= ti_icon('flag') ?></button>
 <?php endif; ?>
 					</div>
+					<div class="user-profile-desc"><p><?= raw_html($descriptionHtml) ?></p></div>
 <?php if ($profileLinks !== []): ?>
 					<div class="user-links">
 						<h2 class="user-links-title">リンク</h2>
 						<ul class="user-link-list">
 <?php foreach ($profileLinks as $profileLink): ?>
 							<li>
-								<a class="user-link" href="<?= e($profileLink['url']) ?>" target="_blank" rel="noopener noreferrer">
+								<a class="user-link" href="<?= e($profileLink['url']) ?>" target="_blank" rel="me noopener noreferrer">
 									<img class="user-link-favicon" src="https://t2.gstatic.com/faviconV2?client=SOCIAL&amp;type=FAVICON&amp;fallback_opts=TYPE,SIZE,URL&amp;size=32&amp;url=<?= e(rawurlencode($profileLink['url'])) ?>" alt="" loading="lazy" width="16" height="16">
 									<span class="user-link-name"><?= e($profileLink['name']) ?></span>
+<?php if (!empty($profileLink['verified'])): ?>
+									<span class="user-link-verified" title="本人確認済み" aria-label="本人確認済み"><?= ti_icon('circle-check') ?></span>
+<?php endif; ?>
 <?php if ($profileLink['host'] !== ''): ?>
 									<span class="user-link-host"><?= e($profileLink['host']) ?></span>
 <?php endif; ?>
@@ -230,7 +235,6 @@ $isWarning = $user !== null && !$isHidden && !$isUnavailable && (!empty($user['w
 						</ul>
 					</div>
 <?php endif; ?>
-					<div class="user-profile-desc"><p><?= raw_html($descriptionHtml) ?></p></div>
 				</aside>
 
 				<section class="user-main">

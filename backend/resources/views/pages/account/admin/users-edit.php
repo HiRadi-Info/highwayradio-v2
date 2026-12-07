@@ -14,7 +14,7 @@ declare(strict_types=1);
 <?php if ($error !== null): ?>
 <div class="alert2 error"><?= e($error) ?></div>
 <?php else: ?>
-<a href="<?= e($back_url) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
+<a href="<?= e($back_url) ?>" class="btn" data-back-btn="<?= e($back_url) ?>"><?= ti_icon('arrow-left') ?> 戻る</a>
 <hr>
 <div class="user-edit-info">
 	<strong>ユーザーID:</strong> <?= e($user['user_id']) ?><br>

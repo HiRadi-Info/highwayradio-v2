@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Data\PrefData;
+use App\Data\UserRole;
 use App\Http\Request;
 use App\Http\Response;
 use App\Repository\DetailRepository;
@@ -13,6 +14,7 @@ use App\Routing\Route;
 use App\Support\PrefPresenter;
 use App\Support\StationPresenter;
 use App\Support\StatusPanel;
+use App\Support\UserPrivacy;
 use App\View\View;
 use Throwable;
 
@@ -41,13 +43,19 @@ final class SearchController
 		$statuses = self::intList(self::rawList($request, 'status'));
 		$operators = self::operatorList(self::rawList($request, 'operator'));
 
+		// pref 指定の結果は search ページの pref ペインへ SSR 描画する（frame 無し）。
+		// そのページ送りは /search?pref=... への通常遷移にする必要がある。
+		// /search/results は Turbo Frame の中身だけを返すため、通常遷移で開くと
+		// turbo-frame しか表示されない。
+		$ssr = $pref !== null;
+
 		$results = null;
 		if ($type === 'user') {
 			if ($q !== '') {
-				$results = $this->buildUserResults($q, $page, $mode);
+				$results = $this->buildUserResults($q, $page, $mode, $pref, $ssr);
 			}
 		} elseif ($q !== '' || $pref !== null || $statuses !== [] || $operators !== []) {
-			$results = $this->buildStationResults($q, $pref, $page, $mode, $statuses, $operators, $logic);
+			$results = $this->buildStationResults($q, $pref, $page, $mode, $statuses, $operators, $logic, $ssr);
 		}
 
 		$prefs = [];
@@ -182,6 +190,7 @@ final class SearchController
 	 *
 	 * @param list<int>    $statuses
 	 * @param list<string> $operators
+	 * @param bool $ssr true のときページ送りを検索ページ本体（/search）への通常遷移にする
 	 * @return array<string,mixed>
 	 */
 	private function buildStationResults(
@@ -192,6 +201,7 @@ final class SearchController
 		array $statuses,
 		array $operators,
 		string $logic,
+		bool $ssr = false,
 	): array {
 		$search = StationRepository::search($q, $pref, $page, self::PER_PAGE, $statuses, $operators, $logic);
 
@@ -224,10 +234,10 @@ final class SearchController
 			],
 			'pagination' => [
 				'prev' => $currentPage > 1
-					? $this->pageUrl($q, $pref, $currentPage - 1, $mode, 'station', $statuses, $operators, $logic)
+					? $this->pageUrl($q, $pref, $currentPage - 1, $mode, 'station', $statuses, $operators, $logic, $ssr)
 					: null,
 				'next' => $currentPage < $pageCount
-					? $this->pageUrl($q, $pref, $currentPage + 1, $mode, 'station', $statuses, $operators, $logic)
+					? $this->pageUrl($q, $pref, $currentPage + 1, $mode, 'station', $statuses, $operators, $logic, $ssr)
 					: null,
 				'page_count' => $pageCount,
 			],
@@ -237,21 +247,37 @@ final class SearchController
 	/**
 	 * ユーザー検索の resultsShape を組み立てる。
 	 *
+	 * @param ?int $pref pref ペイン（SSR）で表示する場合の都道府県 ID
+	 * @param bool $ssr true のときページ送りを検索ページ本体（/search）への通常遷移にする
 	 * @return array<string,mixed>
 	 */
-	private function buildUserResults(string $q, int $page, string $mode): array
+	private function buildUserResults(string $q, int $page, string $mode, ?int $pref = null, bool $ssr = false): array
 	{
 		$search = UserRepository::search($q, $page, self::PER_PAGE);
 
 		$items = [];
 		foreach ($search['rows'] as $row) {
+			$internalId = (string) ($row['id'] ?? '');
 			$userId = (string) ($row['user_id'] ?? '');
+			$role = (int) ($row['role'] ?? 0);
+			[$roleLabel, $roleIcon] = UserRole::of($role);
+
+			// 公開設定（1=ポイント / 2=ロール）に従って表示可否を決める
+			$visibility = $internalId !== '' ? UserPrivacy::visibility($internalId) : 0;
+
 			$items[] = [
-				'id' => (string) ($row['id'] ?? ''),
+				'id' => $internalId,
 				'user_id' => $userId,
 				'name' => (string) ($row['name'] ?? ''),
 				'description' => (string) ($row['description'] ?? ''),
 				'url' => url('user', ['user_id' => $userId]),
+				'avatar_url' => $userId !== '' ? url('api.act.img', ['id' => $userId]) : '',
+				'point' => (int) ($row['point'] ?? 0),
+				'role' => $role,
+				'role_label' => $roleLabel,
+				'role_icon' => $roleIcon,
+				'hidden_point' => UserPrivacy::hasFlag($visibility, UserPrivacy::VIS_POINT),
+				'hidden_role' => UserPrivacy::hasFlag($visibility, UserPrivacy::VIS_ROLE),
 			];
 		}
 
@@ -267,10 +293,10 @@ final class SearchController
 			'items' => $items,
 			'pagination' => [
 				'prev' => $currentPage > 1
-					? $this->pageUrl($q, null, $currentPage - 1, $mode, 'user')
+					? $this->pageUrl($q, $pref, $currentPage - 1, $mode, 'user', [], [], 'and', $ssr)
 					: null,
 				'next' => $currentPage < $pageCount
-					? $this->pageUrl($q, null, $currentPage + 1, $mode, 'user')
+					? $this->pageUrl($q, $pref, $currentPage + 1, $mode, 'user', [], [], 'and', $ssr)
 					: null,
 				'page_count' => $pageCount,
 			],
@@ -282,6 +308,7 @@ final class SearchController
 	 *
 	 * @param list<int>    $statuses
 	 * @param list<string> $operators
+	 * @param bool $ssr true のとき Turbo Frame 用ではなく検索ページ本体の URL を返す
 	 */
 	private function pageUrl(
 		string $q,
@@ -292,6 +319,7 @@ final class SearchController
 		array $statuses = [],
 		array $operators = [],
 		string $logic = 'and',
+		bool $ssr = false,
 	): string {
 		$params = [];
 		if ($q !== '') {
@@ -312,6 +340,15 @@ final class SearchController
 			$params['operator'] = implode(',', $operators);
 		}
 		$params['logic'] = $logic;
+
+		// pref ペインは SSR（frame 無し）なので、ページ送りも検索ページ本体へ遷移させる。
+		// /search/results のままだと通常遷移で frame の中身だけが返り、
+		// 2ページ目以降は turbo-frame しか表示されなくなる。
+		if ($ssr) {
+			$params['mode'] = 'pref';
+			return url('search', $params);
+		}
+
 		return url('search.results', $params);
 	}
 }

@@ -10,6 +10,7 @@ use App\Http\Request;
 use App\Http\Response;
 use App\Repository\AdminRepository;
 use App\Routing\Route;
+use App\Support\AdminBadge;
 use App\Support\Dates;
 use App\View\View;
 
@@ -22,7 +23,7 @@ final class UsersController
 	public function index(Request $request): Response
 	{
 		$jsPath = Config::isDevelop() ? "dev" : "minify";
-		[$redirect] = AdminAccess::page();
+		[$redirect, $admin] = AdminAccess::page();
 		if ($redirect !== null) {
 			return $redirect;
 		}
@@ -60,7 +61,7 @@ final class UsersController
 			$query['search'] = $search;
 		}
 
-		return View::render('pages/account/admin/users', [
+		$response = View::render('pages/account/admin/users', [
 			'title' => '管理パネル - ユーザー管理',
 			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 			'search' => $search,
@@ -72,6 +73,10 @@ final class UsersController
 			'query_string' => http_build_query($query),
 			'rows' => $rows,
 		]);
+		if ($admin !== null) {
+			AdminBadge::markSeen((string) $admin['id'], AdminBadge::USERS);
+		}
+		return $response;
 	}
 
 	#[Route('/account/admin/users/edit', name: 'account.admin.users.edit', methods: ['GET'])]

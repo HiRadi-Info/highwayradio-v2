@@ -5,6 +5,7 @@ namespace App\Controller\Api;
 
 use App\Http\Request;
 use App\Http\Response;
+use App\Repository\InfoPanelRepository;
 use App\Routing\Route;
 
 /**
@@ -17,60 +18,22 @@ final class InfoPanelController
 	public function __invoke(Request $request): Response
 	{
 		$result = [];
-		for ($i = 1; $i <= 4; $i++) {
-			$result['info-' . $i] = self::entries($i);
+		for ($index = 1; $index <= InfoPanelRepository::PANEL_COUNT; $index++) {
+			$result['info-' . $index] = array_map(
+				static function (array $entry): array {
+					return [
+						'desc1' => $entry['desc1'],
+						'desc2' => $entry['desc2'],
+						'icon' => $entry['icon'] !== '' ? 'data/img/info/' . $entry['icon'] . '.svg' : null,
+						'foreground' => $entry['foreground'] !== '' ? 'data/img/C2-info-' . $entry['foreground'] . '.svg' : null,
+						'center1' => $entry['center1'],
+						'center2' => $entry['center2'],
+					];
+				},
+				InfoPanelRepository::entries($index),
+			);
 		}
 
 		return Response::json($result);
-	}
-
-	/**
-	 * CSV 1ファイル分（1行 = 1エントリ）を読み取る。
-	 *
-	 * @return list<array{desc1:string,desc2:string,icon:?string,foreground:?string,center1:bool,center2:bool}>
-	 */
-	private static function entries(int $index): array
-	{
-		$file = content_path('internal/info_panel_' . $index . '.csv');
-		if (!is_file($file)) {
-			return [];
-		}
-		$handle = fopen($file, 'r');
-		if ($handle === false) {
-			return [];
-		}
-
-		$entries = [];
-		while (($row = fgetcsv($handle, null, ',', '"', '')) !== false) {
-			if (count($row) < 2 || (empty($row[0]) && empty($row[1]))) {
-				continue;
-			}
-			$entry = [
-				'desc1' => (string) ($row[0] ?? ''),
-				'desc2' => (string) ($row[1] ?? ''),
-				'icon' => null,
-				'foreground' => null,
-				'center1' => false,
-				'center2' => false,
-			];
-			$icon = (string) ($row[2] ?? '');
-			if ($icon !== '') {
-				$entry['icon'] = 'data/img/info/' . $icon . '.svg';
-			}
-			$foreground = (string) ($row[3] ?? '');
-			if ($foreground === '2' || $foreground === '3') {
-				$entry['foreground'] = 'data/img/C2-info-' . $foreground . '.svg';
-			}
-			if (($row[4] ?? '') === 'center') {
-				$entry['center1'] = true;
-			}
-			if (($row[5] ?? '') === 'center') {
-				$entry['center2'] = true;
-			}
-			$entries[] = $entry;
-		}
-		fclose($handle);
-
-		return $entries;
 	}
 }

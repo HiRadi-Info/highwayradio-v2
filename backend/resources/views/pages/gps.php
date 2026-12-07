@@ -46,7 +46,7 @@ $heardBadge = $heard === 1
 $backUrl = $base . '/map';
 ?>
 			<p>
-				<a href="<?= e($backUrl) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
+				<a href="<?= e($backUrl) ?>" class="btn" data-back-btn="<?= e($backUrl) ?>"><?= ti_icon('arrow-left') ?> 戻る</a>
 				<a href="<?= e($googleMapsUrl) ?>" class="btn light" target="_blank" rel="noopener noreferrer">Google マップで開く <?= ti_icon('external-link') ?></a>
 			</p>
 			<hr>

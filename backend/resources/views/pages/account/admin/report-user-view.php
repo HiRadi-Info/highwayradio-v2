@@ -13,7 +13,7 @@ declare(strict_types=1);
 <?php if ($error !== null): ?>
 <div class="alert2 error"><?= e($error) ?></div>
 <?php else: ?>
-<a href="<?= e(url('account.admin.report-user')) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
+<a href="<?= e(url('account.admin.report-user')) ?>" class="btn" data-back-btn="<?= e(url('account.admin.report-user')) ?>"><?= ti_icon('arrow-left') ?> 戻る</a>
 <button class="btn small red" data-report-delete="<?= e($encoded_name) ?>" style="margin-left: 8px;"><?= ti_icon('trash') ?> 削除</button>
 <hr>
 <div class="detail-section">

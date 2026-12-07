@@ -6,6 +6,9 @@ namespace App\Support;
 /**
  * 見出し(h2/h3/h4)から目次を生成する。
  * V1 src/function.php の generateTOC() を移植する（本文にも id を付与する）。
+ *
+ * V2 ではコメントや周辺の局のように V1 では JS で後から描画していた見出しも
+ * SSR されるため、data-toc-ignore が付いた見出しは目次から除外する。
  */
 final class Toc
 {
@@ -21,6 +24,9 @@ final class Toc
 			static function (array $m) use (&$toc, &$found, &$currentLevel, $levels): string {
 				$tag = 'h' . $m[1];
 				$attrs = $m[2];
+				if (str_contains($attrs, 'data-toc-ignore')) {
+					return $m[0];
+				}
 				$text = strip_tags($m[3]);
 				$id = preg_match('~id=["\']([^"\']+)["\']~', $attrs, $idMatch) === 1
 					? $idMatch[1]
@@ -42,7 +48,7 @@ final class Toc
 				}
 				$currentLevel = $newLevel;
 				$indent = str_repeat("\t", $newLevel);
-				$toc .= "\n{$indent}<li><a href=\"#{$id}\">{$text}</a>";
+				$toc .= "\n{$indent}<li><a href=\"#{$id}\" data-turbo=\"false\">{$text}</a>";
 				$found = true;
 
 				if (!str_contains($attrs, 'id=')) {

@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+use App\Support\Toc;
+
 /**
  * 放送局詳細（V1 src/router/Detail.php を移植・読み取り専用）
  *
@@ -22,6 +24,7 @@ declare(strict_types=1);
  * @var bool $edit_users_more 他にも編集者がいる場合 true
  * @var string|null $edit_url 編集ページURL（任意。null なら編集ボタンを出さない）
  * @var bool $is_logged_in ログイン済みならコメントフォームを出す
+ * @var bool $can_comment ログイン＋TOTP認証済みなら返信ボタンを出す
  * @var bool $is_favorite お気に入り登録済み
  * @var int $favorite_count お気に入り数
  * @var string $login_url ログインページURL
@@ -36,6 +39,7 @@ $googleMapsUrl = (string) ($google_maps_url ?? '');
 $statusPanelHtml = (string) ($status_panel_html ?? '');
 
 $stationId = (string) ($station['id'] ?? '');
+$canComment = (bool) ($can_comment ?? false);
 $stationName = (string) ($station['name'] ?? '');
 $roadName = (string) ($station['road_name'] ?? '');
 $numberingUrl = (string) ($station['numbering_url'] ?? '');
@@ -133,10 +137,13 @@ $resolveSurveyMediaUrl = static function (string $file) use ($stationId): string
 	}
 	return img_cdn_url($stationId, $file);
 };
+
+// 目次は描画後の HTML から生成する（V1 の generateTOC と同じ位置に出す）
+ob_start();
 ?>
-<div<?= $hasSidePanel ? ' class="main-side-container"' : '' ?>>
+<div class="detail-page<?= $hasSidePanel ? ' main-side-container' : '' ?>">
 	<div class="left">
-		<a href="<?= e($mapUrl) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
+		<a href="<?= e($mapUrl) ?>" class="btn" data-back-btn="<?= e($mapUrl) ?>"><?= ti_icon('arrow-left') ?> 戻る</a>
 		<?php if ($googleMapsUrl !== ''): ?>
 			<a href="<?= e($googleMapsUrl) ?>" class="btn light" target="_blank" rel="noopener noreferrer">Google マップで開く <?= ti_icon('external-link') ?></a>
 		<?php endif; ?>
@@ -243,10 +250,10 @@ $resolveSurveyMediaUrl = static function (string $file) use ($stationId): string
 					<?php endif; ?>
 				</div>
 			<?php endif; ?>
+			<?php if ($surveys !== []): ?>
 			<div class="detail-section full-width">
 				<h2>現地調査</h2>
 				<?php $surveyIndex = 0; ?>
-				<?php if ($surveys !== []): ?>
 					<div class="survey-tabs">
 						<?php foreach ($surveys as $survey): ?>
 							<?php $surveyActive = $surveyIndex === 0 ? ' active' : ''; $surveyDateKey = (string) ($survey['date'] ?? 'unknown'); ?>
@@ -266,7 +273,7 @@ $resolveSurveyMediaUrl = static function (string $file) use ($stationId): string
 							<div class="tile-container">
 								<?php foreach ($surveyItems as $surveyItem): ?>
 									<div>
-										<h3 class="survey-date-hidden"><?= e($surveyDateLabel) ?></h3>
+										<h3 class="survey-date-hidden" data-toc-ignore><?= e($surveyDateLabel) ?></h3>
 										<?php
 										$surveyUser = is_array($surveyItem['user'] ?? null) ? $surveyItem['user'] : [];
 										$surveyUserName = (string) ($surveyUser['name'] ?? '');
@@ -288,7 +295,7 @@ $resolveSurveyMediaUrl = static function (string $file) use ($stationId): string
 												さんによる現地調査です。
 											</blockquote>
 										<?php endif; ?>
-										<h4>画像</h4>
+										<h4 data-toc-ignore>画像</h4>
 										<?php foreach ($surveyImages as $imageIndex => $imageFile): ?>
 											<?php $imageSrc = $resolveSurveyMediaUrl((string) $imageFile); ?>
 											<?php if ($imageSrc === ''): ?>
@@ -296,17 +303,17 @@ $resolveSurveyMediaUrl = static function (string $file) use ($stationId): string
 											<?php endif; ?>
 											<img src="<?= e($imageSrc) ?>" height="300" data-img="click-large" data-desc="<?= e((string) ($imageIndex + 1)) ?>枚目の現地画像 (<?= e($surveyDateLabel) ?>)" alt="<?= e((string) ($imageIndex + 1)) ?>枚目の現地画像 (<?= e($surveyDateLabel) ?>)" loading="lazy">
 										<?php endforeach; ?>
-										<h4>音声</h4>
+										<h4 data-toc-ignore>音声</h4>
 										<?php foreach ($surveyAudio as $audioFile): ?>
 											<?php $audioSrc = $resolveSurveyMediaUrl((string) $audioFile); ?>
 											<?php if ($audioSrc === ''): ?>
 												<?php continue; ?>
 											<?php endif; ?>
-											<audio controls preload src="<?= e($audioSrc) ?>" class="survey-audio"></audio>
+											<audio controls preload="none" src="<?= e($audioSrc) ?>" class="survey-audio"></audio>
 										<?php endforeach; ?>
-										<h4>メモ</h4>
+										<h4 data-toc-ignore>メモ</h4>
 										<p><?= nl2br(e($surveyMemo)) ?></p>
-										<h4>YouTube</h4>
+										<h4 data-toc-ignore>YouTube</h4>
 										<?php foreach ($surveyYoutubeIds as $youtubeId): ?>
 											<iframe src="https://www.youtube-nocookie.com/embed/<?= e((string) $youtubeId) ?>" class="iframe-youtube" title="YouTube" loading="lazy"></iframe>
 										<?php endforeach; ?>
@@ -316,8 +323,8 @@ $resolveSurveyMediaUrl = static function (string $file) use ($stationId): string
 						</div>
 						<?php $surveyIndex++; ?>
 					<?php endforeach; ?>
-				<?php endif; ?>
 			</div>
+			<?php endif; ?>
 			<div class="detail-section full-width">
 				<h2>周辺の局</h2>
 				<?php if ($nearby === []): ?>
@@ -326,7 +333,7 @@ $resolveSurveyMediaUrl = static function (string $file) use ($stationId): string
 					<div class="tile-container">
 						<?php foreach ($nearby as $nearbyStation): ?>
 							<a href="<?= e((string) ($nearbyStation['url'] ?? '')) ?>" class="tile">
-								<h3><?= e((string) ($nearbyStation['name'] ?? '')) ?>局</h3>
+								<h3 data-toc-ignore><?= e((string) ($nearbyStation['name'] ?? '')) ?>局</h3>
 								<p>
 									<?php if ((string) ($nearbyStation['numbering_url'] ?? '') !== ''): ?>
 										<span class="auto-img"><img src="<?= e((string) $nearbyStation['numbering_url']) ?>" class="img-radius-0" alt="ナンバリング"> <?= e((string) ($nearbyStation['road_name'] ?? '')) ?></span><br>
@@ -353,14 +360,48 @@ $resolveSurveyMediaUrl = static function (string $file) use ($stationId): string
 				<?php if ($comments === []): ?>
 					<div class="alert2 info"><?= ti_icon('info-circle') ?> まだコメントはありません。</div>
 				<?php else: ?>
+					<?php
+					// 返信は1段まで。返信への返信は、そのルートコメント配下の返信としてまとめる。
+					$commentsById = [];
+					foreach ($comments as $commentRow) {
+						$commentRowId = (string) ($commentRow['id'] ?? '');
+						if ($commentRowId !== '') {
+							$commentsById[$commentRowId] = $commentRow;
+						}
+					}
+					$commentReplies = [];
+					$commentRoots = [];
+					foreach ($comments as $commentRow) {
+						$commentRowId = (string) ($commentRow['id'] ?? '');
+						$parentId = (string) ($commentRow['parent_id'] ?? '');
+						if ($commentRowId === '' || $parentId === '' || !isset($commentsById[$parentId])) {
+							// 親が削除された返信も、単独コメントとして表示する
+							$commentRoots[] = $commentRow;
+							continue;
+						}
+						$rootId = $parentId;
+						$guard = 0;
+						while (isset($commentsById[$rootId]) && (string) ($commentsById[$rootId]['parent_id'] ?? '') !== '' && $guard < 32) {
+							$rootId = (string) ($commentsById[$rootId]['parent_id']);
+							$guard++;
+						}
+						if (!isset($commentsById[$rootId])) {
+							$rootId = $commentRowId;
+						}
+						$commentReplies[$rootId][] = $commentRow;
+					}
+					?>
 					<div class="comment-list">
-						<?php foreach ($comments as $comment): ?>
-							<div class="tile">
-								<h3><?= e($comment['name'] ?? '') ?></h3>
-								<p><?= raw_html((string) ($comment['content_html'] ?? '')) ?></p>
-								<hr>
-								<p class="text-gray"><?= e($comment['date'] ?? '') ?></p>
-							</div>
+						<?php foreach ($commentRoots as $commentRow): ?>
+							<?= partial('partials/comment-tile', ['comment' => $commentRow, 'is_reply' => false, 'can_comment' => $canComment]) ?>
+							<?php $rootId = (string) ($commentRow['id'] ?? ''); ?>
+							<?php if ($rootId !== '' && !empty($commentReplies[$rootId])): ?>
+								<div class="comment-reply">
+									<?php foreach ($commentReplies[$rootId] as $replyRow): ?>
+										<?= partial('partials/comment-tile', ['comment' => $replyRow, 'is_reply' => true, 'can_comment' => $canComment]) ?>
+									<?php endforeach; ?>
+								</div>
+							<?php endif; ?>
 						<?php endforeach; ?>
 					</div>
 				<?php endif; ?>
@@ -373,3 +414,11 @@ $resolveSurveyMediaUrl = static function (string $file) use ($stationId): string
 		</div>
 	<?php endif; ?>
 </div>
+<?php
+$detailBody = (string) ob_get_clean();
+$tocHtml = Toc::build($detailBody);
+if ($tocHtml !== '') {
+	$tocHtml = '<div class="detail-toc">' . $tocHtml . '</div>';
+}
+echo $tocHtml . $detailBody;
+?>

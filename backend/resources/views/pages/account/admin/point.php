@@ -11,7 +11,7 @@ declare(strict_types=1);
  * @var list<array{label:string,cnt:int,sum:int}> $rows
  */
 ?>
-<a href="<?= e(url('account.admin')) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
+<a href="<?= e(url('account.admin')) ?>" class="btn" data-back-btn="<?= e(url('account.admin')) ?>"><?= ti_icon('arrow-left') ?> 戻る</a>
 <hr>
 <div class="detail-section">
 	<h2><?= ti_icon('coins') ?> ポイント履歴</h2>

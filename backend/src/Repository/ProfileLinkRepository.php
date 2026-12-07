@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Database\Database;
+use App\Support\ProfileLinkVerifier;
 use App\Support\Uuid;
 use Throwable;
 
@@ -67,8 +68,9 @@ final class ProfileLinkRepository
 	 * プロフィールに表示するリンク一覧（sort 順・最大5件）。
 	 *
 	 * 値は DB の生データを返す（XSS 対策はビュー側の e() で行う）。
+	 * verified は rel="me" の本人確認キャッシュ（未確認・キャッシュ無しは false）。
 	 *
-	 * @return list<array{id:string,name:string,url:string,host:string}>
+	 * @return list<array{id:string,name:string,url:string,host:string,verified:bool}>
 	 */
 	public static function forUser(string $userId): array
 	{
@@ -96,7 +98,19 @@ final class ProfileLinkRepository
 				'name' => (string) ($row['name'] ?? ''),
 				'url' => $url,
 				'host' => self::hostOf($url),
+				'verified' => false,
 			];
+		}
+		if ($links === []) {
+			return [];
+		}
+		// rel="me" の本人確認結果（保存時に更新されるキャッシュ）を付与する
+		$statuses = ProfileLinkVerifier::statusForUser($userId, $links);
+		if ($statuses !== []) {
+			foreach ($links as $index => $link) {
+				$hash = ProfileLinkVerifier::urlHash($link['url']);
+				$links[$index]['verified'] = $statuses[$hash] ?? false;
+			}
 		}
 		return $links;
 	}

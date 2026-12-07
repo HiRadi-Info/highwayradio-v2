@@ -9,12 +9,16 @@ declare(strict_types=1);
  * @var bool $is_admin
  * @var bool $is_notice_admin
  * @var int $unread_notice_count
+ * @var bool $admin_badge 管理パネルに未閲覧の更新があるか
  */
 $accountUrl = url('account');
 $unreadBadge = '';
 if ($unread_notice_count > 0) {
 	$unreadBadge = '<span class="tile-badge">' . e($unread_notice_count > 99 ? '99+' : (string) $unread_notice_count) . '</span>';
 }
+$adminBadge = !empty($admin_badge)
+	? '<span class="tile-badge is-dot" aria-label="管理パネルに新着があります" title="新着があります"></span>'
+	: '';
 ?>
 		<p>ようこそ、<span><?= e($user['name']) ?></span>さん！ 現在のポイント: <strong><?= (int) $user['point'] ?></strong></p>
 		<div class="tile-container">
@@ -48,6 +52,7 @@ if ($unread_notice_count > 0) {
 				<a href="<?= e($accountUrl . '/admin') ?>" class="tile admin">
 					<h2><?= ti_icon('tools') ?> 管理パネル</h2>
 					<p>管理者・モデレーターのみ操作可能</p>
+					<?= $adminBadge ?>
 				</a>
 			<?php endif; ?>
 			<?php if ($is_notice_admin): ?>

@@ -9,6 +9,7 @@ use App\Http\Request;
 use App\Http\Response;
 use App\Repository\AdminRepository;
 use App\Routing\Route;
+use App\Support\AdminBadge;
 use App\Support\Input;
 use App\View\View;
 
@@ -21,7 +22,7 @@ final class ContactController
 	public function index(Request $request): Response
 	{
 		$jsPath = Config::isDevelop() ? "dev" : "minify";
-		[$redirect] = AdminAccess::page();
+		[$redirect, $admin] = AdminAccess::page();
 		if ($redirect !== null) {
 			return $redirect;
 		}
@@ -50,7 +51,7 @@ final class ContactController
 		$toggleNameOrder = ($result['sort'] === 'name' && $result['order'] === 'ASC') ? 'DESC' : 'ASC';
 		$toggleTimeOrder = ($result['sort'] === 'time' && $result['order'] === 'ASC') ? 'DESC' : 'ASC';
 
-		return View::render('pages/account/admin/contact', [
+		$response = View::render('pages/account/admin/contact', [
 			'title' => '管理パネル - 問い合わせ一覧',
 			'page_scripts' => [App::basePath()."/js/".$jsPath."/act.js"],
 			'sort' => $result['sort'],
@@ -65,6 +66,10 @@ final class ContactController
 			'toggle_name_order' => $toggleNameOrder,
 			'toggle_time_order' => $toggleTimeOrder,
 		]);
+		if ($admin !== null) {
+			AdminBadge::markSeen((string) $admin['id'], AdminBadge::CONTACT);
+		}
+		return $response;
 	}
 
 	#[Route('/account/admin/contact/view', name: 'account.admin.contact.view', methods: ['GET'])]
@@ -150,7 +155,10 @@ final class ContactController
 			. "\nBy: " . $adminName
 			. "\nSubject: " . $subject
 			. "\n" . $body;
-		AdminRepository::appendContactReply($safeFile, $replyLog);
+		if (AdminRepository::appendContactReply($safeFile, $replyLog)) {
+			// 自分の返信で自分に新着バッジが出ないよう、返信した管理者の既読時刻を更新する
+			AdminBadge::markSeen((string) ($admin['id'] ?? ''), AdminBadge::CONTACT);
+		}
 
 		$sent = AdminRepository::sendContactReply($replyEmail, $replyName, $subject, $body, $adminName, $roleLabel);
 		if (!$sent) {

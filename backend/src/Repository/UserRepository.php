@@ -92,7 +92,8 @@ final class UserRepository
 
 	/**
 	 * ユーザー検索（V1 Api/Search/User.php 相当）。
-	 * 退会・BAN 済み（status=-2）は除外する。
+	 * 退会・BAN・一時停止（status -3/-2/-4）と、プロフィール全体非公開
+	 * （visibility 14）のユーザーは除外する。
 	 *
 	 * @return array{rows:list<array<string,mixed>>,total:int,page:int,page_count:int}
 	 */
@@ -102,14 +103,21 @@ final class UserRepository
 		$page = max(1, $page);
 		$perPage = max(1, $perPage);
 
-		$where = ['status != -2'];
+		$where = ['status NOT IN (-3, -2, -4)'];
 		$bind = [];
 		if ($q !== '') {
 			// % _ をエスケープして LIKE 検索する（ESCAPE '!'）
 			$escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $q);
-			$where[] = "(name LIKE ? ESCAPE '!' OR user_id LIKE ? ESCAPE '!')";
+			$where[] = "(name LIKE ? ESCAPE '!' OR user_id LIKE ? ESCAPE '!' OR description LIKE ? ESCAPE '!')";
 			$like = '%' . $escaped . '%';
-			$bind = [$like, $like];
+			$bind = [$like, $like, $like];
+		}
+
+		// プロフィール全体非公開のユーザーは検索結果に出さない（V1 と同じ）
+		$hiddenIds = self::hiddenProfileIds();
+		if ($hiddenIds !== []) {
+			$where[] = 'id NOT IN (' . implode(',', array_fill(0, count($hiddenIds), '?')) . ')';
+			$bind = array_merge($bind, $hiddenIds);
 		}
 
 		$whereSql = implode(' AND ', $where);
@@ -124,7 +132,7 @@ final class UserRepository
 		$offset = ($page - 1) * $perPage;
 
 		$stmt = $pdo->prepare(
-			'SELECT id, user_id, name, description FROM users WHERE ' . $whereSql
+			'SELECT id, user_id, name, description, role, point FROM users WHERE ' . $whereSql
 			. ' ORDER BY point DESC, name ASC LIMIT ' . $perPage . ' OFFSET ' . $offset
 		);
 		$stmt->execute($bind);
@@ -136,6 +144,30 @@ final class UserRepository
 			'page' => $page,
 			'page_count' => $pageCount,
 		];
+	}
+
+	/**
+	 * プロフィール全体非公開（(visibility & 14) === 14）のユーザー内部ID一覧。
+	 * V1 Api/Search/User.php の hiddenIds 相当（V2 は 63 を保存する場合もあるためビットで判定）。
+	 *
+	 * @return list<string>
+	 */
+	private static function hiddenProfileIds(): array
+	{
+		$dir = content_path('account');
+		if (!is_dir($dir)) {
+			return [];
+		}
+		$ids = [];
+		foreach (glob($dir . '/*/profile_visibility') ?: [] as $file) {
+			if (((int) @file_get_contents($file) & 14) === 14) {
+				$id = basename(dirname($file));
+				if ($id !== '') {
+					$ids[] = $id;
+				}
+			}
+		}
+		return $ids;
 	}
 
 	/**

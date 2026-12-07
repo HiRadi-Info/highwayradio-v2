@@ -21,8 +21,14 @@ $messageType = (string) ($pref['message_type'] ?? 'neutral');
 if (!in_array($messageType, ['good', 'warning', 'critical', 'special', 'neutral'], true)) {
 	$messageType = 'neutral';
 }
+// 放送局が1局もない都道府県はリンクにせず、グレーアウト表示にする
+$hasStations = $stationCount > 0;
 ?>
+<?php if ($hasStations): ?>
 					<a class="tile pref-heat" href="<?= e($prefUrl) ?>" data-pref="<?= e($pref['code'] ?? '') ?>">
+<?php else: ?>
+					<div class="tile pref-heat is-disabled" data-pref="<?= e($pref['code'] ?? '') ?>" aria-disabled="true" title="放送局がありません">
+<?php endif; ?>
 						<div class="pref-heat-fill heat-<?= e($heat) ?>" style="width:<?= e($rate) ?>%"></div>
 						<div class="pref-head">
 							<h3><?= e($prefName) ?></h3>
@@ -36,4 +42,8 @@ if (!in_array($messageType, ['good', 'warning', 'critical', 'special', 'neutral'
 							<span title="写真数"><?= ti_icon('photo') ?> <?= e($prefImgCount) ?></span>
 							<span title="音声数"><?= ti_icon('microphone') ?> <?= e($prefAudioCount) ?></span>
 						</div>
+<?php if ($hasStations): ?>
 					</a>
+<?php else: ?>
+					</div>
+<?php endif; ?>

@@ -6,7 +6,7 @@ declare(strict_types=1);
  * @var string $base
  */
 ?>
-			<a href="<?= e($base) ?>/analyze" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a><br>
+			<a href="<?= e($base) ?>/analyze" class="btn" data-back-btn="<?= e($base) ?>/analyze"><?= ti_icon('arrow-left') ?> 戻る</a><br>
 			<p>前回に引き続き、DeepSeekでの分析を行います！今回は4/24に新しく「V4-Flash・V4-Pro」が出たらしいです。</p>
 			<div class="alert2 warning"><?= ti_icon('alert-triangle') ?> AIによる生成なので間違いが含まれる場合があります。利用には気を付けてください。</div>
 			<h2>条件</h2>

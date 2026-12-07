@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Config;
+
 /**
  * Web Push（RFC8030 / RFC8291 / RFC8292）実装。
  * V1 src/push.php を App\Support へ移植したもの。
@@ -450,6 +452,11 @@ final class Push
 	 */
 	public static function send(string $endpoint, string $p256dh, string $auth, string $payload): int
 	{
+		// 保存済みの旧データや改竄された JSON を経由した SSRF を防ぐため、送信時にも検証する。
+		if (!self::isAllowedEndpoint($endpoint)) {
+			error_log('Push::send rejected endpoint: ' . substr($endpoint, 0, 60));
+			return 0;
+		}
 		try {
 			$enc = self::encrypt($payload, self::base64UrlDecode($p256dh), self::base64UrlDecode($auth));
 			$jwt = self::vapidJwt($enc['public'], $endpoint);
@@ -502,17 +509,7 @@ final class Push
 		$endpoint = trim((string) ($sub['endpoint'] ?? ''));
 		$p256dh = trim((string) ($sub['p256dh'] ?? ''));
 		$auth = trim((string) ($sub['auth'] ?? ''));
-		if ($endpoint === '' || strlen($endpoint) > 1024) {
-			return null;
-		}
-		$isLocal = preg_match('#^http://(127\.0\.0\.1|localhost|192\.168\.1\.73)(:\d+)?/#i', $endpoint) === 1;
-		// 実ブラウザのエンドポイントはHTTPSのみ。ローカル検証用に loopback/プライベートホストは HTTP も許可
-		if (preg_match('#^https://#i', $endpoint) !== 1 && !$isLocal) {
-			return null;
-		}
-		// SSRF 対策: 登録時にサーバーが任意ホストへ POST してしまうため、
-		// 実在するプッシュ配信サービスのホスト名のみ許可する（IP リテラルは拒否）。
-		if (!$isLocal && !self::isAllowedPushHost($endpoint)) {
+		if (!self::isAllowedEndpoint($endpoint)) {
 			return null;
 		}
 		$pub = self::base64UrlDecode($p256dh);
@@ -530,6 +527,27 @@ final class Push
 			'auth' => self::base64UrlEncode($key),
 			'created_at' => date('Y-m-d H:i:s'),
 		];
+	}
+
+	/**
+	 * 送信・登録してよいエンドポイントか（SSRF 対策）。
+	 * HTTPS のみ（開発用 loopback は HTTP 可）で、許可したプッシュ配信サービスのみ。
+	 */
+	private static function isAllowedEndpoint(string $endpoint): bool
+	{
+		$endpoint = trim($endpoint);
+		if ($endpoint === '' || strlen($endpoint) > 1024) {
+			return false;
+		}
+		// loopback の HTTP 許可は開発環境だけに限定する。本番で許可すると、
+		// 任意のログインユーザーが localhost 宛の購読を登録して内部サービスへ
+		// POST させられる（SSRF）ため。
+		$isLocal = Config::isDevelop()
+			&& preg_match('#^http://(127\.0\.0\.1|localhost|192\.168\.1\.73)(:\d+)?/#i', $endpoint) === 1;
+		if (preg_match('#^https://#i', $endpoint) !== 1 && !$isLocal) {
+			return false;
+		}
+		return $isLocal || self::isAllowedPushHost($endpoint);
 	}
 
 	/**
@@ -644,6 +662,13 @@ final class Push
 			$changed = false;
 			foreach ($subs as $index => $sub) {
 				if (!is_array($sub) || empty($sub['endpoint'])) {
+					continue;
+				}
+				if (!self::isAllowedEndpoint((string) $sub['endpoint'])) {
+					// 旧バージョンで保存された不正なエンドポイントは掃除する
+					error_log('pushNoticeToSubscribers: drop invalid endpoint=' . substr((string) $sub['endpoint'], 0, 60));
+					unset($subs[$index]);
+					$changed = true;
 					continue;
 				}
 				$status = self::send((string) $sub['endpoint'], (string) $sub['p256dh'], (string) $sub['auth'], $payload);

@@ -252,6 +252,7 @@ try {
 		check('link: 左カードにリンク一覧', await linkPage.locator('.user-links .user-link').count() === 2);
 		const linkText = await linkPage.locator('.user-links').innerText().catch(() => '');
 		check('link: リンク名とホスト表示', linkText.includes('Example') && linkText.includes('example.org'), linkText.replace(/\s+/g, ' ').slice(0, 100));
+		check('link: rel="me" が付与される', await linkPage.locator('.user-links .user-link[rel~="me"]').count() === 2);
 		await shot(linkPage, 'links');
 		await linkPage.close();
 
@@ -259,7 +260,26 @@ try {
 		await editViewPage.goto(BASE + '/account/info/edit', { waitUntil: 'load' });
 		await waitTurbo(editViewPage);
 		check('link: プロフィール編集にリンク行', await editViewPage.locator('[data-profile-link-rows] .profile-link-row').count() === 2);
+		check('link: 削除ボタンが赤 outline', await editViewPage.locator('[data-profile-link-rows] [data-link-remove].btn.outline.red').count() === 2);
+		check('link: 送信ボタンに data-edit-submit', await editViewPage.locator('.act-edit-form [data-edit-submit]').count() === 1);
+		check('link: 本人確認バッジの要素', await editViewPage.locator('[data-profile-link-rows] [data-link-verified]').count() === 2);
 		await shot(editViewPage, 'edit-links');
+
+		/* ---------------- リンク保存後も削除ボタンが置換されない（回帰） ---------------- */
+		const saveLinkResponse = editViewPage.waitForResponse((r) => r.url().includes('/api/act/edit') && r.status() === 200, { timeout: 15000 }).catch(() => null);
+		await editViewPage.click('[data-edit-submit]');
+		await saveLinkResponse;
+		await editViewPage.waitForTimeout(600);
+		const deleteButtons = editViewPage.locator('[data-profile-link-rows] [data-link-remove]');
+		check('link: 保存後も削除ボタンが残る（置換バグ回帰）', await deleteButtons.count() === 2);
+		const firstDelete = deleteButtons.first();
+		const firstDeleteText = (await firstDelete.innerText().catch(() => '')).trim();
+		const firstDeleteClass = (await firstDelete.getAttribute('class').catch(() => '')) || '';
+		check('link: 削除ボタンが「変更」に置き換わらない', firstDeleteText === '' && firstDeleteClass.includes('outline') && firstDeleteClass.includes('red'), firstDeleteText + ' / ' + firstDeleteClass);
+		await deleteButtons.first().click();
+		check('link: 削除ボタンで行が消える', await editViewPage.locator('[data-profile-link-rows] .profile-link-row').count() === 1);
+		await editViewPage.click('[data-link-add]');
+		check('link: 追加ボタンで行が増える', await editViewPage.locator('[data-profile-link-rows] .profile-link-row').count() === 2);
 		await editViewPage.close();
 
 		// 後片付け: リンクを空に戻す

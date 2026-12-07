@@ -11,6 +11,7 @@ use App\Routing\Route;
 use App\Support\Auth;
 use App\Support\ErrCode;
 use App\Support\Input;
+use App\Support\ProfileLinkVerifier;
 use App\Support\Turnstile;
 use Throwable;
 
@@ -116,13 +117,41 @@ final class EditController
 		}
 
 		// リンクは全置換（プロフィール本体の更新後に保存する）
-		if ($links !== null && !ProfileLinkRepository::replaceForUser($id, $links)) {
-			error_log('Site error: profile link update failed - ' . $id . ' - ' . date('Y/m/d H:i:s'));
-			return Response::json(['status' => false, 'code' => 99], 400);
+		$linkVerify = null;
+		if ($links !== null) {
+			if (!ProfileLinkRepository::replaceForUser($id, $links)) {
+				error_log('Site error: profile link update failed - ' . $id . ' - ' . date('Y/m/d H:i:s'));
+				return Response::json(['status' => false, 'code' => 99], 400);
+			}
+			// プロフィールリンクの本人確認（rel="me"）を更新する。
+			// 保存済みキャッシュが新しい URL は再取得しないため、通常の保存は待たされない。
+			// 本人確認の失敗でプロフィール保存自体を失敗させない。
+			$linkVerify = [];
+			try {
+				$user = Auth::user();
+				$externalId = is_array($user) ? (string) ($user['user_id'] ?? '') : '';
+				$statuses = $externalId !== ''
+					? ProfileLinkVerifier::refresh($id, ProfileLinkVerifier::profileUrl($externalId), $links)
+					: [];
+				foreach ($links as $link) {
+					$url = (string) $link['url'];
+					$linkVerify[] = [
+						'url' => $url,
+						'verified' => $statuses[ProfileLinkVerifier::urlHash($url)] ?? false,
+					];
+				}
+			} catch (Throwable $e) {
+				error_log('ProfileLinkVerifier error: ' . $e->getMessage());
+				$linkVerify = [];
+			}
 		}
 
 		// パスワード変更後は再認証（sudo）をやり直させる
 		Auth::sudoClear();
-		return Response::json(['status' => true, 'code' => 0]);
+		$payload = ['status' => true, 'code' => 0];
+		if ($linkVerify !== null) {
+			$payload['links'] = $linkVerify;
+		}
+		return Response::json($payload);
 	}
 }

@@ -17,6 +17,8 @@ use App\Config;
  * @var string $siteHost
  * @var string $requestPath
  * @var list<string> $head_scripts head で読み込む外部スクリプトの URL（任意。ページ固有の CDN スクリプト用）
+ * @var array{maintenance?:bool,lock?:bool} $siteMode メンテナンス / サイトロックの状態
+ * @var bool $siteModeBypass モード中でも表示できるユーザーか
  */
 
 $pageTitle = (string)($title ?? "");
@@ -24,6 +26,8 @@ $meta = is_array($meta ?? null) ? $meta : [];
 $pageSiteName = (string)($siteName ?? "ハイウェイラジオ 情報まとめ");
 $pageSiteHost = (string)($siteHost ?? "highwayradio.cloudfree.jp");
 $showTitle = (bool)($show_title ?? true);
+$siteModeState = is_array($siteMode ?? null) ? $siteMode : [];
+$siteModeBypassUser = (bool)($siteModeBypass ?? false);
 
 $description = (string)($meta["description"] ?? "日本全国の高速道路で放送されている「ハイウェイラジオ」の情報をまとめているサイトです。");
 $ogImage = (string)($meta["og_image"] ?? "");
@@ -108,6 +112,11 @@ if(!empty($head_scripts) && is_array($head_scripts)) {
 		<div class="page">
 			<?= partial("partials/header") ?>
 			<main>
+				<?php if ($siteModeBypassUser && !empty($siteModeState["lock"])): ?>
+				<div class="alert2 warning"><?= ti_icon('lock') ?> サイトロック中です。一般ユーザーはアクセスできません。</div>
+				<?php elseif ($siteModeBypassUser && !empty($siteModeState["maintenance"])): ?>
+				<div class="alert2 info"><?= ti_icon('tool') ?> メンテナンスモード中です。一般ユーザーはアクセスできません。</div>
+				<?php endif; ?>
 				<?php if ($showTitle && $pageTitle !== ""): ?>
 				<h1><?= e($pageTitle) ?></h1>
 				<?php endif; ?>
@@ -141,6 +150,11 @@ if(!empty($head_scripts) && is_array($head_scripts)) {
 			if(preg_match("~^/account/(?:survey|check)(?:/|$)~",$requestPathForScripts) === 1) {
 				$pageScriptList[] = $base."/js/".$jsPath."/line-editor.js";
 			}
+		}
+		// .cf-turnstile を含むページは、ウィジェット描画用の account-auth.js を必ず読み込む
+		// （未読込の場合は同スクリプトが Turnstile API を explicit モードで注入する）。
+		if(str_contains($content, 'cf-turnstile')) {
+			$pageScriptList[] = $base."/js/".$jsPath."/account-auth.js";
 		}
 		$pageScriptList = array_values(array_unique($pageScriptList));
 		$pageScriptList = array_map(static function(string $pageScript) use($base): string {

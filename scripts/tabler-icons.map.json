@@ -157,5 +157,6 @@
 	"fa-file-import": "file-import",
 	"fa-copy": "copy",
 	"fa-compress": "minimize",
-	"fa-arrow-right": "arrow-right"
+	"fa-arrow-right": "arrow-right",
+	"fa-chart-line": "chart-line"
 }

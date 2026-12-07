@@ -75,11 +75,39 @@ $withFrame = (bool) ($with_frame ?? true);
 	} elseif (mb_strlen($userDescription) > 60) {
 		$userDescription = mb_substr($userDescription, 0, 60) . '…';
 	}
+
+	// アバターは V1 と同じ /api/act/img（未設定なら頭文字 SVG を返す）
+	$userAvatar = (string) ($userItem['avatar_url'] ?? '');
+	if ($userAvatar === '' && $userId !== '') {
+		$userAvatar = url('api.act.img', ['id' => $userId]);
+	}
+	if ($userAvatar === '') {
+		$userAvatar = img_url('no-image.avif');
+	}
+
+	$hiddenPoint = !empty($userItem['hidden_point']);
+	$hiddenRole = !empty($userItem['hidden_role']);
+	$point = $userItem['point'] ?? null;
+	$pointText = $hiddenPoint ? '非公開' : (($point !== null && $point !== '') ? (int) $point . ' pt' : '');
+	$roleLabel = $hiddenRole ? '非公開' : (string) ($userItem['role_label'] ?? '');
+	$roleIcon = $hiddenRole ? 'eye-off' : (string) ($userItem['role_icon'] ?? 'user');
 ?>
 				<a class="tile flex user-search-tile" href="<?= e($userUrl) ?>" data-turbo-frame="_top">
-					<img src="<?= e(img_url('no-image.avif')) ?>" class="thumbnail user-search-avatar" alt="アバター">
+					<img src="<?= e($userAvatar) ?>" class="thumbnail user-search-avatar" alt="<?= e($userName) ?>のアバター" loading="lazy">
 					<div class="info flex">
 						<h3><?= e($userName) ?></h3>
+<?php if ($roleLabel !== ''): ?>
+						<div class="icon-info">
+							<?= ti_icon($roleIcon) ?>
+							<span><?= e($roleLabel) ?></span>
+						</div>
+<?php endif; ?>
+<?php if ($pointText !== ''): ?>
+						<div class="icon-info">
+							<?= ti_icon('coins') ?>
+							<span><?= e($pointText) ?></span>
+						</div>
+<?php endif; ?>
 					</div>
 					<div class="station-meta flex">
 						<p class="user-search-desc"><?= e($userDescription) ?></p>

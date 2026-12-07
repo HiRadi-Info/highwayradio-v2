@@ -16,8 +16,8 @@ use App\Support\Uuid;
 use Throwable;
 
 /**
- * コメント API（V1 src/router/Api/Comment.php の POST 相当）。
- * 一覧は詳細ページの SSR が返すため、ここでは投稿のみ扱う。
+ * コメント API（V1 src/router/Api/Comment.php の POST / DELETE 相当）。
+ * 一覧は詳細ページの SSR が返すため、ここでは投稿・削除のみ扱う。
  */
 final class CommentController
 {
@@ -88,5 +88,52 @@ final class CommentController
 		}
 
 		return Response::json(['status' => true, 'id' => $id]);
+	}
+
+	/**
+	 * コメント削除（V1 Api/Comment.php の DELETE 相当）。
+	 * admin=true は role >= 3 のみ。それ以外は自分のコメントだけ削除できる。
+	 */
+	#[Route('/api/comment', name: 'api.comment.delete', methods: ['DELETE'])]
+	public function delete(Request $request): Response
+	{
+		$guard = self::guard(true);
+		if ($guard !== null) {
+			return $guard;
+		}
+		$userId = Auth::id();
+		if ($userId === null) {
+			return Response::json(['status' => false, 'code' => -1], 401);
+		}
+
+		$input = Input::jsonArray();
+		$id = Input::str($input['id'] ?? null);
+		$admin = !empty($input['admin']);
+
+		if ($id === '') {
+			return Response::json(['status' => false, 'code' => 1], 400);
+		}
+
+		if ($admin) {
+			$user = Auth::user();
+			if ($user === null || (int) ($user['role'] ?? 0) < 3) {
+				return Response::json(['status' => false, 'code' => -1], 403);
+			}
+			try {
+				CommentRepository::deleteById($id);
+			} catch (Throwable $e) {
+				error_log('api/comment delete(admin): ' . $e->getMessage());
+				return Response::json(['status' => false, 'code' => 99], 500);
+			}
+		} else {
+			try {
+				CommentRepository::deleteOwned($id, $userId);
+			} catch (Throwable $e) {
+				error_log('api/comment delete: ' . $e->getMessage());
+				return Response::json(['status' => false, 'code' => 99], 500);
+			}
+		}
+
+		return Response::json(['status' => true]);
 	}
 }

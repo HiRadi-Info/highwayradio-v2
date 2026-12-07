@@ -12,7 +12,7 @@ $lockLabel = $lock ? '🟢 サイトロック中' : '🔴 サイトロックOFF'
 $maintenanceValue = $maintenance ? 'true' : 'false';
 $lockValue = $lock ? 'true' : 'false';
 ?>
-<a href="<?= e(url('account.admin')) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
+<a href="<?= e(url('account.admin')) ?>" class="btn" data-back-btn="<?= e(url('account.admin')) ?>"><?= ti_icon('arrow-left') ?> 戻る</a>
 <hr>
 <div class="tile-container">
 	<div class="tile">

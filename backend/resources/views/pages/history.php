@@ -38,7 +38,7 @@ foreach ($entries as $entry) {
 	];
 }
 ?>
-			<a href="<?= e($detailUrl) ?>" class="btn"><?= ti_icon('arrow-left') ?> 戻る</a>
+			<a href="<?= e($detailUrl) ?>" class="btn" data-back-btn="<?= e($detailUrl) ?>"><?= ti_icon('arrow-left') ?> 戻る</a>
 			<a href="<?= e($detailUrl) ?>" class="btn light"><?= ti_icon('info-circle') ?> 詳細画面へ</a>
 			<hr>
 <?php if ($rows === []): ?>

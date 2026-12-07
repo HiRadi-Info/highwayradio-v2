@@ -48,6 +48,10 @@ final class DetailController
 		$stationId = (string) $station['id'];
 		$authUser = Auth::user();
 		$authUserId = $authUser !== null ? (string) $authUser['id'] : null;
+		// 返信・削除は V1 と同じくログイン＋TOTP 認証済みのみ可能
+		$canComment = $authUser !== null
+			&& !in_array((int) ($authUser['status'] ?? 0), [-2, -4], true)
+			&& !Auth::totpPending();
 		$editData = EditHistoryRepository::editors($stationId, 15);
 		$statusInt = (int) $station['status'];
 		$dataStatusInt = (int) $station['data_status'];
@@ -129,10 +133,11 @@ final class DetailController
 				$roadName,
 			),
 			'surveys' => $this->buildSurveys($stationId),
-			'comments' => $this->buildComments($stationId),
+			'comments' => $this->buildComments($stationId, $authUserId, $canComment),
 			'edit_users' => $this->editorRows($editData['users']),
 			'edit_users_more' => $editData['more'],
 			'is_logged_in' => $authUser !== null,
+			'can_comment' => $canComment,
 			'is_favorite' => $authUserId !== null && AuthRepository::isFavorite($authUserId, $stationId),
 			'favorite_count' => AuthRepository::getFavoriteCount($stationId),
 			'login_url' => url('account.login'),
@@ -264,16 +269,43 @@ final class DetailController
 	}
 
 	/**
+	 * コメント（返信関係・投稿者・削除可否を含む）。
+	 *
 	 * @return list<array<string,mixed>>
 	 */
-	private function buildComments(string $stationId): array
+	private function buildComments(string $stationId, ?string $authUserId, bool $canComment): array
 	{
+		$rows = CommentRepository::forMap($stationId);
+		if ($rows === []) {
+			return [];
+		}
+
+		$userIds = [];
+		foreach ($rows as $row) {
+			$userIds[] = (string) ($row['user'] ?? '');
+		}
+		$users = UserRepository::findByIds($userIds);
+
 		$comments = [];
-		foreach (CommentRepository::forMap($stationId) as $row) {
+		foreach ($rows as $row) {
+			$userId = (string) ($row['user'] ?? '');
+			$user = $users[$userId] ?? null;
+			$hidden = $user === null || UserPrivacy::isHidden((string) $user['id']);
+			$externalUserId = $user !== null ? (string) ($user['user_id'] ?? '') : '';
+			$commentId = (string) ($row['id'] ?? '');
+
 			$comments[] = [
+				'id' => $commentId,
+				'parent_id' => (string) ($row['parent_id'] ?? ''),
 				'name' => (string) ($row['name'] ?? ''),
-				'date' => Dates::format($row['updated_at'] ?? null),
+				'date' => Dates::format($row['updated_at'] ?? null, 'Y/m/d H:i:s'),
 				'content_html' => nl2br(e((string) ($row['content'] ?? '')), false),
+				'user_name' => $hidden ? '非公開ユーザー' : (string) ($user['name'] ?? ''),
+				'user_id' => $hidden ? '' : $externalUserId,
+				'user_url' => $hidden || $externalUserId === '' ? null : url('user', ['user_id' => $externalUserId]),
+				'avatar_url' => $hidden || $externalUserId === '' ? '' : url('api.act.img', ['id' => $externalUserId]),
+				'hidden' => $hidden,
+				'can_delete' => $canComment && $authUserId !== null && $commentId !== '' && $userId === $authUserId,
 			];
 		}
 		return $comments;

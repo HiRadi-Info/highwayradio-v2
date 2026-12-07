@@ -63,7 +63,7 @@ $searchResultsUrl = url('search.results');
 
 					<div class="search-pref-container" id="searchPanePref"<?= $prefPaneStyle ?>>
 <?php if ($prefResults): ?>
-						<p><a class="btn outline" href="<?= e(url('search')) ?>"><?= ti_icon('arrow-left') ?> 戻る</a></p>
+						<p><a class="btn outline" href="<?= e(url('search')) ?>" data-back-btn="<?= e(url('search')) ?>"><?= ti_icon('arrow-left') ?> 戻る</a></p>
 <?= partial('components/search-results', ['results' => $results, 'with_frame' => false]) ?>
 <?php else: ?>
 						<p>都道府県を選択すると、その地域のハイウェイラジオ放送局一覧を表示します。<br>
@@ -79,7 +79,7 @@ $searchResultsUrl = url('search.results');
 <?php endif; ?>
 						</div>
 						<div id="prefResult" style="display:none;">
-							<button class="btn outline" id="prefBack"><?= ti_icon('arrow-left') ?> 戻る</button>
+							<button class="btn outline" id="prefBack" data-back-btn="<?= e(url('search')) ?>"><?= ti_icon('arrow-left') ?> 戻る</button>
 							<h2 id="prefTitle"></h2>
 							<div class="pref-station-list" id="prefStationList"></div>
 						</div>
