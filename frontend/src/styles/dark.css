@@ -25,13 +25,11 @@
 	--ai-think-text: #9db5a3;
 }
 
-/* 全体のベースカラー */
 body {
 	background: #0e1a14;
 	color: #e0e0e0;
 }
 
-/* ページ遷移のすりガラス（ライトは css/style.css） */
 .page-fade {
 	background: rgba(14,26,20,0.5);
 }
@@ -58,11 +56,10 @@ footer {
 .footer-links a,
 a.footer-link-license {
 	color: #d9dfd6;
-}
 
-.footer-links a:hover,
-a.footer-link-license:hover {
-	color: #adbedf;
+	&:hover {
+		color: #adbedf;
+	}
 }
 
 .copyright {
@@ -71,7 +68,7 @@ a.footer-link-license:hover {
 }
 
 /* ナビゲーションメニュー（モバイル展開時） */
-@media (max-width: 767px) {
+@media (width <= 767px) {
 	.navbar {
 		backdrop-filter: blur(10px);
 	}
@@ -92,40 +89,34 @@ hr {
 	background: #2a3a2e;
 }
 
-/* 引用ブロック */
 blockquote {
 	background-color: #1a2a1e;
 	border-left-color: #4caf50;
 	box-shadow: 0px 5px 5px -4px rgba(0, 0, 0, 0.3);
 }
 
-/* 目次（TOC） */
 .toc {
 	background-color: #1a2a1e;
 	border-left-color: #4caf50;
 	box-shadow: 0px 5px 5px -4px rgba(0, 0, 0, 0.3);
+
+	& a {
+		color: #81c784;
+	}
 }
 
-.toc a {
-	color: #81c784;
-}
-
-/* リンク */
 a {
 	color: #66bb6a;
-}
 
-a:hover {
-	color: #a5d6a7;
+	&:hover {
+		color: #a5d6a7;
+	}
 }
-
-/* テキストカラークラス */
 
 .text-default {
 	color: #e0e0e0;
 }
 
-/* 検索結果 */
 .search-snippet {
 	color: #a0b8a4;
 }
@@ -135,17 +126,18 @@ a:hover {
 	color: #1a2a1e;
 }
 
-.search-form input,
-.search-form select {
-	background: #1a221e;
-	color: #e0e0e0;
-	border: 1px solid #3a5a3e;
-}
+.search-form {
+	& input,
+	& select {
+		background: #1a221e;
+		color: #e0e0e0;
+		border: 1px solid #3a5a3e;
 
-.search-form input:focus,
-.search-form select:focus {
-	border-color: #66bb6a;
-	box-shadow: 0 0 0 3px rgba(102, 187, 106, 0.2);
+		&:focus {
+			border-color: #66bb6a;
+			box-shadow: 0 0 0 3px rgba(102, 187, 106, 0.2);
+		}
+	}
 }
 
 /* ボタン */
@@ -159,21 +151,21 @@ button,
 	background: transparent;
 	color: #66bb6a;
 	border-color: #66bb6a;
-}
 
-.btn.outline:hover {
-	background: #388e3c;
-	color: #fff;
-}
+	&:hover {
+		background: #388e3c;
+		color: #fff;
+	}
 
-.btn.outline.red {
-	color: #ff8a80 !important;
-	border-color: #ef5350;
-}
+	&.red {
+		color: #ff8a80 !important;
+		border-color: #ef5350;
 
-.btn.outline.red:hover {
-	background: #c62828;
-	color: #fff !important;
+		&:hover {
+			background: #c62828;
+			color: #fff !important;
+		}
+	}
 }
 
 /* タイル */
@@ -181,107 +173,111 @@ button,
 	background: #121a16;
 	border-color: #2a3a2e;
 	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+
+	& h2,
+	& h2 a,
+	& h3,
+	& h3 a {
+		color: #ffffff;
+	}
+
+	& p {
+		color: #aaa;
+	}
 }
 
-.tile h2,
-.tile h2 a,
-.tile h3,
-.tile h3 a {
-	color: #ffffff;
+.tile.pref-heat {
+	& .pref-rate {
+		color: #ebffe0;
+	}
+
+	& .pref-stats span {
+		color: #aaa;
+	}
+
+	& .pref-status {
+		&.type-good { color: #86efac; }
+		&.type-warning { color: #fcd34d; }
+		&.type-critical { color: #fca5a5; }
+		&.type-special { color: #93c5fd; }
+		&.type-neutral { color: #d1d5db; }
+	}
+
+	&.is-disabled {
+		background: #1a201c;
+		border-color: #26302a;
+
+		& h3,
+		& .pref-rate,
+		& .pref-status,
+		& .pref-stats span {
+			color: #807f7d;
+		}
+	}
 }
 
-.tile p {
-	color: #aaa;
+a.tile {
+	&:hover {
+		filter: brightness(0.85);
+	}
+
+	&:active {
+		filter: brightness(0.8);
+	}
 }
 
-/* 統合検索：都道府県タイル（調査率・集計アイコン・ステータス） */
-.tile.pref-heat .pref-rate {
-	color: #ebffe0;
+.tile {
+	&.logout {
+		background-color: #2a1e1e;
+		border-color: #4a2a2a;
+	}
+
+	&.admin {
+		background-color: #1a2e1e;
+		border-color: #2a4a2e;
+	}
+
+	&.notice-admin {
+		background-color: #2a2e1e;
+		border-color: #4a4a2a;
+	}
 }
 
-.tile.pref-heat .pref-stats span {
-	color: #aaa;
-}
-
-.tile.pref-heat .pref-status.type-good { color: #86efac; }
-.tile.pref-heat .pref-status.type-warning { color: #fcd34d; }
-.tile.pref-heat .pref-status.type-critical { color: #fca5a5; }
-.tile.pref-heat .pref-status.type-special { color: #93c5fd; }
-.tile.pref-heat .pref-status.type-neutral { color: #d1d5db; }
-
-/* 放送局が1局もない都道府県はグレーアウトする */
-.tile.pref-heat.is-disabled {
-	background: #1a201c;
-	border-color: #26302a;
-}
-
-.tile.pref-heat.is-disabled h3,
-.tile.pref-heat.is-disabled .pref-rate,
-.tile.pref-heat.is-disabled .pref-status,
-.tile.pref-heat.is-disabled .pref-stats span {
-	color: #807f7d;
-}
-
-a.tile:hover {
-	filter: brightness(0.85);
-}
-
-a.tile:active {
-	filter: brightness(0.8);
-}
-
-/* タイルの特殊背景色 */
-.tile.logout {
-	background-color: #2a1e1e;
-	border-color: #4a2a2a;
-}
-
-.tile.admin {
-	background-color: #1a2e1e;
-	border-color: #2a4a2e;
-}
-
-.tile.notice-admin {
-	background-color: #2a2e1e;
-	border-color: #4a4a2a;
-}
-
-/* 通知アイテム */
 .notice-item {
 	background: #121a16;
 	border-color: #2a3a2e;
 	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-}
 
-.notice-item h3 {
-	color: #ffffff;
-}
+	& h3 {
+		color: #ffffff;
+	}
 
-.notice-item p {
-	color: #bdbdbd;
+	& p {
+		color: #bdbdbd;
+	}
 }
 
 /* アラート */
 .alert {
 	background: #1a221e;
 	color: #f0f0f0;
-}
 
-.alert.error {
-	background: #a52a2a;
-}
+	&.error {
+		background: #a52a2a;
+	}
 
-.alert.warning {
-	background: #b8860b;
-	color: #fff;
-}
+	&.warning {
+		background: #b8860b;
+		color: #fff;
+	}
 
-.alert.success {
-	background: #2e7d32;
-}
+	&.success {
+		background: #2e7d32;
+	}
 
-.alert.info {
-	background: #0f6b7a;
+	&.info {
+		background: #0f6b7a;
+	}
 }
 
 .alert2 {
@@ -289,47 +285,46 @@ a.tile:active {
 	border-color: #0e1a14;
 }
 
-/* 詳細/要約要素 */
 details {
 	background: #0f1712;
 	border-color: #2a3a2e;
-}
 
-details:hover {
-	border-color: #66bb6a;
-	box-shadow: 0 2px 8px rgba(102, 187, 106, 0.2);
+	&:hover {
+		border-color: #66bb6a;
+		box-shadow: 0 2px 8px rgba(102, 187, 106, 0.2);
+	}
 }
 
 summary {
 	background: #0f1812;
 	color: #81c784;
-}
 
-summary:hover {
-	background: #1a2a1e;
+	&:hover {
+		background: #1a2a1e;
+	}
 }
 
 details[open] summary {
 	background: #388e3c;
 	color: #fff;
-}
 
-details[open] summary:hover {
-	background: #43a047;
+	&:hover {
+		background: #43a047;
+	}
 }
 
 details details {
 	background: #1a2220;
-}
 
-details details summary {
-	background: #2a3a2e;
-	color: #a5d6a7;
-}
+	& summary {
+		background: #2a3a2e;
+		color: #a5d6a7;
+	}
 
-details details[open] summary {
-	background: #388e3c;
-	color: #fff;
+	&[open] summary {
+		background: #388e3c;
+		color: #fff;
+	}
 }
 
 /* 入力フォーム関連 */
@@ -346,11 +341,11 @@ input[type="file"]::file-selector-button {
 	background: #388e3c;
 	color: #fff;
 	border-color: #66bb6a;
-}
 
-input[type="file"]::file-selector-button:hover {
-	background: #2a3a2e;
-	color: #c8e6c9;
+	&:hover {
+		background: #2a3a2e;
+		color: #c8e6c9;
+	}
 }
 
 ::picker(select) {
@@ -402,7 +397,6 @@ textarea:focus {
 	background-color: #66bb6a;
 }
 
-/* スライダートグル */
 .slider {
 	background: #3a5a3e;
 }
@@ -411,7 +405,6 @@ input:checked + .slider {
 	background: #66bb6a;
 }
 
-/* プロフィールカード */
 .profile-container {
 	background-color: #121a16;
 	box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
@@ -442,30 +435,30 @@ input:checked + .slider {
 	background: #131d18;
 	border-color: #2a3a2e;
 	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-}
 
-.detail-section h2 {
-	border-bottom-color: #4caf50;
-	color: #c8e6c9;
-}
+	& h2 {
+		border-bottom-color: #4caf50;
+		color: #c8e6c9;
+	}
 
-.detail-section table th,
-.detail-section table td {
-	border-bottom-color: #2a3a2e;
-}
+	& table th,
+	& table td {
+		border-bottom-color: #2a3a2e;
+	}
 
-.detail-section table th {
-	color: #a5d6a7;
-}
+	& table th {
+		color: #a5d6a7;
+	}
 
-.detail-section .tile {
-	background: #131d18;
-	border-color: #111a15;
-	color: #a0b8a4;
-}
+	& .tile {
+		background: #131d18;
+		border-color: #111a15;
+		color: #a0b8a4;
 
-.detail-section .tile h3 {
-	color: #e8f5e9;
+		& h3 {
+			color: #e8f5e9;
+		}
+	}
 }
 
 .detail-user {
@@ -473,33 +466,35 @@ input:checked + .slider {
 }
 
 .form-section {
-	background: #121a16; /* 既存の .tile と同じ背景色 */
+	background: #121a16;
 	border-color: #2a3a2e;
 	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
 }
 .section-title {
-	color: #81c784; /* ダークモード用のテーマカラー */
+	color: #81c784;
 }
 .sub-section {
-	background: #0f1712; /* 既存の input 背景色と同じ */
+	background: #0f1712;
 	border-color: #3a5a3e;
 }
 
 /* バッジ（状態・データ） */
-.badge.status-0 { background: #1e3a1e; color: #c8e6c9; }
-.badge.status-1 { background: #4a3a1e; color: #ffe0b2; }
-.badge.status-2 { background: #2a2a2a; color: #ccc; }
-.badge.status--1 { background: #4a1e1e; color: #ef9a9a; }
-.badge.status--2 { background: #2a2a2a; color: #aaa; }
-.badge.status-3 { background: #1e3a4a; color: #b3e5fc; }
-.badge.data--1 { background: #4a3a1e; color: #ffe0b2; }
-.badge.data-0 { background: #1e3a1e; color: #c8e6c9; }
-.badge.user-0 { background: #1a3a1e; color: #a3d9a5; }
-.badge.user-1 { background: #3d3518; color: #ffd54f; }
-.badge.user--1 { background: #3d3200; color: #ffe082; }
-.badge.user--2 { background: #3d1a1a; color: #ef9a9a; }
-.badge.user--3 { background: #2a2a2a; color: #b0b0b0; }
-.badge.user--4 { background: #2e2550; color: #cbb3f5; }
+.badge {
+	&.status-0 { background: #1e3a1e; color: #c8e6c9; }
+	&.status-1 { background: #4a3a1e; color: #ffe0b2; }
+	&.status-2 { background: #2a2a2a; color: #ccc; }
+	&.status--1 { background: #4a1e1e; color: #ef9a9a; }
+	&.status--2 { background: #2a2a2a; color: #aaa; }
+	&.status-3 { background: #1e3a4a; color: #b3e5fc; }
+	&.data--1 { background: #4a3a1e; color: #ffe0b2; }
+	&.data-0 { background: #1e3a1e; color: #c8e6c9; }
+	&.user-0 { background: #1a3a1e; color: #a3d9a5; }
+	&.user-1 { background: #3d3518; color: #ffd54f; }
+	&.user--1 { background: #3d3200; color: #ffe082; }
+	&.user--2 { background: #3d1a1a; color: #ef9a9a; }
+	&.user--3 { background: #2a2a2a; color: #b0b0b0; }
+	&.user--4 { background: #2e2550; color: #cbb3f5; }
+}
 
 /* サーベイタブ */
 .survey-tabs {
@@ -508,38 +503,37 @@ input:checked + .slider {
 
 .survey-tab {
 	color: #a0b8a4;
-}
 
-.survey-tab:hover {
-	color: #a5d6a7;
-	background: rgba(165, 214, 167, 0.1);
-}
+	&:hover {
+		color: #a5d6a7;
+		background: rgba(165, 214, 167, 0.1);
+	}
 
-.survey-tab.active {
-	color: #a5d6a7;
-	border-bottom-color: #a5d6a7;
-	background: transparent;
+	&.active {
+		color: #a5d6a7;
+		border-bottom-color: #a5d6a7;
+		background: transparent;
+	}
 }
 
 /* テーブルコンテナ（横スクロール） */
 .table-container {
 	border-color: #2a3a2e;
+
+	& th {
+		background: #1a221e;
+		color: #ffffff;
+
+		&.text-cyan {
+			color: #04d5fc !important;
+		}
+	}
+
+	& tr:hover td {
+		background: #1e2e1e;
+	}
 }
 
-.table-container th {
-	background: #1a221e;
-	color: #ffffff;
-}
-
-.table-container th.text-cyan {
-	color: #04d5fc !important;
-}
-
-.table-container tr:hover td {
-	background: #1e2e1e;
-}
-
-/* ユーザーページ関連 */
 .user-description {
 	background: #1a221e;
 }
@@ -548,7 +542,6 @@ input:checked + .slider {
 	border-top-color: #2a3a2e;
 }
 
-/* 現地調査の並び替えバー */
 .survey-sort-bar {
 	background: #1a221e;
 	border-color: #2a3a2e;
@@ -557,51 +550,44 @@ input:checked + .slider {
 .survey-sort-item {
 	color: #a0b8a4;
 	border-right-color: #2a3a2e;
-}
 
-.survey-sort-item:hover {
-	background: rgba(165, 214, 167, 0.1);
-	color: #a5d6a7;
-}
+	&:hover {
+		background: rgba(165, 214, 167, 0.1);
+		color: #a5d6a7;
+	}
 
-.survey-sort-item.active,
-.survey-sort-item.active:hover {
-	background: #2e7d32;
-	color: #fff;
+	&.active,
+	&.active:hover {
+		background: #2e7d32;
+		color: #fff;
+	}
 }
 
 .tile .survey-posted {
 	color: #9aa8a0;
 }
 
-/* サイドバー（右カラム） */
 .right {
 	background-color: #121a16;
 	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+
+	& h2 {
+		border-color: #66bb6a;
+		background-color: #1a221e;
+	}
 }
 
-.right h2 {
-	border-color: #66bb6a;
-	background-color: #1a221e;
-}
-
-/* マップコンテナ */
 #map {
 	background: #1a221e;
 }
 
-/* モーダル（ダークモード）
-   ライト版の色指定のみ上書き。レイアウト等はライトから継承。 */
-
 .modal {
-	/* 上方向のごく淡い青み＋ほぼ黒に近い地色 */
 	background:
 		radial-gradient(ellipse at 50% 0%, rgba(40, 70, 85, 0.18), transparent 70%),
 		rgba(6, 10, 13, 0.82);
 }
 
 .modal-content {
-	/* 暗いグレー寄りのティール。差はごく僅かに */
 	background:
 		linear-gradient(160deg,
 			rgba(38, 50, 56, 0.5) 0%,
@@ -611,42 +597,40 @@ input:checked + .slider {
 	box-shadow:
 		0 8px 32px rgba(0, 0, 0, 0.45),
 		0 2px 6px rgba(0, 0, 0, 0.28),
-		inset 0 1px 0 rgba(150, 200, 215, 0.1),   /* 上辺のガラス反射（控えめ） */
-		inset 0 -1px 0 rgba(45, 80, 95, 0.15);    /* 下辺の水の色（控えめ） */
-}
+		inset 0 1px 0 rgba(150, 200, 215, 0.1),
+		inset 0 -1px 0 rgba(45, 80, 95, 0.15);
 
-/* ガラス上部の細いハイライト */
-.modal-content::before {
-	background: linear-gradient(90deg,
-		transparent 0%,
-		rgba(150, 200, 215, 0.22) 50%,
-		transparent 100%);
+	&::before {
+		background: linear-gradient(90deg,
+			transparent 0%,
+			rgba(150, 200, 215, 0.22) 50%,
+			transparent 100%);
+	}
 }
 
 .modal-header {
 	border-bottom-color: rgba(80, 120, 135, 0.2);
-}
 
-.modal-header h2 {
-	color: #b8ccd4;
+	& h2 {
+		color: #b8ccd4;
+	}
 }
 
 .modal-close {
 	color: #6d828b;
+
+	&:hover {
+		background-color: rgb(169, 73, 73);
+		color: #eef6f8;
+	}
 }
 
-.modal-close:hover {
-	background-color: rgb(169, 73, 73);
-	color: #eef6f8;
-}
-
-/* カレンダー */
 .cal-month-year {
 	color: #c8e6c9;
-}
 
-.cal-month-year:hover {
-	background: rgba(200, 230, 201, 0.05);
+	&:hover {
+		background: rgba(200, 230, 201, 0.05);
+	}
 }
 
 .cal-month-grid {
@@ -655,16 +639,16 @@ input:checked + .slider {
 
 .cal-month-btn {
 	color: #a5d6a7;
-}
 
-.cal-month-btn:hover {
-	background: rgba(200, 230, 201, 0.05);
-	color: #e8f5e9;
-}
+	&:hover {
+		background: rgba(200, 230, 201, 0.05);
+		color: #e8f5e9;
+	}
 
-.cal-month-btn.active {
-	background: #4caf50;
-	color: #fff;
+	&.active {
+		background: #4caf50;
+		color: #fff;
+	}
 }
 
 .cal-weekdays {
@@ -673,29 +657,29 @@ input:checked + .slider {
 
 .cal-day {
 	color: #e0e0e0;
-}
 
-.cal-day:hover {
-	background: #1e2e1e;
-}
+	&:hover {
+		background: #1e2e1e;
+	}
 
-.cal-day.today {
-	border-color: #81c784;
-	color: #81c784;
-}
+	&.today {
+		border-color: #81c784;
+		color: #81c784;
+	}
 
-.cal-day.selected {
-	background: #388e3c !important;
-	border-color: #388e3c;
-	color: #fff;
-}
+	&.selected {
+		background: #388e3c !important;
+		border-color: #388e3c;
+		color: #fff;
+	}
 
-.cal-day.sunday {
-	color: #ef9a9a;
-}
+	&.sunday {
+		color: #ef9a9a;
+	}
 
-.cal-day.saturday {
-	color: #90caf9;
+	&.saturday {
+		color: #90caf9;
+	}
 }
 
 .cal-footer {
@@ -708,84 +692,82 @@ input:checked + .slider {
 
 .cal-year-btn {
 	color: #a5d6a7;
-}
 
-.cal-year-btn:hover {
-	background: rgba(200, 230, 201, 0.05);
-	color: #e8f5e9;
-}
+	&:hover {
+		background: rgba(200, 230, 201, 0.05);
+		color: #e8f5e9;
+	}
 
-.cal-year-btn.active {
-	background: #4caf50;
-	color: #fff;
+	&.active {
+		background: #4caf50;
+		color: #fff;
+	}
 }
 
 .cal-select-title {
 	color: #c8e6c9;
 }
 
-/* テキスト選択ポップアップ */
 #text-selection-popup {
 	background: #1e2e1e;
 	border-color: #2e4a2e;
+
+	& button {
+		color: #e8f5e9;
+
+		&:hover {
+			background: #388e3c;
+		}
+	}
 }
 
-#text-selection-popup button {
-	color: #e8f5e9;
-}
-
-#text-selection-popup button:hover {
-	background: #388e3c;
-}
-
-/* メモポップアップ */
 #edit-memo-popup {
 	background: #2a2e1e;
 	border-color: #8a9a3e;
 	color: #e0e0e0;
 }
 
-/* 画像オーバーレイ（ズーム表示） */
 .img-overlay {
 	background: rgba(0, 0, 0, 0.85);
+
+	& small {
+		background: rgba(0, 0, 0, 0.5);
+		color: #c8e6c9;
+	}
 }
 
-.img-overlay small {
-	background: rgba(0, 0, 0, 0.5);
-	color: #c8e6c9;
-}
-
-/* その他補足 */
 .credit-user {
 	border-color: #3a5a3e;
 }
 
 .a-license {
 	color: #a5d6a7;
+
+	&:hover {
+		color: #c8e6c9;
+	}
 }
 
-.a-license:hover {
-	color: #c8e6c9;
-}
+.tile.flex {
+	& .thumbnail {
+		background: #1a221e;
+	}
 
-.tile.flex .thumbnail {
-	background: #1a221e;
-}
+	& .info h3 {
+		color: #ffffff;
+	}
 
-.tile.flex .info h3 {
-	color: #ffffff;
-}
+	& .icon-info {
+		color: #a0b8a4;
 
-.tile.flex .icon-info {
-	color: #a0b8a4;
-}
+		& .ti {
+			color: #66bb6a;
+		}
 
-.tile.flex .icon-info .ti {
-	color: #66bb6a;
-}
-
-.tile.flex .icon-info span {
-	color: #e0e0e0;
+		& span {
+			color: #e0e0e0;
+		}
+	}
 }
 
 .image-preview-grid img {
@@ -805,24 +787,24 @@ input:checked + .slider {
 
 .history-tab {
 	color: #e0e0e0;
-}
 
-.history-tab:hover {
-	background: #1a2a1e;
-}
+	&:hover {
+		background: #1a2a1e;
+	}
 
-.history-tab.active {
-	background: #388e3c;
-	color: #fff;
-	box-shadow: 0 2px 8px rgba(56, 142, 60, 0.3);
-}
+	& time {
+		color: #a0b8a4;
+	}
 
-.history-tab time {
-	color: #a0b8a4;
-}
+	&.active {
+		background: #388e3c;
+		color: #fff;
+		box-shadow: 0 2px 8px rgba(56, 142, 60, 0.3);
 
-.history-tab.active time {
-	color: #c8e6c9;
+		& time {
+			color: #c8e6c9;
+		}
+	}
 }
 
 .history-content {
@@ -849,32 +831,32 @@ input:checked + .slider {
 
 .account-nav-item {
 	color: #e0e0e0;
-}
 
-.account-nav-item .ti {
-	color: #81c784;
-}
+	& .ti {
+		color: #81c784;
+	}
 
-.account-nav-item:hover {
-	background: #1a2a1e;
-}
+	&:hover {
+		background: #1a2a1e;
+	}
 
-.account-nav-item.active {
-	background: #388e3c;
-	color: #fff;
-	box-shadow: 0 2px 8px rgba(56, 142, 60, 0.3);
-}
+	&.active {
+		background: #388e3c;
+		color: #fff;
+		box-shadow: 0 2px 8px rgba(56, 142, 60, 0.3);
 
-.account-nav-item.active .ti {
-	color: #fff;
+		& .ti {
+			color: #fff;
+		}
+	}
+
+	&.external {
+		color: #81c784;
+	}
 }
 
 .account-sidebar-divider {
 	border-top-color: #2a3a2e;
-}
-
-.account-nav-item.external {
-	color: #81c784;
 }
 
 .account-panel {
@@ -887,27 +869,28 @@ input:checked + .slider {
 	color: #81c784;
 }
 
-/* アカウントサイドメニューの折りたたみ（スマホ） */
 .account-menu-toggle-label {
 	color: #e0e0e0;
-}
-.account-menu-toggle-label .account-menu-chev {
-	color: #81c784;
+
+	& .account-menu-chev {
+		color: #81c784;
+	}
 }
 .account-menu-toggle:checked ~ .account-menu-toggle-label { background: #1a2a1e; }
 
-/* 通知一覧（ダーク） */
 .notification-item {
 	background: #121a16;
 	border-color: #2a3a2e;
 	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
-}
-.notification-item:hover {
-	background: #17231c;
-	box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
-}
-.notification-item.unread {
-	border-left-color: #2ea76b;
+
+	&:hover {
+		background: #17231c;
+		box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+	}
+
+	&.unread {
+		border-left-color: #2ea76b;
+	}
 }
 .notification-icon {
 	background: #1c3326;
@@ -923,13 +906,12 @@ input:checked + .slider {
 	color: #7c8880;
 }
 
-/* ヘッダー通知ポップオーバー（ダーク） */
 .notification-popover-footer {
 	border-top-color: #2a3a2e;
-}
 
-.notification-popover-footer a {
-	color: #81c784;
+	& a {
+		color: #81c784;
+	}
 }
 
 .notification-loading {
@@ -945,20 +927,22 @@ input:checked + .slider {
 	border-color: #1e2a20;
 }
 
-.diff-line.add {
-	color: #a5d6a7;
-}
+.diff-line {
+	&.add {
+		color: #a5d6a7;
+	}
 
-.diff-line.remove {
-	color: #ef9a9a;
-}
+	&.remove {
+		color: #ef9a9a;
+	}
 
-.diff-line.same {
-	color: #5a6a5e;
-}
+	&.same {
+		color: #5a6a5e;
+	}
 
-.diff-line.info {
-	color: #a0b8a4;
+	&.info {
+		color: #a0b8a4;
+	}
 }
 
 /* 編集者アバター */
@@ -971,14 +955,14 @@ input:checked + .slider {
 	background: #2a2a1a;
 	border-color: #6a5a2a;
 	border-left-color: #f9ab00;
-}
 
-.conflict-item a {
-	color: #7eb8ff;
-}
+	& a {
+		color: #7eb8ff;
+	}
 
-.conflict-item small {
-	color: #a0b8a4;
+	& small {
+		color: #a0b8a4;
+	}
 }
 
 /* セキュリティ画面 */
@@ -989,69 +973,72 @@ input:checked + .slider {
 .visibility-option {
 	background: #0f1712;
 	border-color: #2a3a2e;
-}
 
-.visibility-option:hover {
-	border-color: #66bb6a;
-	background: #1a2a1e;
-}
+	&:hover {
+		border-color: #66bb6a;
+		background: #1a2a1e;
+	}
 
-.visibility-option:has(input:checked) {
-	border-color: #66bb6a;
-	background: #1e3a1e;
-	box-shadow: 0 0 0 2px rgba(102, 187, 106, 0.15);
+	&:has(input:checked) {
+		border-color: #66bb6a;
+		background: #1e3a1e;
+		box-shadow: 0 0 0 2px rgba(102, 187, 106, 0.15);
+	}
+
+	&.all {
+		&:hover {
+			border-color: #ef9a9a;
+			background: #2a1a1a;
+		}
+
+		&:has(input:checked) {
+			border-color: #ef9a9a;
+			background: #3a1e1e;
+			box-shadow: 0 0 0 2px rgba(239, 154, 154, 0.15);
+		}
+
+		& .visibility-title .ti {
+			color: #ef9a9a;
+		}
+	}
 }
 
 .visibility-title {
 	color: #e0e0e0;
-}
 
-.visibility-title .ti {
-	color: #81c784;
+	& .ti {
+		color: #81c784;
+	}
 }
 
 .visibility-desc {
 	color: #a0b8a4;
 }
 
-.visibility-option.all:hover {
-	border-color: #ef9a9a;
-	background: #2a1a1a;
-}
-
-.visibility-option.all:has(input:checked) {
-	border-color: #ef9a9a;
-	background: #3a1e1e;
-	box-shadow: 0 0 0 2px rgba(239, 154, 154, 0.15);
-}
-
-.visibility-option.all .visibility-title .ti {
-	color: #ef9a9a;
-}
-
-/* 検索フィルター（複数選択） */
 .filter-check-grid {
 	background: #0f1712;
 	border-color: #2a3a2e;
 }
 
-.filter-check:hover {
-	background: #1a2a1e;
-}
+.filter-check {
+	&:hover {
+		background: #1a2a1e;
+	}
 
-.filter-check input[type="checkbox"] {
-	background: #0f1712;
-	border-color: #3a5a3e;
-}
+	& input[type="checkbox"] {
+		background: #0f1712;
+		border-color: #3a5a3e;
 
-.filter-check input[type="checkbox"]:hover {
-	border-color: #66bb6a;
-}
+		&:hover {
+			border-color: #66bb6a;
+		}
 
-.filter-check input[type="checkbox"]:checked {
-	background: #388e3c;
-	border-color: #66bb6a;
-	box-shadow: 0 0 0 2px rgba(102, 187, 106, 0.2);
+		&:checked {
+			background: #388e3c;
+			border-color: #66bb6a;
+			box-shadow: 0 0 0 2px rgba(102, 187, 106, 0.2);
+		}
+	}
 }
 
 .filter-check-group {
@@ -1059,7 +1046,6 @@ input:checked + .slider {
 	border-bottom-color: #2a3a2e;
 }
 
-/* 放送マップ 絞り込みフィルター */
 .map-filter-count {
 	color: #81c784;
 }
@@ -1069,23 +1055,22 @@ input:checked + .slider {
 	border-color: #2a3a2e;
 }
 
-/* 検索モード切替 */
 .search-mode-tabs {
 	border-bottom-color: #2a3a2e;
 }
 
 .search-mode-tab {
 	color: #a0b8a4;
-}
 
-.search-mode-tab:hover {
-	color: #a5d6a7;
-	background: rgba(165, 214, 167, 0.1);
-}
+	&:hover {
+		color: #a5d6a7;
+		background: rgba(165, 214, 167, 0.1);
+	}
 
-.search-mode-tab.active {
-	color: #a5d6a7;
-	border-bottom-color: #a5d6a7;
+	&.active {
+		color: #a5d6a7;
+		border-bottom-color: #a5d6a7;
+	}
 }
 
 .user-search-desc {
@@ -1100,7 +1085,6 @@ input:checked + .slider {
 	background: #1a221e;
 }
 
-/* 認証画面（リキッドデザイン） */
 .auth-wrap {
 	background: linear-gradient(120deg,
 		#14281a 0%,
@@ -1119,25 +1103,27 @@ input:checked + .slider {
 	box-shadow: 0 10px 40px rgba(0, 0, 0, .45);
 }
 
-.auth-card-head > .ti {
-	color: #81c784;
-}
+.auth-card-head {
+	& > .ti {
+		color: #81c784;
+	}
 
-.auth-card-head h2 {
-	color: #c8e6c9;
-}
+	& h2 {
+		color: #c8e6c9;
+	}
 
-.auth-card-head p {
-	color: #a0b8a4;
+	& p {
+		color: #a0b8a4;
+	}
 }
 
 /* 現地調査 送信プログレスバー */
 .upload-progress-label {
 	color: #e0e0e0;
-}
 
-.upload-progress-label .ti {
-	color: #81c784;
+	& .ti {
+		color: #81c784;
+	}
 }
 
 .progress-bar {
@@ -1159,10 +1145,10 @@ input:checked + .slider {
 	border-bottom-color: #66bb6a;
 	background: none;
 	color: #e0e0e0;
-}
 
-.api-docs-sidebar-title .ti {
-	color: #81c784;
+	& .ti {
+		color: #81c784;
+	}
 }
 
 .api-docs-group {
@@ -1172,19 +1158,19 @@ input:checked + .slider {
 
 .api-docs-link {
 	color: #cfd8cf;
-}
 
-.api-docs-link:hover {
-	background: #1a2a1e;
-}
+	&:hover {
+		background: #1a2a1e;
+	}
 
-.api-docs-link.active {
-	background: #1e3524;
-	color: #a5d6a7;
-}
+	&.active {
+		background: #1e3524;
+		color: #a5d6a7;
 
-.api-docs-link.active .api-docs-path small {
-	color: #a5d6a7;
+		& .api-docs-path small {
+			color: #a5d6a7;
+		}
+	}
 }
 
 .api-docs-path small {
@@ -1202,9 +1188,11 @@ input:checked + .slider {
 	color: #c8e6c9;
 }
 
-.api-param-table th,
-.api-param-table td {
-	border-color: #2a3a2e;
+.api-param-table {
+	& th,
+	& td {
+		border-color: #2a3a2e;
+	}
 }
 
 /* アカウントの利点ページ */
@@ -1213,32 +1201,34 @@ input:checked + .slider {
 	border-color: #2a3a2e;
 }
 
-.benefit-body h3 {
-	color: #c8e6c9;
+.benefit-body {
+	& h3 {
+		color: #c8e6c9;
+	}
+
+	& p {
+		color: #a0b8a4;
+	}
+
+	& small {
+		color: #8ba592;
+	}
 }
 
-.benefit-body p {
-	color: #a0b8a4;
-}
+.api-param-table {
+	& th {
+		background: #16211a;
+	}
 
-.benefit-body small {
-	color: #8ba592;
-}
-
-.api-param-table th {
-	background: #16211a;
-}
-
-.api-param-table td {
-	color: #d0d8d0;
+	& td {
+		color: #d0d8d0;
+	}
 }
 
 .api-code {
 	background: #060a08;
 	color: #9ccc9e;
 }
-
-/* ---------- 資料（/docs） ---------- */
 
 .docs-index,
 .docs-detail {
@@ -1253,21 +1243,23 @@ input:checked + .slider {
 
 .docs-badge-draft { background: rgba(255, 152, 0, .22); color: #ffb74d; }
 .docs-draft-note { color: #ffb74d; }
-.docs-body .text-red { color: #ef5350; }
-.docs-body .text-orange { color: #ffa726; }
-.docs-body .text-green { color: #81c784; }
-.docs-body .text-cyan { color: #4dd0e1; }
-.docs-body .text-blue { color: #64b5f6; }
-.docs-body .text-gray { color: #9e9e9e; }
-.docs-body .text-purple { color: #ce93d8; }
-
-/* ============ ユーザーカード ============ */
+.docs-body {
+	& .text-red { color: #ef5350; }
+	& .text-orange { color: #ffa726; }
+	& .text-green { color: #81c784; }
+	& .text-cyan { color: #4dd0e1; }
+	& .text-blue { color: #64b5f6; }
+	& .text-gray { color: #9e9e9e; }
+	& .text-purple { color: #ce93d8; }
+}
 
 .user-card-popup {
 	background: #12221a;
 	border-color: #2a3a2e;
 	color: #e0e0e0;
 	box-shadow: 0 12px 32px rgba(0,0,0,.55);
+
+	& hr { border-top-color: #2a3a2e; }
 }
 
 .user-card-meta,
@@ -1276,17 +1268,18 @@ input:checked + .slider {
 .user-card-muted,
 .user-card-empty { color: #9db5a3; }
 
-.user-card-cell { background: rgba(255,255,255,.09); }
-.user-card-cell[data-level="1"] { background: #0e4429; }
-.user-card-cell[data-level="2"] { background: #006d32; }
-.user-card-cell[data-level="3"] { background: #26a641; }
-.user-card-cell[data-level="4"] { background: #39d353; }
-.user-card-cell.is-empty { background: transparent; }
+.user-card-cell {
+	background: rgba(255,255,255,.09);
 
-.user-card-popup hr { border-top-color: #2a3a2e; }
+	&[data-level="1"] { background: #0e4429; }
+	&[data-level="2"] { background: #006d32; }
+	&[data-level="3"] { background: #26a641; }
+	&[data-level="4"] { background: #39d353; }
+	&.is-empty { background: transparent; }
+}
+
 .user-card-more { color: #81c784; }
 
-/* 放送マップ エリア別範囲の凡例（ダーク） */
 .map-area-legend {
 	background: rgba(14,26,20,.92);
 	border-color: #2a3a2e;
@@ -1297,26 +1290,28 @@ input:checked + .slider {
 	border-color: rgba(255,255,255,.35);
 }
 
-/* 丸型のお気に入りボタン（ダーク） */
 .favorite-btn {
 	background: #1a221e;
 	border-color: #6b7f6e;
 	color: #ffd700;
+
+	&.is-fav {
+		background: #ffd700;
+		border-color: #eab308;
+		color: #1f2937;
+	}
 }
 
-.favorite-btn.is-fav {
-	background: #ffd700;
-	border-color: #eab308;
-	color: #1f2937;
-}
-
-/* アカウント / 設定ポップオーバー（ダーク） */
 .menu-popover {
 	background: rgba(10, 20, 15, 0.25);
 	backdrop-filter: blur(25px);
 	border-color: #2a3a2e;
 	color: #e0e0e0;
 	box-shadow: 0 12px 32px rgba(0, 0, 0, .6);
+
+	& hr {
+		border-top-color: #2a3a2e;
+	}
 }
 
 .menu-popover-head {
@@ -1325,18 +1320,13 @@ input:checked + .slider {
 
 .menu-popover-close {
 	color: #cbcaca;
+
+	&:hover {
+		background-color: #c62828;
+		color: #fff;
+	}
 }
 
-.menu-popover-close:hover {
-	background-color: #c62828;
-	color: #fff;
-}
-
-.menu-popover hr {
-	border-top-color: #2a3a2e;
-}
-
-/* アカウントメニューのカスタマイズ（ダーク） */
 .account-menu-editbar-title {
 	color: #cbd5e1;
 }
@@ -1345,13 +1335,13 @@ input:checked + .slider {
 	background: #111c17;
 	border-color: #2a3a2e;
 	color: #a5d6a7;
-}
 
-.account-menu-edit-btn:hover,
-.account-menu-edit-btn:focus-visible {
-	background: #1a73e8;
-	border-color: #1a73e8;
-	color: #fff;
+	&:hover,
+	&:focus-visible {
+		background: #1a73e8;
+		border-color: #1a73e8;
+		color: #fff;
+	}
 }
 
 .account-menu-edit-hint {
@@ -1373,12 +1363,12 @@ input:checked + .slider {
 	background: #111c17;
 	border-color: #2a3a2e;
 	color: #a5d6a7;
-}
 
-.account-menu-tool:hover:not(:disabled) {
-	background: #10233a;
-	border-color: #3b82f6;
-	color: #93c5fd;
+	&:hover:not(:disabled) {
+		background: #10233a;
+		border-color: #3b82f6;
+		color: #93c5fd;
+	}
 }
 
 .account-menu-tool-danger:hover:not(:disabled) {
@@ -1404,34 +1394,35 @@ input:checked + .slider {
 	background: #1a221e;
 	border-color: #6b7f6e;
 	color: #ffd700;
-}
-.favorite-btn:hover {
-	background: #223027;
-	border-color: #8fa594;
-}
-.favorite-btn:active {
-	background: #0f1712;
+
+	&:hover {
+		background: #223027;
+		border-color: #8fa594;
+	}
+	&:active {
+		background: #0f1712;
+	}
+
+	&.is-fav {
+		background: #ffd700;
+		border-color: #eab308;
+		color: #1f2937;
+
+		&:hover {
+			background: #ffdf33;
+			border-color: #f0c800;
+		}
+		&:active {
+			background: #f0c800;
+		}
+	}
+
+	&:disabled {
+		opacity: .55;
+		cursor: wait;
+	}
 }
 
-.favorite-btn.is-fav {
-	background: #ffd700;
-	border-color: #eab308;
-	color: #1f2937;
-}
-.favorite-btn.is-fav:hover {
-	background: #ffdf33;
-	border-color: #f0c800;
-}
-.favorite-btn.is-fav:active {
-	background: #f0c800;
-}
-
-.favorite-btn:disabled {
-	opacity: .55;
-	cursor: wait;
-}
-
-/* 資料編集ページ（/account/docs）（ダーク） */
 .docs-editor-card,
 .docs-editor-image {
 	background: #12221a;
@@ -1456,11 +1447,6 @@ input:checked + .slider {
 	border-color: #2a3a2e;
 }
 
-
-/* ============================================================
-   ログイン中のトップ（/）ダークモード
-   ============================================================ */
-
 .member-top-sidebar,
 .member-top-search,
 .member-section {
@@ -1475,16 +1461,16 @@ input:checked + .slider {
 
 .member-top-nav-item {
 	color: #d6e6da;
-}
 
-.member-top-nav-item:hover {
-	background: #1a2a1e;
-	color: #8fd8f4;
-}
+	&:hover {
+		background: #1a2a1e;
+		color: #8fd8f4;
+	}
 
-.member-top-nav-item.is-active {
-	background: #16303a;
-	color: #8fd8f4;
+	&.is-active {
+		background: #16303a;
+		color: #8fd8f4;
+	}
 }
 
 .member-section > h2 {
@@ -1508,14 +1494,14 @@ input:checked + .slider {
 .member-feed-item {
 	background: #121a16;
 	color: #e0e0e0;
-}
 
-.member-feed-item + .member-feed-item {
-	border-top-color: #2a3a2e;
-}
+	& + .member-feed-item {
+		border-top-color: #2a3a2e;
+	}
 
-.member-feed-item:hover {
-	background: #1a2a1e;
+	&:hover {
+		background: #1a2a1e;
+	}
 }
 
 .member-feed-title {
@@ -1537,11 +1523,11 @@ input:checked + .slider {
 
 .member-feed-thumb {
 	background: #1a2a1e;
-}
 
-.member-feed-thumb.numbering {
-	background: #0f1a13;
-	border-color: #2a3a2e;
+	&.numbering {
+		background: #0f1a13;
+		border-color: #2a3a2e;
+	}
 }
 
 .member-popular-card {
@@ -1549,11 +1535,11 @@ input:checked + .slider {
 	border-color: #2a3a2e;
 	color: #e0e0e0;
 	box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
-}
 
-.member-popular-card:hover {
-	background: #1a2a1e;
-	box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+	&:hover {
+		background: #1a2a1e;
+		box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+	}
 }
 
 .member-popular-name {
@@ -1565,8 +1551,6 @@ input:checked + .slider {
 	color: #9db5a3;
 }
 
-
-/* ログイン中トップ: 現地調査カード・お知らせ詳細（ダーク） */
 .member-survey-card {
 	background: #121a16;
 	border-color: #2a3a2e;
@@ -1590,14 +1574,14 @@ input:checked + .slider {
 
 .member-survey-scroll {
 	scrollbar-color: #4a6b78 #1a2a1e;
-}
 
-.member-survey-scroll::-webkit-scrollbar-track {
-	background: #1a2a1e;
-}
+	&::-webkit-scrollbar-track {
+		background: #1a2a1e;
+	}
 
-.member-survey-scroll::-webkit-scrollbar-thumb {
-	background: #4a6b78;
+	&::-webkit-scrollbar-thumb {
+		background: #4a6b78;
+	}
 }
 
 .notice-detail {
@@ -1610,8 +1594,6 @@ input:checked + .slider {
 	color: #9db5a3;
 }
 
-
-/* 設定: キャッシュ管理モーダル（ダーク） */
 .cache-manager-summary,
 .cache-manager-empty,
 .cache-manager-note {
@@ -1641,11 +1623,6 @@ input:checked + .slider {
 	color: #ff8a80;
 }
 
-/* ============================================================
-   ユーザープロフィール（/user/{user_id}）ダークモード
-   既存ダークトーン: 背景 #121a16 / 境界 #2a3a2e / 文字 #d6e6da
-   ============================================================ */
-
 .user-profile-card {
 	background: #121a16;
 	border-color: #2a3a2e;
@@ -1669,17 +1646,18 @@ input:checked + .slider {
 	color: #e0e0e0;
 }
 
-.user-follow-stat-btn:hover,
-.user-follow-stat-btn:focus-visible {
-	color: #81c784;
-	border-bottom-color: #81c784;
+.user-follow-stat-btn {
+	&:hover,
+	&:focus-visible {
+		color: #81c784;
+		border-bottom-color: #81c784;
+	}
+
+	& strong {
+		color: #e0e0e0;
+	}
 }
 
-.user-follow-stat-btn strong {
-	color: #e0e0e0;
-}
-
-/* フォロー / フォロワー一覧モーダル（ダーク） */
 .follow-list-summary,
 .follow-list-loading {
 	color: #9db5a3;
@@ -1709,20 +1687,20 @@ a.follow-list-item:hover {
 	background: rgba(102, 187, 106, .16);
 	color: #a5d6a7 !important;
 	border-color: #3a5a3e;
-}
 
-.user-follow-btn[data-following="1"]:hover {
-	background: rgba(102, 187, 106, .26);
+	&:hover {
+		background: rgba(102, 187, 106, .26);
+	}
 }
 
 .user-report-btn {
 	background: rgba(198, 40, 40, .16);
 	color: #ff8a80 !important;
 	border-color: rgba(198, 40, 40, .4);
-}
 
-.user-report-btn:hover {
-	background: rgba(198, 40, 40, .28);
+	&:hover {
+		background: rgba(198, 40, 40, .28);
+	}
 }
 
 .user-links,
@@ -1737,11 +1715,11 @@ a.follow-list-item:hover {
 .user-link {
 	color: #d6e6da;
 	border-color: #2a3a2e;
-}
 
-.user-link:hover {
-	background: #1a2a1e;
-	border-color: #3a5a3e;
+	&:hover {
+		background: #1a2a1e;
+		border-color: #3a5a3e;
+	}
 }
 
 .user-link-host {
@@ -1763,15 +1741,15 @@ a.follow-list-item:hover {
 
 .user-tab {
 	color: #9db5a3;
-}
 
-.user-tab:hover {
-	color: #81c784;
-}
+	&:hover {
+		color: #81c784;
+	}
 
-.user-tab.is-active {
-	color: #81c784;
-	border-bottom-color: #81c784;
+	&.is-active {
+		color: #81c784;
+		border-bottom-color: #81c784;
+	}
 }
 
 .user-tab-panels {
@@ -1782,12 +1760,12 @@ a.follow-list-item:hover {
 
 .user-sort {
 	color: #a0b8a4;
-}
 
-.user-sort .input {
-	background-color: #0f1712;
-	color: #e0e0e0;
-	border-color: #203122;
+	& .input {
+		background-color: #0f1712;
+		color: #e0e0e0;
+		border-color: #203122;
+	}
 }
 
 .user-check-list {
@@ -1797,22 +1775,24 @@ a.follow-list-item:hover {
 .user-check-item {
 	background: #121a16;
 	color: #d6e6da;
-}
 
-.user-check-item + .user-check-item {
-	border-top-color: #2a3a2e;
+	& + .user-check-item {
+		border-top-color: #2a3a2e;
+	}
 }
 
 a.user-check-item:hover {
 	background: #1a2a1e;
 }
 
-.user-check-main h3 {
-	color: #f0fff1;
-}
+.user-check-main {
+	& h3 {
+		color: #f0fff1;
+	}
 
-.user-check-main p {
-	color: #9db5a3;
+	& p {
+		color: #9db5a3;
+	}
 }
 
 .user-check-count {
@@ -1823,19 +1803,21 @@ a.user-check-item:hover {
 	color: #8aa091;
 }
 
-.user-contribution-modal .contrib-summary .contrib-survey {
-	background: #1e3a1e;
-	color: #c8e6c9;
-}
+.user-contribution-modal .contrib-summary {
+	& .contrib-survey {
+		background: #1e3a1e;
+		color: #c8e6c9;
+	}
 
-.user-contribution-modal .contrib-summary .contrib-check {
-	background: #1e3a4a;
-	color: #b3e5fc;
-}
+	& .contrib-check {
+		background: #1e3a4a;
+		color: #b3e5fc;
+	}
 
-.user-contribution-modal .contrib-summary .contrib-comment {
-	background: #4a3a1e;
-	color: #ffe0b2;
+	& .contrib-comment {
+		background: #4a3a1e;
+		color: #ffe0b2;
+	}
 }
 
 .user-report-lead {
