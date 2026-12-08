@@ -183,7 +183,15 @@ function openMenuPopover(anchor, title, body) {
 	popover.className = "menu-popover";
 	popover.setAttribute("role", "dialog");
 	popover.setAttribute("aria-label", title);
-	popover.innerHTML = /* html */ `<div class="menu-popover-head"><span>${escHtml(title)}</span><button type="button" class="menu-popover-close" aria-label="閉じる">${tiIcon("x")}</button></div><div class="menu-popover-body">${body}</div>`;
+	popover.innerHTML = /* html */ `
+		<div class="menu-popover-head">
+			<span>${escHtml(title)}</span>
+			<button type="button" class="menu-popover-close" aria-label="閉じる">
+				${tiIcon("x")}
+			</button>
+		</div>
+		<div class="menu-popover-body">${body}</div>
+	`;
 	document.body.appendChild(popover);
 	activeMenuPopover = popover;
 	activeMenuAnchor = anchor;
@@ -694,9 +702,17 @@ function accountMenuCatalogItem(state, id) {
 
 function accountMenuHomeTileHtml(state) {
 	if (state.editMode) {
-		return /* html */ `<div class="tile account-menu-fixed"><h3>${tiIcon("user")} アカウントホームへ <span class="account-menu-lock" title="このボタンは固定です">${tiIcon("lock")}</span></h3></div>`;
+		return /* html */ `
+			<div class="tile account-menu-fixed">
+				<h3>${tiIcon("user")} アカウントホームへ <span class="account-menu-lock" title="このボタンは固定です">${tiIcon("lock")}</span></h3>
+			</div>
+		`;
 	}
-	return /* html */ `<a href="${escHtml(base)}/account" class="tile account-menu-fixed"><h3>${tiIcon("user")} アカウントホームへ</h3></a>`;
+	return /* html */ `
+		<a href="${escHtml(base)}/account" class="tile account-menu-fixed">
+			<h3>${tiIcon("user")} アカウントホームへ</h3>
+		</a>
+	`;
 }
 
 function accountMenuNormalTileHtml(item) {
@@ -952,7 +968,13 @@ async function openAccountMenu(anchor) {
 		});
 
 		if (response.status === 401 || response.status === 403 || json.code === -1) {
-			openMenuPopover(anchor, "アカウントメニュー", /* html */ `<div style="text-align:center;"><p>${tiIcon("alert-circle", "text-orange")} アカウントにログインしていません。</p><a href="/account/login" class="btn blue">${tiIcon("login")} ログイン</a><br><a href="/account/signup" class="btn outline blue" style="margin-top:8px;">${tiIcon("user-plus")} 新規登録</a></div>`);
+			openMenuPopover(anchor, "アカウントメニュー", /* html */ `
+				<div style="text-align:center;">
+					<p>${tiIcon("alert-circle", "text-orange")} アカウントにログインしていません。</p>
+					<a href="/account/login" class="btn blue">${tiIcon("login")} ログイン</a><br>
+					<a href="/account/signup" class="btn outline blue" style="margin-top:8px;">${tiIcon("user-plus")} 新規登録</a>
+				</div>
+			`);
 			return;
 		}
 
@@ -2136,7 +2158,11 @@ function buildOperatorFilterChecks(filters) {
 		const value = element.value;
 		if (!value) return;
 		const text = (element.textContent ?? "").trim();
-		html += /* html */ `<label class="filter-check"><input type="checkbox" value="${escHtml(value)}" ${filters.operator.includes(value) ? "checked" : ""}> ${escHtml(text)}</label>`;
+		html += /* html */ `
+			<label class="filter-check">
+				<input type="checkbox" value="${escHtml(value)}" ${filters.operator.includes(value) ? "checked" : ""}> ${escHtml(text)}
+			</label>
+		`;
 	});
 	return html;
 }
@@ -2788,7 +2814,12 @@ function initNotificationBell() {
 function parseColorTags(text) {
 	return escHtml(text).replace(/\[color=(#[0-9a-fA-F]{6}|[a-z]+)\](.*?)\[\/color\]/g, (_, color, content) => {
 		if (String(color).toLowerCase() === "orange") {
-			return /* html */ `<span style="position:relative;display:inline-block;"><span style="color:red;">${content}</span><span style="color:darkgreen;position:absolute;left:0;top:0;mix-blend-mode: screen">${content}</span></span>`;
+			return /* html */ `
+				<span style="position:relative;display:inline-block;">
+					<span style="color:red;">${content}</span>
+					<span style="color:darkgreen;position:absolute;left:0;top:0;mix-blend-mode: screen">${content}</span>
+				</span>
+			`;
 		}
 		return /* html */ `<span style="color:${color}">${content}</span>`;
 	});
