@@ -25,11 +25,11 @@ declare(strict_types=1);
 					<h3><?= ti_icon("brand-twitter") ?> Twitter</h3>
 					<p><strong>公式アカウント</strong>です。</p>
 				</a>
-				<a href="<?= e($base."/app/mobile/") ?>" target="_blank" rel="noopener noreferrer" class="tile">
+				<a href="https://mobile.highwayradio.f5.si/" target="_blank" rel="noopener noreferrer" class="tile">
 					<h3><?= ti_icon("map-2") ?> ハイウェイラジオ 受信マップ</h3>
 					<p>スマホ向けPWA。GPS計測・現在地周辺の受信区間・オフライン対応</p>
 				</a>
-				<a href="<?= e("https://status.highwayradio.f5.si/") ?>" target="_blank" rel="noopener noreferrer" class="tile">
+				<a href="https://status.highwayradio.f5.si/" target="_blank" rel="noopener noreferrer" class="tile">
 					<h3><?= ti_icon("chart-line") ?> ステータスページ</h3>
 					<p>サイトや画像サーバーなどのステータスを確認</p>
 				</a>

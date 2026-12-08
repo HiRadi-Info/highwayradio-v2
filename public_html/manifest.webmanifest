@@ -1,7 +1,7 @@
 {
 	"name": "ハイウェイラジオ 情報まとめ",
-	"short_name": "ハイラジ情まとめ",
-	"description": "日本全国の高速道路で放送されているハイウェイラジオの情報まとめサイト",
+	"short_name": "ハイラジまとめ",
+	"description": "日本全国の高速道路で放送されている「ハイウェイラジオ」の情報をまとめているサイトです。",
 	"display": "standalone",
 	"display_override": ["tabbed"],
 	"tab_strip": {
