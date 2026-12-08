@@ -53,7 +53,7 @@ body {
 	position: fixed;
 	inset: 0;
 	z-index: 9998;
-	background: rgba(255,255,255,0.5);
+	background: rgb(255 255 255 / 0.5);
 	-webkit-backdrop-filter: blur(6px);
 	backdrop-filter: blur(6px);
 	opacity: 1;
@@ -74,7 +74,7 @@ body {
 	cursor: pointer;
 	z-index: 999;
 	transition: background-color 0.3s, opacity 0.3s, transform 0.3s;
-	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+	box-shadow: 0 4px 12px rgb(0 0 0 / 0.2);
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -110,7 +110,7 @@ body {
 	top: 50%;
 	left: 50%;
 	transform: translate(-50%, -50%);
-	background: rgba(0,0,0,0.15);
+	background: rgb(0 0 0 / 0.15);
 	color: white;
 	padding: 12px 16px;
 	border-radius: 15px;
@@ -137,7 +137,7 @@ pre,
 header {
 	background: #006432;
 	color: #fff;
-	box-shadow: 0 2px 8px rgba(0, 0, 0, .2);
+	box-shadow: 0 2px 8px rgb(0 0 0 / .2);
 	position: sticky;
 	top: 0;
 	z-index: 1001;
@@ -237,7 +237,7 @@ a.footer-link-license {
 	color: #ccc;
 }
 
-/* ========== ハンバーガーボタン ========== */
+/* ハンバーガーボタン */
 .hamburger {
 	display: none;
 	flex-direction: column;
@@ -287,7 +287,7 @@ a.footer-link-license {
 	margin: 0;
 	display: flex;
 	justify-content: flex-start;
-	border-top: 1px solid rgba(255, 255, 255, .2);
+	border-top: 1px solid rgb(255 255 255 / .2);
 	overflow: auto;
 	-webkit-overflow-scrolling: touch;
 
@@ -312,12 +312,12 @@ a.footer-link-license {
 		background-color: transparent;
 
 		&:hover {
-			background: rgba(255, 255, 255, .075);
+			background: rgb(255 255 255 / .075);
 		}
 	}
 
 	& a.active {
-		background: rgba(255, 255, 255, .15);
+		background: rgb(255 255 255 / .15);
 	}
 
 	/* 通知ベル */
@@ -340,7 +340,7 @@ a.footer-link-license {
 	border-radius: 8px;
 	padding: 0 4px;
 	text-align: center;
-	box-shadow: 0 1px 4px rgba(0, 0, 0, .4);
+	box-shadow: 0 1px 4px rgb(0 0 0 / .4);
 }
 
 blockquote {
@@ -348,7 +348,7 @@ blockquote {
 	margin: 10px auto;
 	padding: 12px 16px;
 	border-radius: 0 15px 15px 0;
-	box-shadow: 0px 5px 5px -4px rgba(0, 0, 0, .25);
+	box-shadow: 0px 5px 5px -4px rgb(0 0 0 / .25);
 	border-left: 3px solid #237447;
 }
 
@@ -401,7 +401,7 @@ blockquote {
 		width: min(80vw, 320px);
 		padding: 50px 9px 9px;
 		box-sizing: border-box;
-		background: rgba(0, 80, 50, 0.95);
+		background: rgb(0 80 50 / 0.95);
 		-webkit-backdrop-filter: blur(10px);
 		backdrop-filter: blur(10px);
 		transform: translateX(100%);
@@ -409,7 +409,7 @@ blockquote {
 		overflow-y: auto;
 		-webkit-overflow-scrolling: touch;
 		z-index: 999;
-		box-shadow: -2px 0 16px rgba(0, 0, 0, .35);
+		box-shadow: -2px 0 16px rgb(0 0 0 / .35);
 		margin-top: 0;
 
 		&.open {
@@ -438,7 +438,7 @@ blockquote {
 			border-radius: 15px;
 			font-size: 0.94rem;
 			text-align: left;
-			border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+			border: 1px solid rgb(255 255 255 / 0.1);
 			box-sizing: border-box;
 		}
 	}
@@ -534,7 +534,7 @@ img[data-img="click-large"] {
 .img-overlay {
 	position: fixed;
 	inset: 0;
-	background: rgba(0, 0, 0, .7);
+	background: rgb(0 0 0 / .7);
 	display: flex;
 	flex-direction: column;
 	justify-content: center;
@@ -568,7 +568,7 @@ img[data-img="click-large"] {
 		color: #fff;
 		font-size: 14px;
 		opacity: .8;
-		background: rgba(0, 0, 0, .3);
+		background: rgb(0 0 0 / .3);
 		padding: 4px 8px;
 		border-radius: 4px;
 		user-select: text;
@@ -584,7 +584,7 @@ img[data-img="click-large"] {
 		bottom: 80px;
 		left: 50%;
 		transform: translateX(-50%);
-		color: rgba(255, 255, 255, 0.5);
+		color: rgb(255 255 255 / 0.5);
 		font-size: 12px;
 		font-family: monospace;
 		opacity: 0;
@@ -608,7 +608,7 @@ img[data-img="click-large"] {
 	transform: translateY(-50%);
 	width: 50px;
 	height: 50px;
-	background: rgba(255, 255, 255, 0.2);
+	background: rgb(255 255 255 / 0.2);
 	color: white;
 	font-size: 24px;
 	display: flex;
@@ -621,11 +621,11 @@ img[data-img="click-large"] {
 	opacity: 0;
 	pointer-events: none;
 	backdrop-filter: blur(4px);
-	border: 1px solid rgba(255, 255, 255, 0.1);
+	border: 1px solid rgb(255 255 255 / 0.1);
 
 	&:hover {
 		opacity: 1 !important;
-		background: rgba(255, 255, 255, 0.3);
+		background: rgb(255 255 255 / 0.3);
 	}
 
 	&::before {
@@ -639,7 +639,7 @@ img[data-img="click-large"] {
 		top: 50%;
 		left: 50%;
 		transform-origin: center;
-		filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.5));
+		filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.5));
 	}
 
 	&.prev {
@@ -688,7 +688,7 @@ a {
 	background-color: #f0f5f0;
 	border-left: 4px solid #237447;
 	border-radius: 15px;
-	box-shadow: 0px 5px 5px -4px rgba(0, 0, 0, .25);
+	box-shadow: 0px 5px 5px -4px rgb(0 0 0 / .25);
 	padding: 15px 15px 15px 35px;
 	display: inline-block;
 	min-width: 200px;
@@ -972,7 +972,7 @@ button:disabled,
 	border-radius: 15px;
 	padding: 6px 10px;
 	font-size: .85rem;
-	box-shadow: 0 2px 6px rgba(0,0,0,.2);
+	box-shadow: 0 2px 6px rgb(0 0 0 / .2);
 	max-width: 350px;
 	z-index: 1002;
 }
@@ -987,7 +987,7 @@ button:disabled,
 	border: 1px solid #3a5a3e;
 	border-radius: 10px;
 	padding: 4px;
-	box-shadow: 0 4px 12px rgba(0, 0, 0, .3);
+	box-shadow: 0 4px 12px rgb(0 0 0 / .3);
 	user-select: none;
 	white-space: nowrap;
 
@@ -1131,7 +1131,7 @@ input:checked + .slider {
 }
 
 input:focus + .slider {
-	box-shadow: 0 0 0 3px rgba(0,100,50,.15);
+	box-shadow: 0 0 0 3px rgb(0 100 50 / .15);
 }
 
 textarea {
@@ -1152,7 +1152,7 @@ select::picker-icon {
 	border-radius: 15px;
 	padding: 5px;
 	background-color: #fff;
-	box-shadow: 0 4px 12px rgba(0, 0, 0, .1);
+	box-shadow: 0 4px 12px rgb(0 0 0 / .1);
 }
 
 option {
@@ -1208,7 +1208,7 @@ select:focus,
 textarea:focus {
 	outline: none;
 	border-color: #006432;
-	box-shadow: 0 0 0 3px rgba(0, 100, 50, 0.15);
+	box-shadow: 0 0 0 3px rgb(0 100 50 / 0.15);
 }
 
 .input[type="checkbox"],
@@ -1315,7 +1315,7 @@ input[type="file"]::file-selector-button {
 .tile {
 	background: #fff;
 	border-radius: 16px;
-	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+	box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
 	padding: 20px;
 	border: 1px solid #e5e5e5;
 	transition: box-shadow 0.2s, filter 0.2s;
@@ -1332,11 +1332,11 @@ input[type="file"]::file-selector-button {
 	}
 
 	&:hover {
-		box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+		box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
 	}
 
 	&:active {
-		box-shadow: 0 2px 8px rgba(0, 0, 0, 0);
+		box-shadow: 0 2px 8px rgb(0 0 0 / 0);
 	}
 
 	& h2,
@@ -1407,7 +1407,7 @@ button.tile {
 	border-radius: 10px;
 	padding: 0 6px;
 	text-align: center;
-	box-shadow: 0 2px 6px rgba(0, 0, 0, .25);
+	box-shadow: 0 2px 6px rgb(0 0 0 / .25);
 	pointer-events: none;
 
 	/* 件数を持たない新着バッジ（管理パネルの赤ドット） */
@@ -1436,18 +1436,18 @@ a.tile {
 .notice-item {
 	background: #fff;
 	border-radius: 16px;
-	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+	box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
 	padding: 20px;
 	border: 1px solid #e5e5e5;
 	transition: box-shadow 0.2s;
 
 	&:hover {
-		box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+		box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
 		cursor: pointer;
 	}
 
 	&:active {
-		box-shadow: 0 2px 8px rgba(0, 0, 0, 0);
+		box-shadow: 0 2px 8px rgb(0 0 0 / 0);
 	}
 
 	& h3 {
@@ -1485,7 +1485,7 @@ a.tile {
 	z-index: 9999;
 	opacity: 0;
 	transition: all 0.3s;
-	box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+	box-shadow: 0 2px 10px rgb(0 0 0 / 0.2);
 
 	&.bottom {
 		top: auto;
@@ -1516,7 +1516,7 @@ a.tile {
 	background: #333;
 	border: solid 1px #111;
 	color: #ffffff;
-	box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+	box-shadow: 0 2px 10px rgb(0 0 0 / 0.2);
 	border-radius: 15px;
 	font-size: 14px;
 	margin-top: 6px;
@@ -1562,7 +1562,7 @@ details {
 
 	&:hover {
 		border-color: #006432;
-		box-shadow: 0 2px 8px rgba(0, 100, 50, 0.1);
+		box-shadow: 0 2px 8px rgb(0 100 50 / 0.1);
 	}
 
 	&[open] {
@@ -1681,13 +1681,13 @@ summary {
 	width: 100%;
 	height: 600px;
 	border-radius: 15px;
-	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+	box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
 }
 
 .profile-container {
 	background-color: white;
 	border-radius: 25px;
-	box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+	box-shadow: 0 4px 8px rgb(0 0 0 / 0.2);
 	max-width: 400px;
 	text-align: center;
 	overflow: hidden;
@@ -1925,8 +1925,8 @@ summary {
 	}
 
 	.detail-section {
-		min-width: 0; /* ← これ！！ */
-		max-width: 100%; /* ← 保険 */
+		min-width: 0;
+		max-width: 100%;
 	}
 
 	#detail-map {
@@ -1988,7 +1988,7 @@ summary {
 	border-radius: 16px;
 	padding: 24px;
 	border: 1px solid #e5e5e5;
-	box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+	box-shadow: 0 2px 8px rgb(0 0 0 / 0.06);
 
 	& h2 {
 		font-size: 1.2rem;
@@ -2073,7 +2073,7 @@ summary {
 	border-radius: 16px;
 	padding: 20px;
 	margin: 0;
-	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+	box-shadow: 0 2px 8px rgb(0 0 0 / 0.04);
 }
 
 .section-title {
@@ -2199,7 +2199,7 @@ summary {
 
 	&:hover {
 		color: #006432;
-		background: rgba(0, 100, 50, 0.05);
+		background: rgb(0 100 50 / 0.05);
 		border-radius: 15px;
 	}
 
@@ -2528,7 +2528,7 @@ summary {
 .right {
 	background-color: #f1f1f1;
 	border-radius: 15px;
-	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+	box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
 	padding: 20px;
 
 	& h2 {
@@ -2587,8 +2587,8 @@ summary {
 	inset: 0;
 	/* 水面のようなごく淡い光だまりを重ねる */
 	background:
-		radial-gradient(ellipse at 50% 0%, rgba(180, 220, 240, 0.28), transparent 70%),
-		rgba(210, 230, 240, 0.28);
+		radial-gradient(ellipse at 50% 0%, rgb(180 220 240 / 0.28), transparent 70%),
+		rgb(210 230 240 / 0.28);
 	backdrop-filter: blur(10px) saturate(120%);
 	-webkit-backdrop-filter: blur(10px) saturate(120%);
 	z-index: 1002;
@@ -2604,12 +2604,12 @@ summary {
 .modal-content {
 	background:
 		linear-gradient(160deg,
-			rgba(255, 255, 255, 0.6) 0%,
-			rgba(240, 250, 255, 0.45) 45%,
-			rgba(210, 235, 245, 0.45) 100%);
+			rgb(255 255 255 / 0.6) 0%,
+			rgb(240 250 255 / 0.45) 45%,
+			rgb(210 235 245 / 0.45) 100%);
 	backdrop-filter: blur(16px) saturate(150%);
 	-webkit-backdrop-filter: blur(16px) saturate(150%);
-	border: 1px solid rgba(255, 255, 255, 0.65);
+	border: 1px solid rgb(255 255 255 / 0.65);
 	border-radius: 20px;
 	padding: 24px;
 	max-width: 700px;
@@ -2618,10 +2618,10 @@ summary {
 	position: relative;
 	transform: translateY(20px) scale(0.98);
 	box-shadow:
-		0 10px 40px rgba(80, 140, 170, 0.18),
-		0 2px 8px rgba(80, 140, 170, 0.08),
-		inset 0 1px 0 rgba(255, 255, 255, 0.9),
-		inset 0 -1px 0 rgba(170, 210, 230, 0.4);
+		0 10px 40px rgb(80 140 170 / 0.18),
+		0 2px 8px rgb(80 140 170 / 0.08),
+		inset 0 1px 0 rgb(255 255 255 / 0.9),
+		inset 0 -1px 0 rgb(170 210 230 / 0.4);
 	transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 	display: flex;
 	flex-direction: column;
@@ -2636,7 +2636,7 @@ summary {
 		height: 1px;
 		background: linear-gradient(90deg,
 			transparent 0%,
-			rgba(255, 255, 255, 0.95) 50%,
+			rgb(255 255 255 / 0.95) 50%,
 			transparent 100%);
 		pointer-events: none;
 		z-index: 1;
@@ -2657,7 +2657,7 @@ summary {
 	align-items: center;
 	padding-bottom: 16px;
 	margin-bottom: 16px;
-	border-bottom: 1px solid rgba(170, 210, 230, 0.4);
+	border-bottom: 1px solid rgb(170 210 230 / 0.4);
 	flex-shrink: 0;
 	position: relative;
 	z-index: 2;
@@ -2729,7 +2729,7 @@ summary {
 	transition: background .2s;
 
 	&:hover {
-		background: rgba(0, 0, 0, .05);
+		background: rgb(0 0 0 / .05);
 	}
 }
 
@@ -2754,7 +2754,7 @@ summary {
 	transition: all .2s;
 
 	&:hover {
-		background: rgba(0, 0, 0, .05);
+		background: rgb(0 0 0 / .05);
 		color: #333;
 	}
 
@@ -2865,7 +2865,7 @@ summary {
 	text-align: center;
 
 	&:hover {
-		background: rgba(0, 0, 0, .05);
+		background: rgb(0 0 0 / .05);
 		color: #333;
 	}
 
@@ -2972,7 +2972,7 @@ summary {
 
 #survey-map {
 	border: 1px solid #e5e5e5;
-	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+	box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
 	background: #f8f9fa;
 }
 
@@ -3002,7 +3002,7 @@ summary {
 	background: #fff;
 	border: 1px solid #e5e5e5;
 	border-radius: 16px;
-	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+	box-shadow: 0 2px 8px rgb(0 0 0 / 0.06);
 	padding: 8px;
 	max-height: 70vh;
 	overflow-y: auto;
@@ -3038,7 +3038,7 @@ summary {
 	&.active {
 		background: #006432;
 		color: #fff;
-		box-shadow: 0 2px 8px rgba(0, 100, 50, 0.3);
+		box-shadow: 0 2px 8px rgb(0 100 50 / 0.3);
 
 		& time {
 			color: #d4edda;
@@ -3072,7 +3072,7 @@ summary {
 	border: 1px solid #e5e5e5;
 	border-radius: 16px;
 	padding: 24px;
-	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+	box-shadow: 0 2px 8px rgb(0 0 0 / 0.06);
 
 	&.active {
 		display: block;
@@ -3138,7 +3138,7 @@ summary {
 		color: #1e7e34;
 
 		&::selection {
-			background: rgba(30, 126, 52, .2);
+			background: rgb(30 126 52 / .2);
 		}
 	}
 
@@ -3146,7 +3146,7 @@ summary {
 		color: #c62828;
 
 		&::selection {
-			background: rgba(198, 40, 40, .2);
+			background: rgb(198 40 40 / .2);
 		}
 	}
 
@@ -3229,7 +3229,7 @@ summary {
 	background: #fff;
 	border: 1px solid #e5e5e5;
 	border-radius: 16px;
-	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+	box-shadow: 0 2px 8px rgb(0 0 0 / 0.06);
 	padding: 8px;
 	position: sticky;
 	top: 80px;
@@ -3266,7 +3266,7 @@ summary {
 	&.active {
 		background: #006432;
 		color: #fff;
-		box-shadow: 0 2px 8px rgba(0, 100, 50, 0.3);
+		box-shadow: 0 2px 8px rgb(0 100 50 / 0.3);
 
 		& .ti {
 			color: #fff;
@@ -3297,7 +3297,7 @@ summary {
 	border: 1px solid #e5e5e5;
 	border-radius: 16px;
 	padding: 24px;
-	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+	box-shadow: 0 2px 8px rgb(0 0 0 / 0.06);
 }
 
 @media (width <= 768px) {
@@ -3451,7 +3451,7 @@ summary {
 	&:has(input:checked) {
 		border-color: #006432;
 		background: #e6f3e6;
-		box-shadow: 0 0 0 2px rgba(0, 100, 50, 0.12);
+		box-shadow: 0 0 0 2px rgb(0 100 50 / 0.12);
 	}
 
 	& input {
@@ -3469,7 +3469,7 @@ summary {
 		&:has(input:checked) {
 			border-color: #ec2d23;
 			background: #ffeaea;
-			box-shadow: 0 0 0 2px rgba(236, 45, 35, 0.12);
+			box-shadow: 0 0 0 2px rgb(236 45 35 / 0.12);
 		}
 
 		& .visibility-title .ti {
@@ -3573,7 +3573,7 @@ summary {
 		&:checked {
 			background: #006432;
 			border-color: #006432;
-			box-shadow: 0 0 0 2px rgba(0, 100, 50, 0.15);
+			box-shadow: 0 0 0 2px rgb(0 100 50 / 0.15);
 
 			&::after {
 				content: "";
@@ -3636,11 +3636,11 @@ summary {
 }
 
 .map-area-legend {
-	background: rgba(255,255,255,.94);
+	background: rgb(255 255 255 / .94);
 	border: 1px solid #e0e5e0;
 	border-radius: 15px;
 	padding: 10px 12px;
-	box-shadow: 0 2px 10px rgba(0,0,0,.16);
+	box-shadow: 0 2px 10px rgb(0 0 0 / .16);
 	font-size: .78rem;
 	line-height: 1.5;
 	color: #222;
@@ -3673,7 +3673,7 @@ summary {
 	height: 14px;
 	flex: 0 0 auto;
 	border-radius: 4px;
-	border: 1px solid rgba(0,0,0,.25);
+	border: 1px solid rgb(0 0 0 / .25);
 }
 
 .search-mode-tabs {
@@ -3699,7 +3699,7 @@ summary {
 
 	&:hover {
 		color: #006432;
-		background: rgba(0, 100, 50, 0.05);
+		background: rgb(0 100 50 / 0.05);
 		border-radius: 15px;
 	}
 
@@ -3803,7 +3803,7 @@ summary {
 	height: 280px;
 	top: -80px;
 	left: -80px;
-	background: radial-gradient(circle at 30% 30%, rgba(35, 116, 71, .8), rgba(0, 100, 50, .6), transparent 70%);
+	background: radial-gradient(circle at 30% 30%, rgb(35 116 71 / .8), rgb(0 100 50 / .6), transparent 70%);
 	opacity: .5;
 }
 
@@ -3812,7 +3812,7 @@ summary {
 	height: 240px;
 	bottom: -60px;
 	right: -60px;
-	background: radial-gradient(circle at 70% 30%, rgba(74, 158, 255, .7), rgba(26, 115, 232, .5), transparent 70%);
+	background: radial-gradient(circle at 70% 30%, rgb(74 158 255 / .7), rgb(26 115 232 / .5), transparent 70%);
 	opacity: .4;
 	animation-delay: -6s;
 }
@@ -3822,7 +3822,7 @@ summary {
 	height: 200px;
 	top: 45%;
 	left: 55%;
-	background: radial-gradient(circle at 50% 50%, rgba(156, 106, 222, .6), rgba(147, 52, 230, .4), transparent 70%);
+	background: radial-gradient(circle at 50% 50%, rgb(156 106 222 / .6), rgb(147 52 230 / .4), transparent 70%);
 	opacity: .3;
 	animation-delay: -11s;
 }
@@ -3845,13 +3845,13 @@ summary {
 .auth-card {
 	position: relative;
 	z-index: 1;
-	background: rgba(255, 255, 255, .94);
+	background: rgb(255 255 255 / .94);
 	backdrop-filter: blur(12px);
 	-webkit-backdrop-filter: blur(12px);
-	border: 1px solid rgba(0, 100, 50, .12);
+	border: 1px solid rgb(0 100 50 / .12);
 	border-radius: 24px;
 	padding: 28px 30px;
-	box-shadow: 0 10px 40px rgba(0, 60, 30, .12);
+	box-shadow: 0 10px 40px rgb(0 60 30 / .12);
 
 	& .login-form .btn,
 	& .signup-form .btn {
@@ -4010,7 +4010,7 @@ summary {
 	overflow-y: auto;
 	background: #f1f1f1;
 	border-radius: 15px;
-	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+	box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
 	padding: 16px;
 }
 
@@ -4115,7 +4115,7 @@ summary {
 	border: 1px solid #e0e5e0;
 	border-radius: 15px;
 	padding: 20px 24px;
-	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+	box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
 
 	&[hidden] {
 		display: none;
@@ -4252,7 +4252,7 @@ summary {
 
 		&:hover,
 		&:active {
-			box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+			box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
 		}
 	}
 }
@@ -4281,13 +4281,13 @@ summary {
 	transition: width .3s ease;
 
 	/* 調査率ヒートマップ（白:0% 赤:1-20 橙:21-40 黄:41-60 緑:61-80 水:81-99 青:100） */
-	&.heat-0 { background: rgba(148, 163, 184, .25); }
-	&.heat-1 { background: rgba(239, 68, 68, .30); }
-	&.heat-2 { background: rgba(249, 115, 22, .30); }
-	&.heat-3 { background: rgba(234, 179, 8, .35); }
-	&.heat-4 { background: rgba(34, 197, 94, .30); }
-	&.heat-5 { background: rgba(34, 211, 238, .30); }
-	&.heat-6 { background: rgba(59, 130, 246, .35); }
+	&.heat-0 { background: rgb(148 163 184 / .25); }
+	&.heat-1 { background: rgb(239 68 68 / .30); }
+	&.heat-2 { background: rgb(249 115 22 / .30); }
+	&.heat-3 { background: rgb(234 179 8 / .35); }
+	&.heat-4 { background: rgb(34 197 94 / .30); }
+	&.heat-5 { background: rgb(34 211 238 / .30); }
+	&.heat-6 { background: rgb(59 130 246 / .35); }
 }
 
 .pref-status {
@@ -4336,7 +4336,7 @@ summary {
 	height: 18px;
 	border-radius: 4px;
 	display: inline-block;
-	border: 1px solid rgba(0, 0, 0, .2);
+	border: 1px solid rgb(0 0 0 / .2);
 	flex-shrink: 0;
 
 	&.heat-0 { background: #ffffff; }
@@ -4381,7 +4381,7 @@ summary {
 	border: 1px solid #e5e5e5;
 	border-radius: 16px;
 	padding: 20px 24px;
-	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+	box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
 
 	&.rev {
 		flex-direction: row-reverse;
@@ -4553,11 +4553,11 @@ summary {
 	width: 340px;
 	max-width: calc(100vw - 16px);
 	max-height: calc(100vh - 16px);
-	background: rgba(255, 255, 255, 0.25);
+	background: rgb(255 255 255 / 0.25);
 	backdrop-filter: blur(25px);
 	border: 1px solid #e5e7eb;
 	border-radius: 16px;
-	box-shadow: 0 12px 32px rgba(0, 0, 0, .2);
+	box-shadow: 0 12px 32px rgb(0 0 0 / .2);
 	padding: 12px;
 	overflow: hidden;
 
@@ -4775,7 +4775,7 @@ summary {
 
 	&.drag-over {
 		border-color: #1a73e8;
-		box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.25);
+		box-shadow: 0 0 0 2px rgb(26 115 232 / 0.25);
 	}
 }
 
@@ -4911,11 +4911,11 @@ summary {
 	padding: 14px 16px;
 	margin-bottom: 10px;
 	cursor: pointer;
-	box-shadow: 0 1px 4px rgba(0, 0, 0, .05);
+	box-shadow: 0 1px 4px rgb(0 0 0 / .05);
 	transition: box-shadow .2s;
 
 	&:hover {
-		box-shadow: 0 3px 10px rgba(0, 0, 0, .12);
+		box-shadow: 0 3px 10px rgb(0 0 0 / .12);
 	}
 
 	&.unread {
@@ -5120,7 +5120,7 @@ summary {
 	/* ホバーで日付+貢献数のツールチップ（GitHub風） */
 	&[data-tip] {
 		&:hover {
-			outline: 1px solid rgba(0, 0, 0, 0.35);
+			outline: 1px solid rgb(0 0 0 / 0.35);
 			outline-offset: 1px;
 		}
 
@@ -5142,7 +5142,7 @@ summary {
 			visibility: hidden;
 			transition: opacity .12s, visibility .12s;
 			pointer-events: none;
-			box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+			box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
 		}
 
 		&:hover::after,
@@ -5291,6 +5291,11 @@ summary {
 	pre, .pre {
 		font-size: 0.8rem;
 	}
+
+	.menu-popover {
+		backdrop-filter: blur(0);
+		background: rgb(255 255 255 / 0.95);
+	}
 }
 
 @media (width <= 400px) {
@@ -5321,15 +5326,15 @@ summary {
 	width: 300px;
 	max-width: calc(100vw - 24px);
 	padding: 14px 16px 16px;
-	border: 1px solid rgba(0,0,0,.12);
+	border: 1px solid rgb(0 0 0 / .12);
 	border-radius: 15px;
 	background: #fff;
 	color: #1f2a24;
-	box-shadow: 0 12px 32px rgba(0,0,0,.18);
+	box-shadow: 0 12px 32px rgb(0 0 0 / .18);
 	font-size: 13px;
 	line-height: 1.6;
 
-	& hr { margin: 14px 0 10px; border: 0; border-top: 1px solid rgba(0,0,0,.1); }
+	& hr { margin: 14px 0 10px; border: 0; border-top: 1px solid rgb(0 0 0 / .1); }
 }
 
 .user-card-name { margin: 0 0 6px; font-size: 16px; line-height: 1.4; }
@@ -5565,7 +5570,7 @@ CSS 定義は V1 互換のため残している。 */
 
 	&.is-thumb {
 		border-color: #006432;
-		box-shadow: 0 0 0 3px rgba(0, 100, 50, 0.12);
+		box-shadow: 0 0 0 3px rgb(0 100 50 / 0.12);
 	}
 
 	& img {
@@ -5704,7 +5709,7 @@ CSS 定義は V1 互換のため残している。 */
 	background: #fff;
 	border: 1px solid #e5e5e5;
 	border-radius: 16px;
-	box-shadow: 0 2px 8px rgba(0, 0, 0, .06);
+	box-shadow: 0 2px 8px rgb(0 0 0 / .06);
 	padding: 16px;
 }
 
@@ -5801,7 +5806,7 @@ CSS 定義は V1 互換のため残している。 */
 	background: #fff;
 	border: 1px solid #e5e5e5;
 	border-radius: 16px;
-	box-shadow: 0 2px 8px rgba(0, 0, 0, .06);
+	box-shadow: 0 2px 8px rgb(0 0 0 / .06);
 	padding: 12px;
 
 	& .input {
@@ -5820,7 +5825,7 @@ CSS 定義は V1 互換のため残している。 */
 	background: #fff;
 	border: 1px solid #e5e5e5;
 	border-radius: 16px;
-	box-shadow: 0 2px 8px rgba(0, 0, 0, .06);
+	box-shadow: 0 2px 8px rgb(0 0 0 / .06);
 	padding: 20px;
 	scroll-margin-top: 96px;
 
@@ -5970,12 +5975,12 @@ CSS 定義は V1 互換のため残している。 */
 	border-radius: 14px;
 	color: inherit;
 	text-decoration: none;
-	box-shadow: 0 2px 8px rgba(0, 0, 0, .04);
+	box-shadow: 0 2px 8px rgb(0 0 0 / .04);
 	transition: box-shadow .15s, background .15s;
 
 	&:hover {
 		background: #d5dde3;
-		box-shadow: 0 4px 14px rgba(0, 0, 0, .1);
+		box-shadow: 0 4px 14px rgb(0 0 0 / .1);
 		color: inherit;
 		font-weight: normal;
 	}
@@ -6124,7 +6129,7 @@ CSS 定義は V1 互換のため残している。 */
 	border: 1px solid #e5e5e5;
 	border-radius: 14px;
 	overflow: hidden;
-	box-shadow: 0 2px 8px rgba(0, 0, 0, .04);
+	box-shadow: 0 2px 8px rgb(0 0 0 / .04);
 }
 
 .member-survey-photo {
@@ -6246,7 +6251,7 @@ CSS 定義は V1 互換のため残している。 */
 	background: #fff;
 	border: 1px solid #e5e5e5;
 	border-radius: 16px;
-	box-shadow: 0 2px 8px rgba(0, 0, 0, .06);
+	box-shadow: 0 2px 8px rgb(0 0 0 / .06);
 	padding: 20px;
 }
 
@@ -6325,8 +6330,8 @@ CSS 定義は V1 互換のため残している。 */
 	gap: 8px;
 	padding: 10px 12px;
 	border-radius: 12px;
-	background: rgba(236, 45, 35, 0.08);
-	border: 1px solid rgba(236, 45, 35, 0.35);
+	background: rgb(236 45 35 / 0.08);
+	border: 1px solid rgb(236 45 35 / 0.35);
 	font-size: 0.9rem;
 
 	&[hidden] {
@@ -6349,8 +6354,8 @@ CSS 定義は V1 互換のため残している。 */
 	gap: 10px;
 	padding: 10px 12px;
 	border-radius: 12px;
-	background: rgba(255, 255, 255, 0.55);
-	border: 1px solid rgba(170, 210, 230, 0.5);
+	background: rgb(255 255 255 / 0.55);
+	border: 1px solid rgb(170 210 230 / 0.5);
 }
 
 .cache-manager-kind {
@@ -6361,7 +6366,7 @@ CSS 定義は V1 互換のため残している。 */
 	width: 30px;
 	height: 30px;
 	border-radius: 50%;
-	background: rgba(0, 100, 50, 0.1);
+	background: rgb(0 100 50 / 0.1);
 	color: #006432;
 
 	& .ti {
@@ -6468,7 +6473,7 @@ CSS 定義は V1 互換のため残している。 */
 	background: #fff;
 	border: 1px solid #e5e5e5;
 	border-radius: 16px;
-	box-shadow: 0 2px 8px rgba(0, 0, 0, .06);
+	box-shadow: 0 2px 8px rgb(0 0 0 / .06);
 	padding: 20px;
 	min-width: 0;
 }
@@ -6849,7 +6854,7 @@ a.follow-list-item:hover {
 	background: #fff;
 	border: 1px solid #e5e5e5;
 	border-radius: 16px;
-	box-shadow: 0 2px 8px rgba(0, 0, 0, .06);
+	box-shadow: 0 2px 8px rgb(0 0 0 / .06);
 	padding: 18px;
 }
 
@@ -7051,7 +7056,7 @@ a.user-check-item:hover {
 	}
 }
 
-/* ---------- プロフィール編集: リンク（最大5件） ---------- */
+/* プロフィール編集: リンク（最大5件） */
 .profile-link-rows {
 	display: flex;
 	flex-direction: column;

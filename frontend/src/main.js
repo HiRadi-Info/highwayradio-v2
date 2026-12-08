@@ -1,10 +1,9 @@
 import * as Turbo from "@hotwired/turbo";
 
-// プログレスバーは既定 500ms 後。V2 では 200ms に短縮する。
 if (Turbo?.config?.drive) {
 	Turbo.config.drive.progressBarDelay = 200;
 }
-/** Tabler Icons（インラインSVGスプライト）の <svg> を組み立てる。 */
+
 function tiIcon(name, className) {
 	const safe = String(name ?? "").toLowerCase().replace(/[^a-z0-9-]/g, "");
 	if (!safe) return "";
@@ -3131,35 +3130,27 @@ function initPage() {
 
 	document.documentElement.dataset.turboReady = "1";
 
-	const initSteps = [
-		["initHamburger", initHamburger],
-		["initBackToTop", initBackToTop],
-		["initModal", initModal],
-		["registerMediaCacheWorker", registerMediaCacheWorker],
-		["ensureImageOverlay", ensureImageOverlay],
-		["initMapPage", initMapPage],
-		["initDetailMap", initDetailMap],
-		["initGpsMap", initGpsMap],
-		["initSurveyMap", initSurveyMap],
-		["initNoticeDisplay", initNoticeDisplay],
-		["initInfoPanels", initInfoPanels],
-		["initFavoriteTiles", initFavoriteTiles], // async は同期部分のみ計測
-		["initNotificationBell", initNotificationBell],
-		["initMemberTopNav", initMemberTopNav],
-		["initSurveyTabs", initSurveyTabs],
-		["initHistoryTabs", initHistoryTabs],
-		["initNumberingGenerator", initNumberingGenerator],
-		["initApiDocs", initApiDocs],
-		["initSearchFrame", initSearchFrame],
-		["initSearchPage", initSearchPage],
-		["ensureAccountAuthScript", ensureAccountAuthScript],
-	];
-	for (const [name, step] of initSteps) {
-		const start = performance.now();
-		step();
-		const cost = performance.now() - start;
-		if (cost > 10) console.log(`[init] ${name}: ${cost.toFixed(0)}ms`);
-	}
+	initHamburger();
+	initBackToTop();
+	initModal();
+	registerMediaCacheWorker();
+	ensureImageOverlay();
+	initMapPage();
+	initDetailMap();
+	initGpsMap();
+	initSurveyMap();
+	initNoticeDisplay();
+	initInfoPanels();
+	initFavoriteTiles();
+	initNotificationBell();
+	initMemberTopNav();
+	initSurveyTabs();
+	initHistoryTabs();
+	initNumberingGenerator();
+	initApiDocs();
+	initSearchFrame();
+	initSearchPage();
+	ensureAccountAuthScript();
 }
 
 /**
@@ -3592,36 +3583,4 @@ document.addEventListener("turbo:before-cache", () => {
 			apiDocsShow(window.location.hash);
 		}
 	}, 0);
-});
-
-let visitAt = 0;
-let responseAt = 0;
-let beforeRenderAt = 0;
-let renderedAt = 0;
-
-document.addEventListener("turbo:visit", () => {
-	visitAt = performance.now();
-	responseAt = beforeRenderAt = renderedAt = 0;
-});
-document.addEventListener("turbo:before-fetch-response", () => {
-	if (!responseAt) responseAt = performance.now();
-});
-document.addEventListener("turbo:before-render", () => {
-	beforeRenderAt = performance.now();
-});
-document.addEventListener("turbo:render", () => {
-	renderedAt = performance.now();
-});
-document.addEventListener("turbo:load", () => {
-	if (visitAt === 0) return;
-	const end = performance.now();
-	const diff = (from, to) => (from && to ? `${Math.round(to - from)}ms` : "-");
-	console.log(
-		`[turbo] ${location.pathname} 合計${diff(visitAt, end)}`,
-		`応答${diff(visitAt, responseAt)}`,
-		`本文${diff(responseAt, beforeRenderAt)}`,
-		`描画${diff(beforeRenderAt, renderedAt)}`,
-		`初期化${diff(renderedAt, end)}`
-	);
-	visitAt = 0;
 });

@@ -3,10 +3,10 @@
 	--docs-text: #1f2a24;
 	--docs-muted: #5f6f66;
 	--docs-card: #ffffff;
-	--docs-border: rgba(0, 0, 0, 0.12);
+	--docs-border: rgb(0 0 0 / 0.12);
 	--docs-accent: #2e7d32;
-	--docs-accent-soft: rgba(46, 125, 50, 0.1);
-	--docs-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+	--docs-accent-soft: rgb(46 125 50 / 0.1);
+	--docs-shadow: 0 2px 10px rgb(0 0 0 / 0.06);
 	color: var(--docs-text);
 }
 
@@ -109,7 +109,7 @@
 	font-weight: 700;
 }
 
-.docs-badge-draft { background: rgba(255, 152, 0, .18); color: #b26a00; }
+.docs-badge-draft { background: rgb(255 152 0 / .18); color: #b26a00; }
 
 .docs-cards {
 	display: grid;
@@ -215,9 +215,9 @@
 
 .docs-draft-note {
 	padding: 10px 14px;
-	border: 1px solid rgba(255, 152, 0, .4);
+	border: 1px solid rgb(255 152 0 / .4);
 	border-radius: 15px;
-	background: rgba(255, 152, 0, .12);
+	background: rgb(255 152 0 / .12);
 	color: #b26a00;
 	font-size: 13px;
 }
@@ -348,7 +348,7 @@
 	text-decoration: none;
 
 	& .ti { color: #e05a7a; }
-	&.is-liked { border-color: #e05a7a; background: rgba(224, 90, 122, .12); font-weight: 700; }
+	&.is-liked { border-color: #e05a7a; background: rgb(224 90 122 / .12); font-weight: 700; }
 	&.is-disabled { opacity: .6; cursor: default; }
 	& small { font-size: 11px; color: var(--docs-muted); }
 }
