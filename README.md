@@ -15,6 +15,7 @@ PHP SSR と Hotwire Turbo をベースに再構築した「ハイウェイラジ
 | --- | --- |
 | `backend/` | PHP アプリケーション本体（`App\` 名前空間、`src`, `resources/views`, `bin`, `config.php`） |
 | `frontend/` | Vite プロジェクト（Turbo・CSS・JS。ビルド出力先は `public_html/assets`） |
+| `legacy/` | 使用しない・アーカイブとして残すフォルダ |
 | `public_html/` | ドキュメントルート（`index.php`, `.htaccess`, `assets`, `data/img`, favicon 等） |
 | `storage/` | ルートキャッシュ・ログ出力先 |
 | `tests/` | ルーター単体テスト・API / リポジトリ検証スクリプト |
@@ -71,9 +72,6 @@ php backend/bin/route-cache.php
 - **基本ページ**: トップ（`/`）、マップ（`/map`）、検索（`/search`）、詳細・更新履歴（`/detail/{id}`, `/history/{id}`）、ドキュメント（`/docs`, `/docs/{title}`）、お知らせ（`/notice`, `/notice/{id}`）、規約・更新情報（`/terms`, `/privacy`, `/version`）など
 - **ユーザー・アカウント**: プロフィール（`/user/{user_id}`）、GPS 記録（`/gps/{id}`）、アカウント・調査・ポイント・管理パネル（`/account/*`）
   - 通知はログイン時のみヘッダーのベルアイコンからポップオーバー表示されます（通知設定は `/account/info`）。
-- **モバイル PWA・API**: 受信マップ PWA（`/app/mobile/`）、各種 API（`/api/map/stations`, `/api/mobile/*`, `/api/reception*`, `/api/act/*`, `/api/check/*`, `/api/survey/*`, `/api/web/numbering`）
-
-※ 一部ページ（`/analyze`, `/my`, `/api-docs`, `/config-site`, `/account/benefits`, `/app/windows`, `/web/numbering`, `/discord`, `/logo/highway` 等）は準備中ページとして公開しています。
 
 ## テスト・検証
 
