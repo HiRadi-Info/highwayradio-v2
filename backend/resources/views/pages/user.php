@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * ユーザープロフィール（docs/USER-PAGE-SPEC.md §7〜§9 / V1 src/router/User.php の刷新版）
- *
  * 2カラム: 左プロフィールカード + 右アクティビティ（現地調査タブ / 予備調査タブ）。
  * 並び替え・予備調査一覧は JS（public_html/js/dev/user.js）が API から取得する。
  *

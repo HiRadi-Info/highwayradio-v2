@@ -1,11 +1,7 @@
 <?php
 declare(strict_types=1);
-
 namespace App;
 
-/**
- * ドット記法でアクセスできる設定ストア。
- */
 final class Config
 {
 	/** @var array<string,mixed> */

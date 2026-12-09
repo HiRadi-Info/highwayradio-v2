@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * 準備中ページ（ComingSoonController）
- *
  * @var string $feature 機能名
  * @var string $back_url 戻るURL
  * @var string $base

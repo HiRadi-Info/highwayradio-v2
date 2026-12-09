@@ -1,9 +1,5 @@
 <?php
 declare(strict_types=1);
-
-/**
- * 二要素認証（TOTP）入力ページ本文（V1 Router\Account\Totp 相当）。
- */
 ?>
 <form class="totp-form">
 	<label for="code">6桁のコード</label>

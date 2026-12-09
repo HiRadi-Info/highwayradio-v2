@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * コメント管理（V1 src/router/Account/Admin.php comment）。
- *
  * @var string $search
  * @var string $sort
  * @var string $order

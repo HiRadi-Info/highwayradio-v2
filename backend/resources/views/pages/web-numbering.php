@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * ナンバリングジェネレーター（V1 src/router/Web/Numbering.php の HTML を移植）
- *
  * @var string $pref_options 都道府県の <option> HTML（信頼済み）
  * @var string $base
  */

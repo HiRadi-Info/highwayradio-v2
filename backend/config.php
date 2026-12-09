@@ -1,12 +1,5 @@
 <?php
 declare(strict_types=1);
-
-/**
- * V2 既定設定。
- * プロジェクト直下の .env（または OS 環境変数）で上書きできる。
- * マッピングは backend/src/bootstrap.php を参照。
- */
-
 $root = dirname(__DIR__);
 
 return [
@@ -54,7 +47,6 @@ return [
 		],
 	],
 	"legacy" => [
-		// Cloudflare Turnstile。開発は公式テストキー（常に表示・検証成功）、本番は .env で実キーに上書きする。
 		"turnstile_sitekey" => "0x4AAAAAACwV9qoZ0sWv-R_5",
 		"turnstile_secret" => "",
 		"mail_app_password" => "",

@@ -1,9 +1,8 @@
 <?php
 declare(strict_types=1);
+// 未使用（非推奨なチャレンジページ）
 
 /**
- * 本人確認（sudo）ページ本文（V1 Router\Account\Challenge 相当）。
- *
  * @var string $user_name
  * @var bool $has_totp
  * @var bool $has_passkey

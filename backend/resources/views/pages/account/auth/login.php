@@ -2,9 +2,7 @@
 declare(strict_types=1);
 
 /**
- * ログインページ本文（V1 Router\Account\Login 相当）。
- *
- * @var string $totp_notice_html 信頼済み HTML（コントローラで組み立て）
+ * @var string $totp_notice_html
  * @var string $base
  * @var string $turnstile_sitekey
  */
@@ -34,10 +32,10 @@ declare(strict_types=1);
 		</form>
 		<div class="auth-links">
 			<button class="get-authn btn outline blue"><?= ti_icon('key') ?> パスキーを使用する</button>
-			<hr>
 			<a href="basic-auth" data-turbo="false" data-turbo-prefetch="false">Basic-認証でログインする</a>
-			<a href="signup">初めての方は登録から</a>
-			<a href="reset-password">パスワードを忘れた場合</a>
+			<hr>
+			<a href="signup" class="btn outline">初めての方は登録から</a>
+			<a href="reset-password" class="btn outline yellow">パスワードを忘れた場合</a>
 			<a href="ban">利用停止確認</a>
 			<a href="help#password-lock">パスワードロックされた場合はこちら</a>
 		</div>

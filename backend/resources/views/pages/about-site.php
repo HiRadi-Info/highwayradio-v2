@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * このサイトについて（V1 src/router/AboutSite.php の HTML を移植）
- *
  * @var string $base
  */
 ?>

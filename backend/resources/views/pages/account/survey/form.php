@@ -2,10 +2,8 @@
 declare(strict_types=1);
 
 /**
- * 現地調査 追加・編集フォーム — V1 src/router/Account/Survey.php 相当。
- *
  * @var bool   $is_edit
- * @var string $map_id 放送局ID（生値・必ず e() する）
+ * @var string $map_id
  * @var string $form_class
  * @var string $submit_icon
  * @var string $submit_text

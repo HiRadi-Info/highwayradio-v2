@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * トップページ「その他」リンク集（ログイン前後で共通）。
- *
  * @var string $base
  */
 ?>

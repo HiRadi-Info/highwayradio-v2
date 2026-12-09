@@ -2,11 +2,9 @@
 declare(strict_types=1);
 
 /**
- * 資料一覧（V1 src/router/Docs.php の listPage を移植）
- *
- * @var array<int,array<string,mixed>> $docs docsCard[]（CONTRACT §6.0）
+ * @var array<int,array<string,mixed>> $docs docsCard[]
  * @var array<int,string> $tags
- * @var array<string,mixed> $query クエリ文字列（共有変数）
+ * @var array<string,mixed> $query
  * @var string $base
  */
 $docs = is_array($docs ?? null) ? $docs : [];

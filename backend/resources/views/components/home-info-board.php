@@ -2,9 +2,7 @@
 declare(strict_types=1);
 
 /**
- * トップページ「情報板」（ログイン前後で共通。中身は JS が描画する）。
- *
- * @var array<int,string> $info_board_titles 管理パネルで設定した見出し（未指定は既定値）
+ * @var array<int,string> $info_board_titles
  */
 $boardTitles = is_array($info_board_titles ?? null) ? $info_board_titles : [];
 $boardTitle = static function (int $index, string $default) use ($boardTitles): string {

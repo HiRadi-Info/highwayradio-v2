@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * モーダル（V1 index.php の #modal-terms を移植。frontend-ui の JS が操作する）
- *
  * @var string $base
  */
 ?>

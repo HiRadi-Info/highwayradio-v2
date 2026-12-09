@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * 放送局管理（V1 src/router/Account/Admin.php check）。
- *
  * @var string $search
  * @var string $sort
  * @var string $order

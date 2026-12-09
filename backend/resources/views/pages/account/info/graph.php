@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * アカウント - 貢献度（V1 src/router/Account/Info.php の graph() を移行）。
- *
  * @var int $total
  * @var int $survey
  * @var int $check

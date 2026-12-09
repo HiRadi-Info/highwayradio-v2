@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * お知らせ管理（V1 src/router/Account/Notice/Admin.php default）。
- *
  * @var list<array<string,mixed>> $rows
  * @var string $add_url
  */

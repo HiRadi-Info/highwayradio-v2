@@ -2,19 +2,10 @@
 declare(strict_types=1);
 
 /**
- * 検索結果（CONTRACT §6.4 resultsShape）
- *
- * Turbo Frame のコンテナ <turbo-frame id="search-results"> ごと出力する。
- * 呼び出し側（pages/search.php）は二重に frame で包まないこと。
- * /search/results は View::renderPartial('components/search-results', ...) で
- * このファイルの出力をそのまま返す（Turbo が frame を抽出して差し替える）。
- *
  * @var array<string,mixed>|null $results
- * @var bool $with_frame false のとき <turbo-frame> を含めず中身だけを出力する
- *                    （pages/search.php の pref ペインで使う）
- *
- * $results['kind'] が 'user' のときはユーザー検索結果として描画する。
+ * @var bool $with_frame
  */
+
 $results = is_array($results ?? null) ? $results : null;
 $withFrame = (bool) ($with_frame ?? true);
 ?>
@@ -76,7 +67,6 @@ $withFrame = (bool) ($with_frame ?? true);
 		$userDescription = mb_substr($userDescription, 0, 60) . '…';
 	}
 
-	// アバターは V1 と同じ /api/act/img（未設定なら頭文字 SVG を返す）
 	$userAvatar = (string) ($userItem['avatar_url'] ?? '');
 	if ($userAvatar === '' && $userId !== '') {
 		$userAvatar = url('api.act.img', ['id' => $userId]);

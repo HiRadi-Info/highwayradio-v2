@@ -2,9 +2,7 @@
 declare(strict_types=1);
 
 /**
- * 放送マップ（V1 src/router/Map.php の HTML を移植）
- *
- * @var string $status_panel_html 稼働状況パネル（V1 statusPanelHtml() 移植・信頼済みHTML）
+ * @var string $status_panel_html
  * @var string $base
  */
 $statusPanelHtml = (string) ($status_panel_html ?? '');

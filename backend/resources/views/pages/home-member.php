@@ -2,10 +2,6 @@
 declare(strict_types=1);
 
 /**
- * ログイン中のユーザー向けトップページ（パスは / のまま）。
- *
- * 未ログイン向けは pages/home.php。HomeController がログイン状態で切り替える。
- *
  * @var list<array<string,mixed>> $recent_surveys 更新情報 > 現地調査
  * @var list<array<string,mixed>> $recent_stations 更新情報 > 放送局
  * @var list<array<string,mixed>> $popular_stations 人気局

@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * 資料編集 - 一覧（V1 conpane 資料アプリの一覧を通常ページへ移植）
- *
  * @var list<array<string,mixed>> $rows
  * @var string $add_url
  * @var string $public_docs_url
@@ -14,7 +12,7 @@ $rows = is_array($rows ?? null) ? $rows : [];
 <a href="<?= e($base) ?>/account" class="btn" data-back-btn="<?= e($base) ?>/account"><?= ti_icon('arrow-left') ?> 戻る</a>
 <hr>
 <div class="docs-editor-head">
-	<p class="docs-editor-meta">リッチテキスト（WYSIWYG）で資料を書けます。下書きのまま保存し、公開すると <a href="<?= e($public_docs_url) ?>">資料一覧</a> に表示されます。</p>
+	<p class="docs-editor-meta">下書きのまま保存し、公開すると <a href="<?= e($public_docs_url) ?>">資料一覧</a> に表示されます。</p>
 	<div class="docs-editor-actions">
 		<a href="<?= e($public_docs_url) ?>" class="btn"><?= ti_icon('eye') ?> 公開ページ</a>
 		<a href="<?= e($add_url) ?>" class="btn blue"><?= ti_icon('plus') ?> 新規作成</a>

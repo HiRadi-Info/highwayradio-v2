@@ -2,12 +2,9 @@
 declare(strict_types=1);
 
 /**
- * 検索（V1 src/router/Search/Index.php の HTML を移植）
- *
- * - 都道府県グリッドはサーバー側で初期描画する（CONTRACT §6.4 prefTile）
  * - キーワード検索は Turbo Frame (#search-results) で結果だけ差し替える
  *
- * @var array<int,array<string,mixed>> $prefs 47都道府県（CONTRACT §6.0 prefTile）
+ * @var array<int,array<string,mixed>> $prefs 47都道府県
  * @var string $q
  * @var int|null $pref
  * @var string $mode 'pref'|'free'

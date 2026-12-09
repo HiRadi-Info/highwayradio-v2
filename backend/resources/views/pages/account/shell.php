@@ -2,11 +2,9 @@
 declare(strict_types=1);
 
 /**
- * アカウントページ共通シェル（V1 src/router/Account/Info.php の layout() 相当）。
- *
- * @var string $active 現在のメニューキー（home / edit / security / login-history / graph / favorites）
- * @var string $account_user_id 外部 user_id（生値）
- * @var string $account_content 右パネルの HTML（信頼済み）
+ * @var string $active
+ * @var string $account_user_id
+ * @var string $account_content
  */
 $menu = [
 	['account.info', 'home', 'ホーム', 'home'],

@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * ポイント管理（V1 src/router/Account/Point.php の本文を移行）。
- *
  * @var list<array{date:string,type:string,amount:string,point:int}> $logs
  * @var int $current_point
  */

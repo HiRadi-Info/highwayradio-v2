@@ -1,15 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * ルートキャッシュ生成コマンド。
- *
- *   php backend/bin/route-cache.php            # 生成
- *   php backend/bin/route-cache.php --check    # 最新か確認（古ければ exit 1）
- *   php backend/bin/route-cache.php --list     # ルート一覧表示
- *   php backend/bin/route-cache.php --quiet    # 出力抑制
- */
-
 require dirname(__DIR__) . '/src/bootstrap.php';
 
 use App\Config;

@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * ユーザー報告の表示（V1 src/router/Account/Admin.php report/user/view）。
- *
  * @var string|null $error
  * @var string $encoded_name
  * @var array<string,string>|null $report

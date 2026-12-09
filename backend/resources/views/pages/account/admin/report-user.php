@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * ユーザー報告一覧（V1 src/router/Account/Admin.php report/user）。
- *
  * @var list<array<string,mixed>> $rows
  */
 ?>

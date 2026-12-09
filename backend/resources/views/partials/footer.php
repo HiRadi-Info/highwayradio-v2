@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * フッター（V1 index.php の <footer> を移植）
- *
  * @var string $base
  */
 $currentYear = (string)(new \DateTimeImmutable("now",new \DateTimeZone("Asia/Tokyo")))->format("Y");

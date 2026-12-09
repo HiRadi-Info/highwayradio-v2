@@ -1,8 +1,6 @@
 <?php
 declare(strict_types=1);
 /**
- * V1 src/router/Account/Benefits.php の本文を移行。
- *
  * @var string $base
  * @var string $cta
  * @var string $rows

@@ -2,10 +2,6 @@
 declare(strict_types=1);
 
 /**
- * 管理パネル - 情報板カスタマイズ。
- *
- * 行の描画は act.js が担当する（template を複製し、下の JSON から初期値を入れる）。
- *
  * @var array<int,list<array{desc1:string,desc2:string,icon:string,foreground:string,center1:bool,center2:bool}>> $panels
  * @var array<int,string> $titles
  * @var list<string> $icons
@@ -80,13 +76,13 @@ $previewStyle = "min-height:1.8em;margin-top:6px;padding:5px 10px;border-radius:
 			</div>
 		</div>
 		<div class="input-group">
-			<label class="input-label">1行目（上段）</label>
-			<input type="text" class="input" data-info-desc1 maxlength="<?= \App\Repository\InfoPanelRepository::MAX_DESC_LENGTH ?>" placeholder="例: [color=white]現地調査[/color]" aria-label="1行目（上段）" autocomplete="off">
+			<label class="input-label">上段</label>
+			<input type="text" class="input" data-info-desc1 maxlength="<?= \App\Repository\InfoPanelRepository::MAX_DESC_LENGTH ?>" placeholder="例: [color=white]現地調査[/color]" aria-label="上段" autocomplete="off">
 			<div data-info-preview1 style="<?= e($previewStyle) ?>"></div>
 		</div>
 		<div class="input-group">
-			<label class="input-label">2行目（下段）</label>
-			<input type="text" class="input" data-info-desc2 maxlength="<?= \App\Repository\InfoPanelRepository::MAX_DESC_LENGTH ?>" placeholder="例: [color=yellow]荒らし発見[/color]" aria-label="2行目（下段）" autocomplete="off">
+			<label class="input-label">下段</label>
+			<input type="text" class="input" data-info-desc2 maxlength="<?= \App\Repository\InfoPanelRepository::MAX_DESC_LENGTH ?>" placeholder="例: [color=yellow]荒らし発見[/color]" aria-label="下段" autocomplete="off">
 			<div data-info-preview2 style="<?= e($previewStyle) ?>"></div>
 		</div>
 		<div class="input-group">
@@ -102,16 +98,16 @@ $previewStyle = "min-height:1.8em;margin-top:6px;padding:5px 10px;border-radius:
 			</div>
 		</div>
 		<div class="input-group">
-			<label class="input-label">前景画像（点滅する色付き画像）</label>
-			<select class="input" data-info-foreground aria-label="前景画像">
+			<label class="input-label">点滅する色</label>
+			<select class="input" data-info-foreground aria-label="点滅する色">
 				<option value="">なし</option>
-				<option value="2">2（オレンジ系）</option>
-				<option value="3">3（赤系）</option>
+				<option value="2">黄</option>
+				<option value="3">赤</option>
 			</select>
 		</div>
 		<div class="span-all" style="display:flex;gap:16px;flex-wrap:wrap;">
-			<label><input type="checkbox" data-info-center1> 1行目を中央寄せ</label>
-			<label><input type="checkbox" data-info-center2> 2行目を中央寄せ</label>
+			<label><input type="checkbox" data-info-center1> 上段を中央寄せ</label>
+			<label><input type="checkbox" data-info-center2> 下段を中央寄せ</label>
 		</div>
 	</div>
 </template>

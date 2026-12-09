@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * 相互リンク（V1 src/router/Link.php の HTML を移植）
- *
  * @var string $base
  * @var string $siteHost
  */

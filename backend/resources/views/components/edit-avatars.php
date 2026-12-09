@@ -2,13 +2,8 @@
 declare(strict_types=1);
 
 /**
- * 編集者アバター（V1 の .edit-avatars を移植）
- *
- * - 通常ユーザーは /user/{user_id} へのリンク
- * - 全部非公開（14）のユーザーはリンクなし（data-user のみ。クリックでユーザーカード）
- *
  * @var array<int,array{user_id?:string,name?:string,hidden?:bool,img_url?:string,user_url?:string}> $editors
- * @var bool $more 他にも編集者がいる場合 true
+ * @var bool $more
  */
 $editors = is_array($editors ?? null) ? $editors : [];
 $more = (bool) ($more ?? false);

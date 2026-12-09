@@ -1,21 +1,9 @@
 <?php
 declare(strict_types=1);
 
-/**
- * ルーティングのベンチマーク。
- *
- * 旧方式（V1 の URL→クラス名規約＋候補の class_exists 総当たり）を同じ環境で
- * シミュレーションし、コンパイル済みルート（完全一致ハッシュ＋Trie）と比較する。
- *
- *   php backend/bin/bench-router.php
- */
-
 require dirname(__DIR__) . '/src/bootstrap.php';
 require __DIR__ . '/bench_fixtures.php';
 
-// V1 は Composer の PSR-4 autoloader 経由で「存在しない候補クラス」を探すため、
-// 候補ミスごとにファイルシステムへの is_file() が発生する。
-// ベンチでも同じコストを再現する（既存クラスは loaded なので autoloader は呼ばれない）。
 spl_autoload_register(static function (string $class): void {
 	if (!str_starts_with($class, 'BenchFixtures\\')) {
 		return;
@@ -53,8 +41,6 @@ $samples = [
 ];
 
 /**
- * 旧方式: URL セグメント→クラス名に変換し、候補を class_exists で順に試す。
- *
  * @return list<array{0:string,1:list<string>}>
  */
 function benchLegacyCandidates(string $uri): array

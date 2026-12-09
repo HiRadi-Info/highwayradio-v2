@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * 利用停止理由ページ本文（V1 Router\Account\Ban 相当）。
- *
  * @var string $base
  * @var string|null $ban_reason
  * @var bool $logged_in

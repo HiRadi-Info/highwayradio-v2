@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * 現地調査管理（V1 src/router/Account/Admin.php survey）。
- *
  * @var string $search
  * @var string $sort
  * @var string $order

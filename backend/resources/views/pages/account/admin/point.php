@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * ポイント履歴管理（V1 src/router/Account/Admin.php point）。
- *
  * @var int $total
  * @var int $old
  * @var string $old_date

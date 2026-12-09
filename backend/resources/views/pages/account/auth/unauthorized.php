@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * Basic 認証が必要なページの 401 本文（V1 Router\Unauthorized 相当）。
- *
  * @var string $base
  */
 ?>

@@ -1,11 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * V2 アプリケーションのブートストラップ。
- * public/index.php と backend/bin/*.php から require される。
- */
-
 if (!defined('HWR_BACKEND')) {
 	define('HWR_BACKEND', dirname(__DIR__));
 }
@@ -13,7 +8,6 @@ if (!defined('HWR_ROOT')) {
 	define('HWR_ROOT', dirname(HWR_BACKEND));
 }
 
-// --- autoload -------------------------------------------------------------
 $hwrComposerAutoload = HWR_BACKEND . '/vendor/autoload.php';
 if (is_file($hwrComposerAutoload)) {
 	require $hwrComposerAutoload;
@@ -32,11 +26,8 @@ if (is_file($hwrComposerAutoload)) {
 
 require_once HWR_BACKEND . '/src/View/helpers.php';
 
-// --- .env ----------------------------------------------------------------
 if (!function_exists('hwr_load_env')) {
 	/**
-	 * KEY=VALUE 形式の .env を配列にする（# コメント・空行・クォート対応）。
-	 *
 	 * @return array<string,string>
 	 */
 	function hwr_load_env(string $file): array
@@ -80,10 +71,6 @@ $hwrConfig = require HWR_BACKEND . '/config.php';
 
 $hwrEnv = hwr_load_env(HWR_ROOT . '/.env');
 
-/**
- * .env と OS 環境変数を Config のドット記法キーへ反映する。
- * 値のキャストはキーごとに決める。
- */
 $hwrEnvMap = [
 	'APP_ENV' => 'app.env',
 	'APP_DEBUG' => 'app.debug',
@@ -130,17 +117,14 @@ foreach ($hwrEnvMap as $hwrEnvKey => $hwrConfigKey) {
 	\App\Config::set($hwrConfigKey, $hwrEnvValue);
 }
 
-// --- runtime settings -----------------------------------------------------
 date_default_timezone_set((string) \App\Config::get('app.timezone', 'Asia/Tokyo'));
-
 error_reporting(E_ALL);
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
+
 $hwrLogDir = (string) \App\Config::get('paths.log_dir', HWR_ROOT . '/storage/logs');
-if (!is_dir($hwrLogDir) && !@mkdir($hwrLogDir, 0775, true) && !is_dir($hwrLogDir)) {
-	// ログディレクトリが作れない場合は PHP の既定ログへ
-} else {
-	ini_set('error_log', $hwrLogDir . '/php-' . date('Y-m-d') . '.log');
+if (is_dir($hwrLogDir) || @mkdir($hwrLogDir, 0775, true) || is_dir($hwrLogDir)) {
+    ini_set('error_log', $hwrLogDir . '/php-' . date('Y-m-d') . '.log');
 }
 
 set_error_handler(static function (int $severity, string $message, string $file = '', int $line = 0): bool {

@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * アカウント復旧ページ本文（V1 Router\Account\Recover 相当）。
- *
  * @var string $base
  * @var string $state invalid|expired|error|already|success
  */
@@ -17,7 +15,7 @@ declare(strict_types=1);
 <?php if ($state === 'invalid'): ?>
 		<div class="alert2 error"><?= ti_icon('circle-x') ?> リンクが不正です。</div>
 <?php elseif ($state === 'expired'): ?>
-		<div class="alert2 error"><?= ti_icon('circle-x') ?> このリンクは無効か、有効期限が切れています（24時間で無効になります）。</div>
+		<div class="alert2 error"><?= ti_icon('circle-x') ?> このリンクは無効か、有効期限が切れています。</div>
 <?php elseif ($state === 'error'): ?>
 		<div class="alert2 error"><?= ti_icon('circle-x') ?> 内部エラーが発生しました。時間をおいて再度お試しください。</div>
 <?php elseif ($state === 'already'): ?>

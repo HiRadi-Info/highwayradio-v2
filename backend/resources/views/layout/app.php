@@ -4,21 +4,19 @@ declare(strict_types=1);
 use App\Config;
 
 /**
- * レイアウト（V1 index.php の head / header / footer / modal / back-to-top を移植）
- *
- * @var string $content View::render() がセットするページ本文
- * @var string $title ページタイトル
- * @var array{description?:string,og_image?:?string,noindex?:bool} $meta メタ情報（任意）
- * @var bool $show_title ページ h1 を出力するか（既定 true）
+ * @var string $content View::render()
+ * @var string $title
+ * @var array{description?:string,og_image?:?string,noindex?:bool} $meta
+ * @var bool $show_title
  * @var string $base
  * @var bool $isDark
  * @var string $version
  * @var string $siteName
  * @var string $siteHost
  * @var string $requestPath
- * @var list<string> $head_scripts head で読み込む外部スクリプトの URL（任意。ページ固有の CDN スクリプト用）
- * @var array{maintenance?:bool,lock?:bool} $siteMode メンテナンス / サイトロックの状態
- * @var bool $siteModeBypass モード中でも表示できるユーザーか
+ * @var list<string> $head_scripts
+ * @var array{maintenance?:bool,lock?:bool} $siteMode
+ * @var bool $siteModeBypass
  */
 
 $pageTitle = (string)($title ?? "");
@@ -41,7 +39,6 @@ $ogUrl = "https://".$pageSiteHost.$pageUri;
 $headTitle = $pageTitle !== "" ? $pageSiteName." | ".$pageTitle : $pageSiteName;
 $isDevelop = Config::isDevelop();
 
-// ページ固有の head スクリプト（CDN の TinyMCE 等）。未指定ページには何も出力しない。
 $headScriptList = [];
 if(!empty($head_scripts) && is_array($head_scripts)) {
 	foreach ($head_scripts as $headScript) {
@@ -138,7 +135,7 @@ if(!empty($head_scripts) && is_array($head_scripts)) {
 
 		$pageScriptList[] = $base."/js/".$jsPath."/user-card.js";
 		$requestPathForScripts = (string)($requestPath ?? "");
-		// プロフィールページ（/user/{user_id}）専用: タブ・並び替え・フォロー・貢献度/報告モーダル
+		
 		if(preg_match("~^/user(?:/|$)~",$requestPathForScripts) === 1) {
 			$pageScriptList[] = $base."/js/".$jsPath."/user.js";
 		}
@@ -151,8 +148,7 @@ if(!empty($head_scripts) && is_array($head_scripts)) {
 				$pageScriptList[] = $base."/js/".$jsPath."/line-editor.js";
 			}
 		}
-		// .cf-turnstile を含むページは、ウィジェット描画用の account-auth.js を必ず読み込む
-		// （未読込の場合は同スクリプトが Turnstile API を explicit モードで注入する）。
+
 		if(str_contains($content, 'cf-turnstile')) {
 			$pageScriptList[] = $base."/js/".$jsPath."/account-auth.js";
 		}

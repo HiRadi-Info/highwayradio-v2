@@ -2,17 +2,9 @@
 declare(strict_types=1);
 
 /**
- * ユーザーのアクティビティ一覧（現地調査タイル / 予備調査の局行）
- *
- * SSR（pages/user.php）と GET /api/user/activity の両方から使う。
- * 呼び出し側でサニタイズ済みのデータを渡すこと。
- *
- * @var string $type 'survey'（現地調査）|'check'（予備調査）
- * @var list<array<string,mixed>> $items アクティビティ項目
- *   survey: date / station_name（または name）/ url（または detail_url）/ road_code /
- *           road_name / posted_date（または posted_at）/ posted_title / memo
- *   check:  map_id / name / road_code / road_name / url / numbering_url / edit_count / last_edit
- * @var bool $hidden 対象typeの履歴が非公開か
+ * @var string $type
+ * @var list<array<string,mixed>> $items
+ * @var bool $hidden
  */
 $type = (string) ($type ?? 'survey');
 if (!in_array($type, ['survey', 'check'], true)) {

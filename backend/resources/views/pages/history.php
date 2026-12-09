@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * 更新履歴（V1 src/router/History.php のレイアウトを移植）
- *
  * 左カラム .history-tabs（日時・ユーザーの縦タブ）と右カラム .history-panel（diff）の
  * 2カラム構成。タブ切替は frontend/src/main.js の initHistoryTabs()（V1 js/main.js 相当）。
  *

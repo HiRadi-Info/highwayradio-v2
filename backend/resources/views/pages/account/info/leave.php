@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * アカウント - 退会（V1 src/router/Account/Info.php の leave() を移行）。
- *
  * @var string $turnstile_sitekey
  */
 ?>

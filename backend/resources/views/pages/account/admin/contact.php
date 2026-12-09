@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * 問い合わせ一覧（V1 src/router/Account/Admin.php contact）。
- *
  * @var string $sort
  * @var string $order
  * @var string $query_string

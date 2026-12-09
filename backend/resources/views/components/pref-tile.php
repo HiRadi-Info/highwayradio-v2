@@ -2,10 +2,9 @@
 declare(strict_types=1);
 
 /**
- * 都道府県タイル（CONTRACT §6.0 prefTile）
- *
  * @var array<string,mixed> $pref
  */
+
 $pref = is_array($pref ?? null) ? $pref : [];
 $prefName = (string) ($pref['name'] ?? '');
 $prefUrl = (string) ($pref['url'] ?? '');
@@ -21,7 +20,7 @@ $messageType = (string) ($pref['message_type'] ?? 'neutral');
 if (!in_array($messageType, ['good', 'warning', 'critical', 'special', 'neutral'], true)) {
 	$messageType = 'neutral';
 }
-// 放送局が1局もない都道府県はリンクにせず、グレーアウト表示にする
+
 $hasStations = $stationCount > 0;
 ?>
 <?php if ($hasStations): ?>

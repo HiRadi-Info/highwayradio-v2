@@ -2,9 +2,7 @@
 declare(strict_types=1);
 
 /**
- * 管理パネル共通ページネーション（V1 Admin.php の $paginationHtml 相当）。
- *
- * @var string $query_string ページ番号以外のクエリ文字列
+ * @var string $query_string
  * @var int $page
  * @var int $total_pages
  * @var int $total

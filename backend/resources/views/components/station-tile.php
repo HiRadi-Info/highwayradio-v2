@@ -2,11 +2,9 @@
 declare(strict_types=1);
 
 /**
- * 放送局タイル（CONTRACT §6.0 stationTile）
- *
  * @var array<string,mixed> $station
- * @var bool $show_audio 音声数のアイコンを出すか（トップのトピックは V1 通り false）
- * @var string $turbo_frame 空でなければ data-turbo-frame を付ける（Turbo Frame 内から _top へ遷移させる等）
+ * @var bool $show_audio
+ * @var string $turbo_frame
  */
 $station = is_array($station ?? null) ? $station : (is_array($tile ?? null) ? $tile : []);
 $showAudio = (bool) ($show_audio ?? true);

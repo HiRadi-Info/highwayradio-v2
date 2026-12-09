@@ -2,9 +2,7 @@
 declare(strict_types=1);
 
 /**
- * 資料個別（V1 src/router/Docs.php の detailPage を移植・読み取り専用）
- *
- * @var array<string,mixed> $doc CONTRACT §6.7
+ * @var array<string,mixed> $doc
  * @var array<int,array<string,mixed>> $related docsCard[]
  * @var string $base
  */

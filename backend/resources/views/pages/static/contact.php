@@ -2,9 +2,6 @@
 declare(strict_types=1);
 
 /**
- * お問い合わせ（V1 src/router/Contact.php のフォーム UI を移植）
- * 送信処理はフェーズ2。ここではフォームの見た目のみ提供する。
- *
  * @var string $base
  */
 ?>

@@ -1,10 +1,5 @@
 <?php
 declare(strict_types=1);
-
-/**
- * アカウント - お気に入り（V1 src/router/Account/Info.php の favorites() を移行）。
- * 一覧は frontend/src/main.js が #favTiles に描画する。
- */
 ?>
 		<h2 class="account-page-title"><?= ti_icon('star') ?> お気に入りの放送局</h2>
 		<p class="section-desc">放送局の詳細ページの★ボタンから追加・解除できます。</p>

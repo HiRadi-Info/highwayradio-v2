@@ -2,12 +2,8 @@
 declare(strict_types=1);
 
 /**
- * トップページ（未ログイン向け。V1 src/router/Home.php の HTML を移植）
- *
- * ログイン中は HomeController が pages/home-member.php を描画する（パスは同じ /）。
- *
- * @var array<string,mixed>|null $topic 今日のトピック（CONTRACT §6.0 stationTile）
- * @var array<int,array<string,mixed>> $notices 最新3件（CONTRACT §6.0 noticeItem）
+ * @var array<string,mixed>|null $topic 今日のトピック
+ * @var array<int,array<string,mixed>> $notices 最新3件
  * @var string $base
  */
 $topic = is_array($topic ?? null) ? $topic : null;

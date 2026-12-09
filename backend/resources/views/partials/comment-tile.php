@@ -2,11 +2,9 @@
 declare(strict_types=1);
 
 /**
- * コメント1件（V1 js/main.js の renderTile 相当）。
- *
  * @var array<string,mixed> $comment
  * @var bool $is_reply
- * @var bool $can_comment ログイン＋TOTP認証済みなら返信ボタンを出す
+ * @var bool $can_comment
  */
 $comment = is_array($comment ?? null) ? $comment : [];
 $isReply = (bool) ($is_reply ?? false);

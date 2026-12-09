@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * /account/info/login-history 本文（V1 Router\Account\Info\LoginHistory 相当）。
- *
  * @var list<array<string,mixed>> $history
  */
 ?>
@@ -11,7 +9,7 @@ declare(strict_types=1);
 <?php if ($history === []): ?>
 <div class="alert2 info"><?= ti_icon('info-circle') ?> まだログイン履歴がありません。</div>
 <?php else: ?>
-<p class="section-desc">このアカウントにログインした IP アドレスと端末情報（User-Agent）の履歴です。直近50件まで記録されます。</p>
+<p class="section-desc">このアカウントにログインした、<strong>IPアドレス</strong>と<strong>端末情報</strong>の履歴です。直近50件まで記録されます。</p>
 <div class="table-container">
 	<table>
 		<thead>

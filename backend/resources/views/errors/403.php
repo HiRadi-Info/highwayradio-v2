@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * 403 Forbidden（V1 Router\Forbidden の文言・画像を移植）
- *
  * @var string $base
  */
 ?>

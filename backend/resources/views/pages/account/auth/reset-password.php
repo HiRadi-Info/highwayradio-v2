@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * パスワードリセットページ本文（V1 Router\Account\ResetPassword 相当）。
- *
  * @var string $base
  * @var string $state request|invalid|form
  * @var string $token

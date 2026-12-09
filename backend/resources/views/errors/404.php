@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * 404 Not Found（V1 Router\NotFound の文言・画像を移植）
- *
  * @var string $base
  */
 ?>

@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * 405 Method Not Allowed
- *
  * @var string $base
  */
 ?>

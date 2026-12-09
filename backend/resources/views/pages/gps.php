@@ -2,10 +2,6 @@
 declare(strict_types=1);
 
 /**
- * GPS記録詳細（V1 src/router/Gps.php の HTML 描画を移植）
- *
- * 公開ページのためアカウント情報は含めない。
- *
  * @var array<string,mixed> $record
  *   station_name / station_url(または detail_url) / road_code / road_name /
  *   heard(int) / heard_label / started_at / ended_at / point_count /

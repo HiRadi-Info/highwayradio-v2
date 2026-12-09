@@ -2,14 +2,12 @@
 declare(strict_types=1);
 
 /**
- * アカウントダッシュボード（V1 src/router/Account.php の本文を移行）。
- *
  * @var array<string,mixed> $user
  * @var int $role
  * @var bool $is_admin
  * @var bool $is_notice_admin
  * @var int $unread_notice_count
- * @var bool $admin_badge 管理パネルに未閲覧の更新があるか
+ * @var bool $admin_badge
  */
 $accountUrl = url('account');
 $unreadBadge = '';
@@ -33,7 +31,7 @@ $adminBadge = !empty($admin_badge)
 			<?php if ($role >= 1): ?>
 				<a href="<?= e(url('account.docs')) ?>" class="tile">
 					<h2><?= ti_icon('file-text') ?> 資料編集</h2>
-					<p>資料（/docs）の投稿・編集</p>
+					<p>資料の投稿・編集</p>
 				</a>
 			<?php endif; ?>
 			<a href="<?= e(url('account.info')) ?>" class="tile">

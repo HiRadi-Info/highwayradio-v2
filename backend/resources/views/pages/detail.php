@@ -4,9 +4,6 @@ declare(strict_types=1);
 use App\Support\Toc;
 
 /**
- * 放送局詳細（V1 src/router/Detail.php を移植・読み取り専用）
- *
- * フェーズ1では読み取り専用のため、編集 / お気に入り / 現地調査追加 / コメント投稿の UI は出さない。
  * 地図（#detail-map）は frontend-ui の JS が V1 js/map.js と同じく
  * data-detail-up / data-detail-down の GeoJSON LineString を読んで描画する。
  *

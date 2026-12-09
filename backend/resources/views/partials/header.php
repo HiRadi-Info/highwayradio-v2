@@ -2,9 +2,6 @@
 declare(strict_types=1);
 
 /**
- * ヘッダー（V1 index.php の <header> を移植）
- * ナビ7項目は V1 と同じ。通知ベルはアカウントログイン中のみ常設する。
- *
  * @var string $base
  */
 
@@ -39,7 +36,7 @@ $navItems = [
 							<?php endforeach; ?>
 <?php if (\App\Support\Auth::id() !== null): ?>
 							<li>
-								<button class="cursor-pointer notification-bell" data-btn="notificationMenu" aria-label="通知" data-logged-in="1"><?= ti_icon('bell') ?><span class="nav-badge" data-notification-badge hidden>0</span></button>
+								<button class="cursor-pointer notification-bell" data-btn="notificationMenu" aria-label="通知" data-logged-in="1"><?= ti_icon('bell') ?> <span class="sp">通知</span> <span class="nav-badge" data-notification-badge hidden>0</span></button>
 							</li>
 <?php endif; ?>
 							<li>

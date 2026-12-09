@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * アカウント - ユーザー情報 ホーム（V1 src/router/Account/Info.php の home() を移行）。
- *
  * @var array<string,mixed> $user
  * @var array{0:string,1:string} $role
  * @var string $last_login

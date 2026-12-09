@@ -2,10 +2,6 @@
 declare(strict_types=1);
 
 /**
- * 資料編集 - フォーム（V1 conpane 資料アプリのエディタを通常ページへ移植）
- *
- * SSR で初期値を出し、操作は public_html/js/dev/docs-editor.js が /api/docs を呼ぶ。
- *
  * @var array<string,mixed> $doc
  * @var bool $is_new
  * @var string $img_cdn
@@ -20,7 +16,7 @@ $thumbnail = (string) ($doc['thumbnail'] ?? '');
 $tagsText = (string) ($doc['tags_text'] ?? '');
 $html = (string) ($doc['html'] ?? '');
 $statusLabel = $isPublished ? '公開中' : '下書き';
-$thumbState = $thumbnail !== '' ? 'サムネイル: ' . $thumbnail : 'サムネイル: 未設定（本文の最初の画像を使います）';
+$thumbState = $thumbnail !== '' ? 'サムネイル: ' . $thumbnail : 'サムネイル: 未設定';
 ?>
 <a href="<?= e($back_url) ?>" class="btn" data-back-btn="<?= e($back_url) ?>"><?= ti_icon('arrow-left') ?> 戻る</a>
 <hr>
@@ -38,7 +34,7 @@ $thumbState = $thumbnail !== '' ? 'サムネイル: ' . $thumbnail : 'サムネ�
 <?php else: ?>
 			<span class="docs-badge docs-badge-draft" data-docs-role="status"><?= e($statusLabel) ?></span>
 <?php endif; ?>
-			<span class="docs-editor-state" data-docs-role="state"><?= $is_new ? '未保存（新規）' : '更新: ' . e((string) ($doc['updated_at_display'] ?? '')) ?></span>
+			<span class="docs-editor-state" data-docs-role="state"><?= $is_new ? '未保存' : '更新: ' . e((string) ($doc['updated_at_display'] ?? '')) ?></span>
 		</div>
 		<div class="docs-editor-actions">
 			<a class="btn small" data-docs-role="view-link" href="<?= e($publicUrl) ?>" target="_blank" rel="noopener"<?= $publicUrl === '' ? ' hidden' : '' ?>><?= ti_icon('eye') ?> 表示</a>
@@ -51,11 +47,11 @@ $thumbState = $thumbnail !== '' ? 'サムネイル: ' . $thumbnail : 'サムネ�
 
 	<div class="docs-editor-card">
 		<div class="input-group">
-			<label for="docsTitle">タイトル（URLになります）</label>
+			<label for="docsTitle">タイトル</label>
 			<input type="text" class="input" id="docsTitle" data-docs-field="title" maxlength="80" value="<?= e($doc['title'] ?? '') ?>" placeholder="例: ハイウェイラジオとは">
 		</div>
 		<div class="input-group">
-			<label for="docsTags">タグ（カンマ区切り・10個まで）</label>
+			<label for="docsTags">タグ</label>
 			<input type="text" class="input" id="docsTags" data-docs-field="tags" value="<?= e($tagsText) ?>" placeholder="例: 歴史, 用語">
 		</div>
 	</div>
@@ -91,7 +87,7 @@ $thumbState = $thumbnail !== '' ? 'サムネイル: ' . $thumbnail : 'サムネ�
 
 	<div class="docs-editor-layout">
 		<div class="docs-editor-pane docs-editor-wysiwyg">
-			<textarea class="input docs-editor-area" id="docsContent" data-docs-field="html" spellcheck="false" placeholder="本文を入力します。"><?= e($html) ?></textarea>
+			<textarea class="input docs-editor-area" id="docsContent" data-docs-field="html" spellcheck="false" placeholder="本文を入力..."><?= e($html) ?></textarea>
 		</div>
 	</div>
 </div>

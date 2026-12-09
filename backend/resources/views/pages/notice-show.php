@@ -2,10 +2,6 @@
 declare(strict_types=1);
 
 /**
- * お知らせ詳細（/notice/{id}）。
- *
- * 本文は NoticePresenter::bodyHtml() でサニタイズ済みの信頼できる HTML。
- *
  * @var array<string,mixed> $notice
  * @var string $back_url
  * @var string $back_label

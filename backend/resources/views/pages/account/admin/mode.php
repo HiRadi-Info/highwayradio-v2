@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * モード切替（V1 src/router/Account/Admin.php mode）。
- *
  * @var bool $maintenance
  * @var bool $lock
  */

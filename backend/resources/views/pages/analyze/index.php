@@ -1,8 +1,6 @@
 <?php
 declare(strict_types=1);
-/**
- * V1 src/router/Analyze.php の本文を移行。
- *
+/**s
  * @var string $base
  */
 ?>

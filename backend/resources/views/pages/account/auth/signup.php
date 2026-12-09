@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * 新規登録ページ本文（V1 Router\Account\Signup 相当）。
- *
  * @var string $base
  * @var string $turnstile_sitekey
  */

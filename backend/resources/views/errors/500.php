@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * 500 Internal Server Error
- *
  * @var string $base
  */
 ?>

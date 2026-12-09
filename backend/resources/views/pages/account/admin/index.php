@@ -1,9 +1,8 @@
 <?php
 declare(strict_types=1);
 
-/** 管理パネル トップ（V1 src/router/Account/Admin.php default）。
- *
- * @var array<string,bool> $badges セクションごとの未閲覧有無
+/**
+ * @var array<string,bool> $badges
  */
 $badges = is_array($badges ?? null) ? $badges : [];
 $newBadge = static function (string $section) use ($badges): string {

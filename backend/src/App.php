@@ -14,9 +14,6 @@ use App\Routing\Router;
 use App\Support\Auth;
 use App\View\View;
 
-/**
- * アプリケーションのエントリポイント。
- */
 final class App
 {
 	private const ALLOWED_HOSTS = ['highwayradio.cloudfree.jp', 'highwayradio.f5.si', 'www.highwayradio.f5.si', 'localhost', '127.0.0.1', '192.168.1.73'];
@@ -34,10 +31,8 @@ final class App
 
 		self::sendSecurityHeaders();
 		self::checkOrigin($request);
-		// アカウント認証・モバイルAPIはセッションを使う
 		self::startSession();
 
-		// メンテナンス / サイトロック（V1 index.php 相当）
 		$siteMode = self::siteModeState();
 		$siteModeBypass = self::siteModeBypass($siteMode);
 
@@ -62,7 +57,6 @@ final class App
 		} catch (RouteNotFoundException $e) {
 			$path = $request->path();
 			if ($path === '/api' || str_starts_with($path, '/api/')) {
-				// 未登録の API は V1 互換の JSON 404（V1 Api404 相当）
 				$response = Response::json(['status' => false, 'code' => 404], 404);
 			} else {
 				$response = self::errorResponse($request, 'errors/404', '404 Not Found', 404);
@@ -80,10 +74,8 @@ final class App
 			$response = self::errorResponse($request, 'errors/500', '500 Internal Server Error', 500);
 		}
 
-		// メンテナンス / サイトロック中は一般ユーザーへ 503 を返す
 		$response = self::applySiteMode($request, $response, $siteMode, $siteModeBypass);
 
-		// ログイン中のページを共有キャッシュ・ブラウザキャッシュに残さない
 		$response = self::withPrivateCache($response);
 		$response->send($request->isHead());
 	}
@@ -116,19 +108,13 @@ final class App
 		return ($request->cookie('isDark') ?? '') === 'true';
 	}
 
-	/**
-	 * セッションは必要になった時だけ開始する（アカウント機能はフェーズ2）。
-	 */
 	public static function startSession(): void
 	{
 		if (session_status() === PHP_SESSION_ACTIVE || headers_sent()) {
 			return;
 		}
-		$secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-			|| ((int) ($_SERVER['SERVER_PORT'] ?? 0) === 443);
-		// V1 と同じ 30 日。php.ini の既定（1440 秒 = 24 分）だとアイドル後に GC で消える
+		$secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ((int) ($_SERVER['SERVER_PORT'] ?? 0) === 443);
 		ini_set('session.gc_maxlifetime', (string) (60 * 60 * 24 * 30));
-		// 未初期化のセッションIDを受け付けない（セッション固定攻撃の緩和）
 		ini_set('session.use_strict_mode', '1');
 		session_name((string) Config::get('app.session_name', 'HWRV2SESS'));
 		session_set_cookie_params([
@@ -166,8 +152,6 @@ final class App
 	}
 
 	/**
-	 * メンテナンス / サイトロックの状態（V1 index.php の isMaintenance / isLock）。
-	 *
 	 * @return array{maintenance:bool,lock:bool}
 	 */
 	private static function siteModeState(): array
@@ -181,8 +165,6 @@ final class App
 	}
 
 	/**
-	 * モード中でもサイトを利用できるか（V1 と同じく role >= 2 のログインユーザー）。
-	 *
 	 * @param array{maintenance:bool,lock:bool} $siteMode
 	 */
 	private static function siteModeBypass(array $siteMode): bool
@@ -200,13 +182,6 @@ final class App
 	}
 
 	/**
-	 * モード中のレスポンスを V1 と同じ挙動へ差し替える。
-	 *
-	 * - ロック: 503・本文なし
-	 * - メンテナンス: 503・Retry-After: 3600・案内文
-	 * - モデレータ以上: 通常表示（レイアウト側で注意書きを表示）
-	 * - API と sitemap.xml / map.xml: V1 と同様にそのまま応答
-	 *
 	 * @param array{maintenance:bool,lock:bool} $siteMode
 	 */
 	private static function applySiteMode(Request $request, Response $response, array $siteMode, bool $siteModeBypass): Response
@@ -245,10 +220,6 @@ final class App
 			. '</body></html>';
 	}
 
-	/**
-	 * ドキュメントルートからの相対ベースパスを求める。
-	 * サブディレクトリ配備（/v2 など）でも url() が正しく動くようにする。
-	 */
 	private static function detectBasePath(Request $request): string
 	{
 		$configured = trim((string) Config::get('base_path', ''));
@@ -257,7 +228,6 @@ final class App
 			return $configured === '/' ? '' : $configured;
 		}
 
-		// PHP ビルトインサーバーは public/ がドキュメントルートなので常にルート。
 		if (PHP_SAPI === 'cli-server') {
 			return '';
 		}
@@ -296,17 +266,12 @@ final class App
 		header('X-Powered-By: HighwayRadio-V2');
 	}
 
-	/**
-	 * 非 GET リクエストの同一オリジン検査（V1 と同じ考え方）。
-	 */
 	private static function checkOrigin(Request $request): void
 	{
 		if (in_array($request->method(), ['GET', 'HEAD', 'OPTIONS', 'TRACE'], true)) {
 			return;
 		}
 
-		// ブラウザが送る Sec-Fetch-Site が cross-site なら、Origin が無い場合でも拒否する
-		// （Origin を付けない一部の環境・拡張機能からの CSRF を防ぐ）。
 		if (strtolower((string) ($request->header('sec-fetch-site') ?? '')) === 'cross-site') {
 			Response::json(['status' => false, 'code' => -1, 'error' => 'huh???'], 403)->send();
 			exit;
@@ -393,13 +358,6 @@ final class App
 		return in_array($host, self::ALLOWED_HOSTS, true) ? $host : 'highwayradio.cloudfree.jp';
 	}
 
-	/**
-	 * メール本文などに埋め込む「このサイトのホスト名」。
-	 *
-	 * Host ヘッダはクライアントが自由に付けられるため、そのまま URL を組み立てると
-	 * パスワードリセット等のリンクを攻撃者ドメインへ差し替えられる（Host ヘッダ
-	 * インジェクション）。許可リストにあるホストだけを採用し、それ以外は既定ホストへ落とす。
-	 */
 	public static function requestHost(): string
 	{
 		$host = strtolower(trim((string) ($_SERVER['HTTP_HOST'] ?? '')));
@@ -410,10 +368,6 @@ final class App
 		return self::siteHost();
 	}
 
-	/**
-	 * 許可済みのホスト名か（Host ヘッダの反映による URL 偽装・キャッシュ汚染の防止）。
-	 * ポートは無視する。
-	 */
 	public static function isAllowedHost(string $host): bool
 	{
 		$host = strtolower(trim($host));
@@ -421,10 +375,6 @@ final class App
 		return $host !== '' && in_array($host, self::ALLOWED_HOSTS, true);
 	}
 
-	/**
-	 * ログイン中のレスポンスに個人情報がキャッシュとして残らないようにする。
-	 * コントローラが Cache-Control を明示している場合はそちらを尊重する。
-	 */
 	private static function withPrivateCache(Response $response): Response
 	{
 		$headers = array_change_key_case($response->headers(), CASE_LOWER);

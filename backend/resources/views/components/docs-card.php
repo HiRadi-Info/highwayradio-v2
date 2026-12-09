@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * 資料カード（CONTRACT §6.0 docsCard）
- *
  * @var array<string,mixed> $doc
  */
 $doc = is_array($doc ?? null) ? $doc : [];

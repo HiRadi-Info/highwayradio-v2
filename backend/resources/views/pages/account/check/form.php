@@ -2,13 +2,11 @@
 declare(strict_types=1);
 
 /**
- * 予備調査 追加・編集フォーム — V1 src/router/Account/Check.php 相当。
- *
  * @var bool   $is_edit
  * @var string $form_class
  * @var string $submit_icon
  * @var string $submit_text
- * @var string $road_options 信頼済みHTML（コントローラで e() 済み）
+ * @var string $road_options
  * @var array  $page_scripts
  */
 $editInfo = $is_edit

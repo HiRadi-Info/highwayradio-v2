@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * ユーザー編集（V1 src/router/Account/Admin.php users/edit）。
- *
  * @var string|null $error
  * @var array<string,mixed>|null $user
  * @var list<array{value:int,label:string,selected:bool}> $role_options

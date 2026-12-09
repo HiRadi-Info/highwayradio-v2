@@ -2,11 +2,7 @@
 declare(strict_types=1);
 
 /**
- * お知らせ一覧（V1 src/router/Notice.php を移植）
- *
- * 各お知らせは専用ページ /notice/{id} へリンクする（モーダル・本文のインライン表示は廃止）。
- *
- * @var array<int,array<string,mixed>> $notices CONTRACT §6.9 / §6.0 noticeItem
+ * @var array<int,array<string,mixed>> $notices
  * @var string $base
  */
 $notices = is_array($notices ?? null) ? $notices : [];

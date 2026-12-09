@@ -2,9 +2,7 @@
 declare(strict_types=1);
 
 /**
- * ヘルプ（V1 src/router/Account/Help.php の本文を移行）。
- *
- * @var string $back_link 戻り先 URL（ログイン中は /account、未ログインはサイトルート）
+ * @var string $back_link
  */
 ?>
 		<a href="<?= e($back_link) ?>" class="btn" data-back-btn="<?= e($back_link) ?>"><?= ti_icon('arrow-left') ?> 戻る</a><br>

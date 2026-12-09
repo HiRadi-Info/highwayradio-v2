@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 /**
- * 問い合わせ表示（V1 src/router/Account/Admin.php contact/view）。
- *
  * @var string|null $error
  * @var string $encoded_name
  * @var string $content

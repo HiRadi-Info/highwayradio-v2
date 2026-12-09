@@ -1,11 +1,6 @@
 <?php
 declare(strict_types=1);
 
-/**
- * テンプレート・コントローラ共通のヘルパー関数。
- * bootstrap.php から require_once される（Composer の files autoload は使わない）。
- */
-
 use App\App;
 use App\Asset\AssetManager;
 use App\Config;
