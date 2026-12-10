@@ -17,7 +17,6 @@ if ($jsFiles.Count -eq 0) {
 		$relativePath = $file.FullName.Substring($jsDevDir.Length).TrimStart('\', '/')
 		$normalizedRelative = $relativePath -replace '\\', '/'
 
-		# sw.js は public_html 直下に出力(Service Worker のスコープをルートにするため)
 		if ($normalizedRelative -eq "sw.js") {
 			$outputFile = Join-Path $root "sw.js"
 			$mapUrl     = "sw.js.map"

@@ -5,5 +5,5 @@ declare(strict_types=1);
  * @var string $base
  */
 ?>
-			<div class="alert2 error"><?= ti_icon('circle-x') ?> このページでは、そのリクエスト方法は使用できません。</div>
-			<p><a href="<?= e($base !== '' ? $base . '/' : '/') ?>" class="btn"><?= ti_icon('arrow-left') ?> トップページへ戻る</a></p>
+			<p>この局に対して、変な手法を使って受信しようとしないでください！！</p>
+			<img src="<?= e(static_url('data/img/info/luggage.svg')) ?>" alt="" height="500" class="img-black">

@@ -79,6 +79,8 @@
 	"fa-list": "list",
 	"fa-discord": "brand-discord",
 	"fa-twitter": "brand-twitter",
+	"fa-mastodon": "brand-mastodon",
+	"fa-misskey": "brand-misskey",
 	"fa-filter": "filter",
 	"fa-flask": "flask",
 	"fa-right-to-bracket": "login",

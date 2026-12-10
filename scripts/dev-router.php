@@ -1,15 +1,11 @@
 <?php
 declare(strict_types=1);
 
-/**
- * PHP ビルトインサーバー用ルーター。
- * 実ファイルはそのまま配信し、それ以外は front controller へ送る。
- */
 
 $publicDir = realpath(dirname(__DIR__) . '/public_html');
 $requestPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
 $requestPath = is_string($requestPath) && $requestPath !== '' ? $requestPath : '/';
-// 日本語ファイル名などは URL エンコードされて届くため、静的ファイル判定の前にデコードする
+
 $requestPath = rawurldecode($requestPath);
 
 if ($publicDir !== false && $requestPath !== '/' && !str_contains($requestPath, '..')) {
@@ -18,7 +14,6 @@ if ($publicDir !== false && $requestPath !== '/' && !str_contains($requestPath, 
 		return false;
 	}
 
-	// ディレクトリ直下の index.html（モバイルPWAの /app/mobile/ など）
 	if (is_dir($file) && is_file(rtrim($file, '/\\') . '/index.html')) {
 		$index = rtrim($file, '/\\') . '/index.html';
 		$ext = strtolower(pathinfo($index, PATHINFO_EXTENSION));

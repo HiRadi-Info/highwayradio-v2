@@ -1,38 +1,67 @@
-# ハイウェイラジオ 情報まとめ V2
+# highwayradio-v2
 
 PHP SSR と Hotwire Turbo をベースに再構築した「ハイウェイラジオ 情報まとめ」の V2 リポジトリです。
 属性ベースのルーティングとコンパイル済みルートキャッシュを採用し、ページ遷移の高速化と保守性の向上を図っています。
 
-## 技術スタック
+公開サイト: https://highwayradio.f5.si
+
+## 1. 技術スタック
 
 - **Backend**: PHP（SSR / `#[Route]` 属性ルーター・コンパイル済みキャッシュ）
 - **Frontend**: Vite / Hotwire Turbo（先読み・View Transitions） / Leaflet
 - **Web Server**: Apache（`.htaccess` によるフロントコントローラ方式）
 
-## ディレクトリ構成
+## 2. ディレクトリ構成
+```
+backend/
+├── bin/        # 実行ファイル
+├── resources/  # ページ
+├── src/        # アプリケーション本体
+├── composer.*
+└── config.php  # 設定
 
-| パス | 概要 |
-| --- | --- |
-| `backend/` | PHP アプリケーション本体（`App\` 名前空間、`src`, `resources/views`, `bin`, `config.php`） |
-| `frontend/` | Vite プロジェクト（Turbo・CSS・JS。ビルド出力先は `public_html/assets`） |
-| `legacy/` | 使用しない・アーカイブとして残すフォルダ |
-| `public_html/` | ドキュメントルート（`index.php`, `.htaccess`, `assets`, `data/img`, favicon 等） |
-| `storage/` | ルートキャッシュ・ログ出力先 |
-| `tests/` | ルーター単体テスト・API / リポジトリ検証スクリプト |
-| `tools/verify/` | E2E 検証スクリプト（ローカルの Edge を使用） |
-| `docs/` | 設計・仕様・ベンチマーク等のドキュメント |
+frontend/
+├── src/
+│   ├── styles/      # CSSやフォント
+│   └── main.js      # メインJS
+├── package.json
+└── vite.config.mjs
 
-## ローカル環境構築
+legacy/  # アーカイブ化されたコード
 
-### 1. 環境変数の設定
+public_html/
+├── data/img/  # 画像集
+├── js/        # ページごとに読み込まれる各種JS
+├── .htaccess  # Apache
+├── favicon.*
+├── index.php  # アプリ実行
+├── manifest.webmanifest
+├── robots.txt
+└── sw.js
+
+scripts/  # 各種スクリプト
+
+storage/  # ルートキャッシュ・ログ
+
+tests/  # ルーター単体テスト・API / リポジトリ検証
+
+tools/verify/  # E2E 検証
+├── check.mjs
+├── user-page.mjs
+└── verify-*.mjs
+```
+
+## 3. ローカル環境構築
+
+### 3-1. 環境変数の設定
 
 `.env.example` を `.env` にコピーし、環境に合わせて設定します。
 
-- データベースは V1 と共通（`highwayradio_*`）です。
+- データベースは `highwayradio_*` です。
 - `DATA_DIR` には非公開データ格納用のディレクトリを指定します。
 - 公開画像は `public_html/data/img` に配置します。
 
-### 2. 依存関係のインストールとビルド
+### 3-2. 依存関係のインストールとビルド
 
 ```powershell
 # バックエンド
@@ -47,7 +76,7 @@ npm run build
 cd ..
 ```
 
-### 3. ルートキャッシュの生成と開発サーバーの起動
+### 3-3. ルートキャッシュの生成と開発サーバーの起動
 
 ```powershell
 # ルートキャッシュを生成
@@ -57,7 +86,7 @@ php backend/bin/route-cache.php
 pwsh -File scripts/dev.ps1
 ```
 
-## アーキテクチャ概要
+## 4. アーキテクチャ概要
 
 - **コントローラ**: すべてのページおよび API は `App\Controller\*` に `#[Route]` 属性付きで実装されています。
 - **データ・ロジック層**: データ取得は `App\Repository\*`、共通処理は `App\Support\*`、テンプレートは `backend/resources/views/` に配置しています。
@@ -67,15 +96,15 @@ pwsh -File scripts/dev.ps1
 php backend/bin/route-cache.php
 ```
 
-## 主な機能・エンドポイント
+## 5. 主な機能・エンドポイント
 
 - **基本ページ**: トップ（`/`）、マップ（`/map`）、検索（`/search`）、詳細・更新履歴（`/detail/{id}`, `/history/{id}`）、ドキュメント（`/docs`, `/docs/{title}`）、お知らせ（`/notice`, `/notice/{id}`）、規約・更新情報（`/terms`, `/privacy`, `/version`）など
 - **ユーザー・アカウント**: プロフィール（`/user/{user_id}`）、GPS 記録（`/gps/{id}`）、アカウント・調査・ポイント・管理パネル（`/account/*`）
   - 通知はログイン時のみヘッダーのベルアイコンからポップオーバー表示されます（通知設定は `/account/info`）。
 
-## テスト・検証
+## 6. テスト・検証
 
-### 単体・API・スモークテスト
+### 6-1. 単体・API・スモークテスト
 
 ```powershell
 # 単体・リポジトリテスト
@@ -91,9 +120,10 @@ pwsh -File scripts/smoke.ps1
 pwsh -File tests/account/probe-http.ps1 -BaseUrl http://127.0.0.1:8080
 ```
 
-### E2E 検証
+### 6-2. E2E 検証
 
-インストール済みの Microsoft Edge を利用し、Turbo・先読み・View Transitions・検索フレーム・Leaflet・ダークモード・モバイル表示を検証します。事前にフロントエンドのビルドと開発サーバー（`8080`）の起動が必要です。
+Microsoft Edge を利用し、Turbo・先読み・View Transitions・検索フレーム・Leaflet・ダークモード・モバイル表示を検証します。
+事前にフロントエンドのビルドと開発サーバー（`8080`）の起動が必要です。
 
 ```powershell
 cd tools/verify
@@ -103,15 +133,15 @@ node check.mjs
 
 実行時に取得されたスクリーンショットは `docs/screenshots/v2/` に保存されます（UI 比較用の V1 スクリーンショットは `docs/screenshots/` に配置）。
 
-## 本番デプロイ・運用
+## 7. 本番デプロイ・運用
 
-### Apache 設定
+### 7-1. Apache 設定
 
 - ドキュメントルートを `public_html/` に向けてください。サブディレクトリ配下に配備する場合は、環境変数 `BASE_PATH` を設定します。
 - `.htaccess` により、すべてのリクエストが `index.php` へ転送されます。
 - デプロイ時は必ず `php backend/bin/route-cache.php` を実行してルートキャッシュを生成してください。
 
-### 静的コンテンツの配置
+### 7-2. 静的コンテンツの配置
 
 `/terms`・`/privacy`・`/version` の各ページは、`DATA_DIR` 配下の以下ファイルを参照します（`.gitignore` 対象）。
 
@@ -121,7 +151,7 @@ node check.mjs
 
 初回デプロイ時はこれらのファイルも忘れずに配置してください（未配置の場合、ページ上で「コンテンツを読み込めませんでした。」と表示されます）。
 
-### メンテナンスモード / サイトロック
+### 7-3. メンテナンスモード / サイトロック
 
 フラグファイルの有無によって、公開状態を制御できます。管理画面 `/account/admin/mode`（`POST /api/admin/mode`）からの切り替えにも対応しています。
 
@@ -130,7 +160,7 @@ node check.mjs
 - **管理者アクセス**: ログイン中の `role >= 2`（モデレータ・管理者）は通常どおり閲覧でき、画面上部に制限中である旨の注意書きが表示されます。
 - **除外パス**: `/api/*`、`/sitemap.xml`、`/map.xml` は制限中も常に応答します。
 
-## ドキュメント
+## 8. ドキュメント
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — 全体設計
 - [docs/CONTRACT.md](docs/CONTRACT.md) — 実装契約・仕様

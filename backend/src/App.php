@@ -71,7 +71,7 @@ final class App
 			);
 		} catch (\Throwable $e) {
 			self::logThrowable($e);
-			$response = self::errorResponse($request, 'errors/500', '500 Internal Server Error', 500);
+			$response = self::errorResponse($request, 'errors/500', '500 Internal Server Error', 500, [], $e->getCode());
 		}
 
 		$response = self::applySiteMode($request, $response, $siteMode, $siteModeBypass);
@@ -302,7 +302,7 @@ final class App
 	/**
 	 * @param array<string,string> $headers
 	 */
-	private static function errorResponse(Request $request, string $template, string $title, int $status, array $headers = []): Response
+	private static function errorResponse(Request $request, string $template, string $title, int $status, array $headers = [], int $error_code = 0): Response
 	{
 		$path = $request->path();
 		if ($path === '/api' || str_starts_with($path, '/api/')) {
@@ -316,7 +316,7 @@ final class App
 		}
 
 		try {
-			$response = View::render($template, ['title' => $title, 'show_title' => true]);
+			$response = View::render($template, ['title' => $title, 'show_title' => true, "error_code" => $error_code]);
 			$response = $response->withStatus($status);
 		} catch (\Throwable $e) {
 			self::logThrowable($e);
@@ -345,7 +345,7 @@ final class App
 		error_log(sprintf(
 			'[%s] %s: %s in %s:%d',
 			get_class($e),
-			'アプリケーションエラー',
+			'Application Error',
 			$e->getMessage(),
 			$e->getFile(),
 			$e->getLine(),

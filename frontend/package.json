@@ -1,7 +1,7 @@
 {
 	"name": "highwayradio-v2-frontend",
 	"private": true,
-	"version": "2.0.0-dev",
+	"version": "2",
 	"type": "module",
 	"description": "highwayradio-v2 frontend assets (Vite + Hotwire Turbo)",
 	"scripts": {

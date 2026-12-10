@@ -1,17 +1,5 @@
 #!/usr/bin/env node
-/**
- * Tabler Icons のインライン SVG スプライトを生成する。
- *
- * - scripts/tabler-icons.map.json（Font Awesome 名 → Tabler 名）で使うアイコンを決める
- * - @tabler/icons（frontend/node_modules）から outline SVG を読み、<symbol> を組み立てる
- * - public_html/data/img/tabler-sprite.svg を書き出す（PHP 側は partials/icons.php が readfile する）
- * - public_html/app/mobile/index.html のマーカー間に同じスプライトを差し込む
- *
- * 使い方: node scripts/build-tabler-sprite.mjs
- *
- * アイコンを増やすときは map に追記して再実行し、sprite と mobile index をコミットする。
- * 著作権: Tabler Icons (https://tabler.io/icons) / MIT License
- */
+
 import { readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -23,11 +11,7 @@ const MAP_PATH = path.join(HERE, "tabler-icons.map.json");
 const ICON_PACKAGE = path.join(ROOT, "frontend", "node_modules", "@tabler", "icons");
 const ICON_DIR = process.env.TABLER_ICONS_DIR ?? path.join(ICON_PACKAGE, "icons", "outline");
 const SPRITE_PATH = path.join(ROOT, "public_html", "data", "img", "tabler-sprite.svg");
-const MOBILE_INDEX = path.join(ROOT, "public_html", "app", "mobile", "index.html");
-const MOBILE_START = "<!-- tabler-sprite:start -->";
-const MOBILE_END = "<!-- tabler-sprite:end -->";
 
-// map の値に無いがコードから使うアイコン（fa-regular の図形違いなど）
 const EXTRA_ICONS = ["circle-dotted"];
 
 function minifySvg(source) {
@@ -63,20 +47,9 @@ async function main() {
 
 	await writeFile(SPRITE_PATH, sprite + "\n", "utf8");
 
-	// モバイルアプリ（静的な index.html）にも同じスプライトを埋め込む
-	const html = await readFile(MOBILE_INDEX, "utf8");
-	const start = html.indexOf(MOBILE_START);
-	const end = html.indexOf(MOBILE_END);
-	if (start < 0 || end < 0 || end < start) {
-		throw new Error("index.html に " + MOBILE_START + " / " + MOBILE_END + " が見つかりません");
-	}
-	const next = html.slice(0, start + MOBILE_START.length) + "\n" + sprite + "\n" + html.slice(end);
-	await writeFile(MOBILE_INDEX, next, "utf8");
-
 	console.log("symbols: " + symbols.length);
 	console.log("bytes  : " + Buffer.byteLength(sprite, "utf8"));
 	console.log("sprite : " + path.relative(ROOT, SPRITE_PATH));
-	console.log("mobile : " + path.relative(ROOT, MOBILE_INDEX));
 }
 
 main().catch((error) => {
