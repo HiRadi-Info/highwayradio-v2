@@ -137,12 +137,27 @@ $speedup = $legacyResult['perOp'] > 0 ? $legacyResult['perOp'] / $newResult['per
 echo '=== ルーティング ベンチマーク ===' . PHP_EOL;
 echo 'サンプル: ' . count($samples) . ' / 反復: ' . number_format($iterations) . PHP_EOL;
 printf('旧方式シミュレーション (候補列挙+class_exists+autoloadミス): %s ops/s (%.0f ns/op)%s', number_format($legacyResult['ops']), $legacyResult['perOp'], PHP_EOL);
-printf('新方式 (静的ハッシュ+Trie):                              %s ops/s (%.0f ns/op)%s', number_format($newResult['ops']), $newResult['perOp'], PHP_EOL);
+printf('新方式 (コンパイル索引+prefix/regex):                   %s ops/s (%.0f ns/op)%s', number_format($newResult['ops']), $newResult['perOp'], PHP_EOL);
 printf('高速化: %.2fx%s', $speedup, PHP_EOL);
 echo PHP_EOL . '--- 内訳（高速化）---' . PHP_EOL;
 printf('静的ルート:   %.2fx  (旧 %.0f ns/op → 新 %.0f ns/op)%s', $legacyStatic['perOp'] / $newStatic['perOp'], $legacyStatic['perOp'], $newStatic['perOp'], PHP_EOL);
 printf('動的ルート:   %.2fx  (旧 %.0f ns/op → 新 %.0f ns/op)%s', $legacyDynamic['perOp'] / $newDynamic['perOp'], $legacyDynamic['perOp'], $newDynamic['perOp'], PHP_EOL);
 printf('未マッチURL:  %.2fx  (旧 %.0f ns/op → 新 %.0f ns/op)%s', $legacyMiss['perOp'] / $newMiss['perOp'], $legacyMiss['perOp'], $newMiss['perOp'], PHP_EOL);
+echo PHP_EOL;
+
+$urlSamples = [
+	['map', []],
+	['search', []],
+	['docs.show', ['title' => '資料']],
+	['detail', ['id' => 'C2-東京']],
+];
+$urlStart = hrtime(true);
+for ($i = 0; $i < $iterations; $i++) {
+	$sample = $urlSamples[$i % count($urlSamples)];
+	$router->url($sample[0], $sample[1]);
+}
+$urlNs = hrtime(true) - $urlStart;
+printf('URL生成 (静的2 + 動的2の平均): %s ops/s (%.0f ns/op)%s', number_format($iterations / ($urlNs / 1e9)), $urlNs / $iterations, PHP_EOL);
 echo PHP_EOL;
 
 // コールドコンパイル時間（コントローラが存在する場合）

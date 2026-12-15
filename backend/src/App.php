@@ -44,6 +44,7 @@ final class App
 				(string) Config::get('paths.route_cache'),
 				$prefixToDir,
 				Config::isDevelop(),
+				true,
 			);
 		} catch (\Throwable $e) {
 			self::logThrowable($e);

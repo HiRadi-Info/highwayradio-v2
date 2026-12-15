@@ -8,7 +8,10 @@ namespace App\Routing;
  *
  * 生成物:
  *   static: [ path => [ handler, ... ] ]          完全一致の静的ルート
- *   trie:   ['h' => handler[]|null, 's' => [...], 'p' => ['name'=>string,'n'=>node]|null]
+ *   index:  ['static' => [path => [method => handler index]],
+ *            'dynamic' => ['by_first' => [segment => candidate[]], 'wildcard' => candidate[]]]
+ *   trie:   ['h' => handler[]|null, 'm' => [method => handler index]|null,
+ *            's' => [...], 'p' => ['name'=>string,'n'=>node]|null]
  *   named:  [ name => ['path' => string] ]          URL 生成用
  *   sources:[ absolutePath => mtime ]              開発時の再コンパイル判定用
  *
@@ -21,7 +24,7 @@ final class RouteCompiler
 	/**
 	 * コンパイル形式のバージョン。構造を変えたら上げる（キャッシュは自動で作り直される）。
 	 */
-	public const VERSION = 1;
+	public const VERSION = 2;
 
 	/**
 	 * @param array<string,string> $prefixToDir 名前空間プレフィックス => ディレクトリ
@@ -74,6 +77,7 @@ final class RouteCompiler
 		}
 
 		$static = [];
+		$staticIndex = [];
 		$trie = self::newNode();
 
 		foreach ($entries as $item) {
@@ -91,6 +95,10 @@ final class RouteCompiler
 			if (str_contains($path, '{')) {
 				self::insertIntoTrie($trie, self::segments($path), $entry, $path);
 			} else {
+				$entryIndex = isset($static[$path]) ? count($static[$path]) : 0;
+				foreach ($entry['methods'] as $method) {
+					$staticIndex[$path][$method] = $entryIndex;
+				}
 				$static[$path][] = $entry;
 			}
 
@@ -114,9 +122,85 @@ final class RouteCompiler
 			'sources' => $sources,
 			'paths' => $paths,
 			'static' => $static,
+			'index' => [
+				'static' => $staticIndex,
+				'dynamic' => self::buildDynamicIndex($trie),
+			],
 			'trie' => $trie,
 			'named' => $named,
 		];
+	}
+
+	/**
+	 * @param array<string,mixed> $trie
+	 * @return array{by_first:array<string,list<array<string,mixed>>>,wildcard:list<array<string,mixed>>}
+	 */
+	private static function buildDynamicIndex(array $trie): array
+	{
+		$byFirst = [];
+		$wildcard = [];
+		self::walkDynamicTrie($trie, [], [], '', null, null, $byFirst, $wildcard);
+		return ['by_first' => $byFirst, 'wildcard' => $wildcard];
+	}
+
+	/**
+	 * @param array<string,mixed>       $node
+	 * @param list<string>              $parts
+	 * @param list<string>              $names
+	 * @param list<array<string,mixed>> $byFirst
+	 * @param list<array<string,mixed>> $wildcard
+	 */
+	private static function walkDynamicTrie(
+		array $node,
+		array $parts,
+		array $names,
+		?string $literalPrefix,
+		?string $firstSegment,
+		?string $simplePrefix,
+		array &$byFirst,
+		array &$wildcard,
+	): void {
+		if (($node['h'] ?? null) !== null) {
+			$candidate = $simplePrefix !== null
+				? ['type' => 'prefix', 'value' => $simplePrefix, 'names' => $names]
+				: ['type' => 'regex', 'value' => '#\A/' . implode('/', $parts) . '\z#', 'names' => $names];
+			$candidate['handlers'] = $node['h'];
+			$candidate['methods'] = $node['m'];
+			if ($firstSegment === null) {
+				$wildcard[] = $candidate;
+			} else {
+				$byFirst[$firstSegment][] = $candidate;
+			}
+		}
+
+		foreach (($node['s'] ?? []) as $segment => $child) {
+			$part = preg_quote((string) $segment, '#');
+			self::walkDynamicTrie(
+				$child,
+				[...$parts, $part],
+				$names,
+				$literalPrefix === null ? null : $literalPrefix . '/' . $segment,
+				$firstSegment ?? (string) $segment,
+				null,
+				$byFirst,
+				$wildcard,
+			);
+		}
+
+		$param = $node['p'] ?? null;
+		if (is_array($param)) {
+			$name = (string) $param['name'];
+			self::walkDynamicTrie(
+				$param['n'],
+				[...$parts, '([^/]+)'],
+				[...$names, $name],
+				null,
+				$firstSegment,
+				$literalPrefix === null ? null : $literalPrefix . '/',
+				$byFirst,
+				$wildcard,
+			);
+		}
 	}
 
 	/**
@@ -265,6 +349,7 @@ final class RouteCompiler
 
 		if ($node['h'] === null) {
 			$node['h'] = [];
+			$node['m'] = [];
 		}
 		foreach ($node['h'] as $existing) {
 			$conflict = array_intersect($existing['methods'], $entry['methods']);
@@ -273,6 +358,10 @@ final class RouteCompiler
 					'ルートが重複しています: ' . $path . ' (methods: ' . implode(',', $conflict) . ')'
 				);
 			}
+		}
+		$entryIndex = count($node['h']);
+		foreach ($entry['methods'] as $method) {
+			$node['m'][$method] = $entryIndex;
 		}
 		$node['h'][] = $entry;
 		unset($node);

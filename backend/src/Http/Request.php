@@ -8,6 +8,8 @@ namespace App\Http;
  */
 final class Request
 {
+	private ?string $normalizedPath = null;
+
 	/**
 	 * @param array<string,mixed> $query
 	 * @param array<string,string> $headers
@@ -108,6 +110,9 @@ final class Request
 	 */
 	public function path(): string
 	{
+		if ($this->normalizedPath !== null) {
+			return $this->normalizedPath;
+		}
 		$path = $this->rawPath;
 		if ($this->basePath !== '' && ($path === $this->basePath || str_starts_with($path, $this->basePath . '/'))) {
 			$path = substr($path, strlen($this->basePath));
@@ -115,14 +120,16 @@ final class Request
 		if ($path === '' || $path[0] !== '/') {
 			$path = '/' . $path;
 		}
-		$path = preg_replace('#/{2,}#', '/', $path) ?? '/';
+		if (str_contains($path, '//')) {
+			$path = preg_replace('#/{2,}#', '/', $path) ?? '/';
+		}
 		if (strlen($path) > 1) {
 			$path = rtrim($path, '/');
 			if ($path === '') {
 				$path = '/';
 			}
 		}
-		return $path;
+		return $this->normalizedPath = $path;
 	}
 
 	public function basePath(): string
